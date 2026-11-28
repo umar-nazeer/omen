@@ -1,0 +1,270 @@
+import XCTest
+#if canImport(OmenCore)
+@testable import OmenCore
+#else
+@testable import Omen
+#endif
+
+final class CoreTests: XCTestCase {
+    let normalizer = DomainNormalizer(suffixes: PublicSuffixes(text: "com\norg\nch\nde\nuk\nco.uk\n*.ck\n!www.ck\n"))
+    func baseline(_ domains: Set<String>) -> Baseline { Baseline(domains: domains, retrievedAt: Date(timeIntervalSince1970: 0), sourceVersion: "test", sourceSHA256: "test") }
+
+    func testFullURLCaseWWWAndPaths() throws {
+        XCTAssertEqual(try normalizer.normalize(" HTTPS://WWW.Example.COM:443/a?b=c#d "), "example.com")
+        XCTAssertEqual(try normalizer.normalize("video.example.com/a"), "video.example.com")
+        XCTAssertEqual(try normalizer.normalize("example.com."), "example.com")
+    }
+    func testInternationalDomain() throws {
+        XCTAssertEqual(try normalizer.normalize("https://bücher.de/lesen"), "xn--bcher-kva.de")
+        XCTAssertEqual(try normalizer.normalize("xn--bcher-kva.de"), "xn--bcher-kva.de")
+    }
+    func testWWWThatIsPartOfRegistrableDomainIsPreserved() throws {
+        XCTAssertEqual(try normalizer.normalize("www.ck"), "www.ck")
+    }
+    func testInvalidInputsAndPublicSuffixes() {
+        for value in ["", "a b.com", "*.example.com", "co.uk", "https://user:password@example.com", "127.0.0.1", "http://[::1]", "ftp://example.com", "a..com", "-abc.com", "example.com:70000", "x.ck", "https://example.com\\@allowed.com"] {
+            XCTAssertThrowsError(try normalizer.normalize(value), value)
+        }
+    }
+    func testDomainBoundaries() {
+        XCTAssertTrue(DomainNormalizer.covers("example.com", "a.example.com"))
+        XCTAssertFalse(DomainNormalizer.covers("example.com", "notexample.com"))
+        XCTAssertFalse(DomainNormalizer.covers("example.com", "example.com.evil.test"))
+    }
+    func testImportDeduplicatesAndRejectsPartialInput() throws {
+        let importer = BlocklistImporter(normalizer: normalizer, excludedPlatforms: [])
+        XCTAssertEqual(try importer.parse(Data("# Source\nEXAMPLE.COM\nwww.example.com\n".utf8), minimum: 1), ["example.com"])
+        XCTAssertThrowsError(try importer.parse(Data("example.com\nhttps://bad.com/path".utf8), minimum: 1))
+        XCTAssertThrowsError(try importer.parse(Data("# empty".utf8), minimum: 1))
+    }
+    func testSharedHostExclusionDoesNotLoseIsolatedTenant() throws {
+        let importer = BlocklistImporter(normalizer: normalizer, excludedPlatforms: ["tumblr.com", "onlyfans.com"])
+        let domains = try importer.parse(Data("onlyfans.com\ntumblr.com\nexample.tumblr.com".utf8), minimum: 1)
+        XCTAssertEqual(domains, ["example.tumblr.com"])
+    }
+    func testUpdateRetainsPreviousDomainsAndPersonalPolicy() {
+        let old = baseline(["old.com"]), new = baseline(["new.com"])
+        let merged = BaselineMerge.replacing(old: old, with: new, approveRemovals: false)
+        XCTAssertTrue(merged.allDomains.isSuperset(of: ["old.com", "new.com"]))
+        XCTAssertTrue(BaselineMerge.replacing(old: old, with: new, approveRemovals: true).allDomains.contains("new.com"))
+        XCTAssertFalse(BaselineMerge.replacing(old: old, with: new, approveRemovals: true).allDomains.contains("old.com"))
+    }
+    func testWeakeningsRequirePassword() {
+        var old = ProtectionPolicy(); old.manualDomains = ["example.com"]
+        var changed = old; changed.manualDomains = ["sub.example.com"]
+        XCTAssertThrowsError(try MutationGuard.check(old: old, new: changed, authenticated: false))
+        changed = old; changed.adminInitialized = false
+        var initialized = old; initialized.adminInitialized = true
+        XCTAssertThrowsError(try MutationGuard.check(old: initialized, new: changed, authenticated: false))
+        changed = old; changed.paused = true
+        XCTAssertNoThrow(try MutationGuard.check(old: old, new: changed, authenticated: true))
+        XCTAssertThrowsError(try MutationGuard.check(old: old, new: changed, authenticated: false))
+    }
+    func testStrengtheningAndReorderingBeyondFiftyDomains() throws {
+        var old = ProtectionPolicy(); old.manualDomains = (0..<60).map { "site\($0).com" }
+        var next = old; next.manualDomains.append("extra.com")
+        XCTAssertNoThrow(try MutationGuard.check(old: old, new: next, authenticated: false))
+        let rules = try SafariRuleCompiler.compile(baseline: baseline([]), policy: next, searchRules: [])
+        XCTAssertTrue(rules.contains { $0.trigger.urlFilter == SafariRuleCompiler.pattern("extra.com") })
+        XCTAssertTrue(rules.contains { $0.trigger.urlFilter == SafariRuleCompiler.pattern("site59.com") })
+        next.manualDomains.reverse()
+        XCTAssertNoThrow(try MutationGuard.check(old: old, new: next, authenticated: false))
+    }
+    func testRuleBoundariesAndSearch() throws {
+        var policy = ProtectionPolicy(); policy.manualDomains = ["example.com"]
+        let search = ContentRule(trigger: .init(urlFilter: "example-search"), action: .init(type: "block"))
+        let rules = try SafariRuleCompiler.compile(baseline: baseline([]), policy: policy, searchRules: [search])
+        XCTAssertTrue(rules.contains(search))
+        let expression = try NSRegularExpression(pattern: SafariRuleCompiler.pattern("example.com"), options: .caseInsensitive)
+        func matches(_ text: String) -> Bool { expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
+        XCTAssertTrue(matches("https://a.example.com.:8443/path"))
+        XCTAssertTrue(matches("https://user:pass@example.com/path"))
+        XCTAssertFalse(matches("https://notexample.com/"))
+        XCTAssertFalse(matches("https://example.com.evil.test/"))
+        XCTAssertTrue(rules.allSatisfy { $0.action.type == "block" })
+    }
+    func testCapacityRejectsInsteadOfTruncation() {
+        let domains = Set((0..<150_001).map { "test\($0).com" })
+        XCTAssertThrowsError(try SafariRuleCompiler.compile(baseline: baseline(domains), policy: ProtectionPolicy(), searchRules: []))
+        var paused = ProtectionPolicy(); paused.paused = true
+        XCTAssertThrowsError(try SafariRuleCompiler.compile(baseline: baseline(domains), policy: paused, searchRules: []))
+    }
+    func testGlobalReleaseAndDuplicates() throws {
+        var policy = ProtectionPolicy()
+        policy.paused = true
+        let rules = try SafariRuleCompiler.compile(baseline: baseline(["example.com"]), policy: policy, searchRules: [])
+        XCTAssertEqual(rules.count, 1)
+        XCTAssertFalse(rules[0].trigger.urlFilter.contains("example"))
+        policy.manualDomains = ["example.com", "example.com"]
+        XCTAssertThrowsError(try policy.validated())
+    }
+    func testRulesAreSplitAcrossExtensionsWithoutLoss() throws {
+        let domains = Set((0..<10).map { "site\($0).com" })
+        var policy = ProtectionPolicy(); policy.manualDomains = ["personal.com", "site3.com"]
+        let search = ContentRule(trigger: .init(urlFilter: "example-search"), action: .init(type: "block"))
+        let plan = try RulePlanner.plan(baseline: baseline(domains), policy: policy, searchRules: [search], shards: 3)
+        XCTAssertEqual(Set(plan.keys), ["1", "2", "3", "personal"])
+        XCTAssertEqual(RulePlanner.slots(shards: 3), ["1", "2", "3", "personal"])
+        let expected = baseline(domains).allDomains
+        let sharded = (1...3).flatMap { plan[String($0)] ?? [] }
+        XCTAssertEqual(Set(sharded.map(\.trigger.urlFilter)), Set(expected.map { SafariRuleCompiler.pattern($0) }))
+        XCTAssertEqual(sharded.count, expected.count)
+        XCTAssertLessThanOrEqual((plan["1"]?.count ?? 0) - (plan["3"]?.count ?? 0), expected.count / 3 + 1)
+        // Personal extension: only domains the baseline lacks, plus the search rules.
+        XCTAssertEqual(plan["personal"], [SafariRuleCompiler.block("personal.com"), search])
+    }
+    func testReleaseNeutralisesEveryExtension() throws {
+        var policy = ProtectionPolicy(); policy.paused = true; policy.manualDomains = ["personal.com"]
+        let plan = try RulePlanner.plan(baseline: baseline(["example.com"]), policy: policy, searchRules: [], shards: 2)
+        XCTAssertEqual(plan.count, 3)
+        XCTAssertTrue(plan.values.allSatisfy { $0 == [SafariRuleCompiler.neutralRule] })
+        let files = try RulePlanner.encodedPlan(baseline: baseline(["example.com"]), policy: policy, searchRules: [], shards: 2)
+        XCTAssertEqual(Set(files.values).count, 1)
+    }
+    func testEncodedRulesKeepSafariKeyAndPlainSlashes() throws {
+        let files = try RulePlanner.encodedPlan(baseline: baseline(["example.com"]), policy: ProtectionPolicy(), searchRules: [], shards: 1)
+        let text = String(decoding: try XCTUnwrap(files["1"]), as: UTF8.self)
+        XCTAssertTrue(text.contains("\"url-filter\""))
+        XCTAssertTrue(text.contains("https?://"))
+        XCTAssertFalse(text.contains("\\/"))
+    }
+    func testReleaseExtensionAndRemovalProtectionRequirePassword() {
+        var locked = ProtectionPolicy(); locked.adminInitialized = true
+        var released = locked; released.paused = true; released.releasedUntil = Date(timeIntervalSince1970: 1_000)
+        var longer = released; longer.releasedUntil = Date(timeIntervalSince1970: 2_000)
+        var unlimited = released; unlimited.releasedUntil = nil
+        var shorter = released; shorter.releasedUntil = Date(timeIntervalSince1970: 500)
+        XCTAssertThrowsError(try MutationGuard.check(old: released, new: longer, authenticated: false))
+        XCTAssertThrowsError(try MutationGuard.check(old: released, new: unlimited, authenticated: false))
+        XCTAssertNoThrow(try MutationGuard.check(old: released, new: shorter, authenticated: false))
+        XCTAssertNoThrow(try MutationGuard.check(old: released, new: locked, authenticated: false))
+        var unprotected = locked; unprotected.preventAppRemoval = false
+        XCTAssertThrowsError(try MutationGuard.check(old: locked, new: unprotected, authenticated: false))
+        XCTAssertNoThrow(try MutationGuard.check(old: unprotected, new: locked, authenticated: false))
+        var invalid = locked; invalid.releasedUntil = Date()
+        XCTAssertThrowsError(try invalid.validated())
+    }
+    func testPreviousPolicyKeepsWebsitesAndPause() throws {
+        // Legacy-only fields must not prevent existing Safari preferences from loading.
+        let data = Data(#"{"adultFilter":true,"applicationTokens":["old"],"paused":true,"manualDomains":["personal.com"],"exceptions":["allowed.com"],"adminInitialized":true}"#.utf8)
+        let policy = try JSONDecoder().decode(ProtectionPolicy.self, from: data)
+        XCTAssertTrue(policy.paused)
+        XCTAssertTrue(policy.adminInitialized)
+        XCTAssertEqual(policy.manualDomains, ["personal.com"])
+        // Fields added later fall back to the safe default.
+        XCTAssertTrue(policy.preventAppRemoval)
+        XCTAssertNil(policy.releasedUntil)
+        let encoded = String(data: try JSONEncoder().encode(policy), encoding: .utf8)!
+        XCTAssertFalse(encoded.contains("exceptions"))
+        XCTAssertFalse(encoded.contains("applicationTokens"))
+        XCTAssertFalse(encoded.contains("adultFilter"))
+    }
+
+    // MARK: Lesart des Schutzzustands (Übersicht, Statusobjekt, Bauteil-Ansicht)
+
+    private let slots = RulePlanner.slots(shards: 3)
+    private let clock = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func facts(initialized: Bool = true, paused: Bool = false, releasedUntil: Date? = nil, disabled: Set<String> = [],
+                       unconfirmed: Set<String> = [], screenTime: Bool = true, preventAppRemoval: Bool = true) -> ProtectionFacts {
+        var enabled: [String: Bool] = [:]
+        for slot in slots { enabled[slot] = !disabled.contains(slot) }
+        return ProtectionFacts(initialized: initialized, paused: paused, releasedUntil: releasedUntil, preventAppRemoval: preventAppRemoval,
+                               slots: slots, enabled: enabled, confirmed: Set(slots).subtracting(disabled).subtracting(unconfirmed),
+                               screenTime: screenTime)
+    }
+    /// Zeiten erscheinen als Sekunden ab der Testuhr, unabhängig von Sprache und Zeitzone.
+    private func snapshot(_ facts: ProtectionFacts) -> ProtectionSnapshot {
+        let start = clock
+        return ProtectionSnapshot(facts: facts, now: start, format: { "T+\(Int($0.timeIntervalSince(start)))" })
+    }
+
+    func testSnapshotConfirmedProtection() {
+        let state = snapshot(facts())
+        XCTAssertEqual(state.phase, .locked)
+        XCTAssertEqual(state.headline, "Schutz bestätigt")
+        XCTAssertEqual(state.tone, .confirmed)
+        XCTAssertEqual(state.parts.map({ $0.title }), ["Omen Grundschutz 1", "Omen Grundschutz 2", "Omen Grundschutz 3", "Omen Eigene Sperren", "Bildschirmzeit-Zugriff"])
+        XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .confirmed }))
+        XCTAssertEqual(state.openSummary, "Kein Bauteil offen")
+        XCTAssertFalse(state.canRelock)
+    }
+    func testSnapshotNamesMissingSafariExtension() {
+        let state = snapshot(facts(disabled: ["2"]))
+        XCTAssertFalse(state.safari[1].seated)
+        XCTAssertEqual(state.safari[1].tone, .fault)
+        XCTAssertEqual(state.openSummary, "Offen: Omen Grundschutz 2")
+        XCTAssertEqual(state.headline, "Einrichtung prüfen")
+        XCTAssertEqual(state.tone, .fault)
+        // Die übrigen Bauteile bleiben bestätigt.
+        XCTAssertEqual(state.safari[0].tone, .confirmed)
+        XCTAssertEqual(state.screenTime.tone, .confirmed)
+    }
+    func testSnapshotSeparatesUnconfirmedFromMissing() {
+        let waiting = snapshot(facts(unconfirmed: ["personal"]))
+        XCTAssertTrue(waiting.safari[3].seated)
+        XCTAssertEqual(waiting.safari[3].tone, .pending)
+        XCTAssertEqual(waiting.headline, "Einrichtung prüfen")
+        XCTAssertEqual(waiting.tone, .pending)
+        var silent = facts()
+        silent.enabled["1"] = nil
+        let unknown = snapshot(silent)
+        XCTAssertFalse(unknown.safari[0].seated)
+        XCTAssertEqual(unknown.safari[0].tone, .pending)
+        XCTAssertEqual(unknown.safari[0].detail, "Safari-Status ist nicht verfügbar.")
+    }
+    func testSnapshotWithoutScreenTimeAccess() {
+        let state = snapshot(facts(screenTime: false))
+        XCTAssertEqual(state.headline, "Safari bestätigt, System offen")
+        XCTAssertEqual(state.tone, .fault)
+        XCTAssertFalse(state.screenTime.seated)
+        XCTAssertEqual(state.openSummary, "Offen: Bildschirmzeit-Zugriff")
+    }
+    func testSnapshotTimedReleaseCarriesEndTime() {
+        let until = clock.addingTimeInterval(900)
+        let state = snapshot(facts(paused: true, releasedUntil: until))
+        XCTAssertEqual(state.phase, .released(until: until))
+        XCTAssertEqual(state.headline, "Alles freigegeben")
+        XCTAssertEqual(state.tone, .released)
+        XCTAssertTrue(state.explanation.hasPrefix("Freigegeben bis T+900."))
+        XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .released && $0.detail.contains("T+900") }))
+        XCTAssertTrue(state.canRelock)
+        let unlimited = snapshot(facts(paused: true))
+        XCTAssertEqual(unlimited.phase, .released(until: nil))
+        XCTAssertTrue(unlimited.explanation.hasPrefix("Unbegrenzt freigegeben."))
+    }
+    func testSnapshotExpiredReleaseIsAnInterimState() {
+        // Bei Fristablauf sperrt die Bildschirmzeit sofort; Safari folgt erst, wenn Omen die Regeln neu geladen hat.
+        let state = snapshot(facts(paused: true, releasedUntil: clock.addingTimeInterval(-1)))
+        XCTAssertEqual(state.phase, .expired)
+        XCTAssertEqual(state.headline, "Frist abgelaufen")
+        XCTAssertEqual(state.tone, .pending)
+        XCTAssertEqual(state.screenTime.tone, .confirmed)
+        XCTAssertTrue(state.safari.allSatisfy({ $0.seated && $0.tone == .pending }))
+        XCTAssertTrue(state.canRelock)
+        // Genau zum Fristende gilt die Freigabe als abgelaufen, wie in AppModel.relockIfReleaseExpired.
+        XCTAssertEqual(snapshot(facts(paused: true, releasedUntil: clock)).phase, .expired)
+    }
+    func testSnapshotBeforeSetup() {
+        let state = snapshot(facts(initialized: false, disabled: ["1", "2", "3"], screenTime: false))
+        XCTAssertEqual(state.phase, .setup)
+        XCTAssertEqual(state.headline, "Noch nicht eingerichtet")
+        XCTAssertEqual(state.tone, .idle)
+        XCTAssertEqual(state.safari[0].tone, .idle)
+        // Eine schon aktivierte Erweiterung liefert den mitgelieferten Bestand, bestätigt ist noch nichts.
+        XCTAssertEqual(state.safari[3].tone, .pending)
+        XCTAssertEqual(state.screenTime.tone, .idle)
+        XCTAssertFalse(state.parts.contains(where: { $0.tone == .confirmed || $0.tone == .fault }))
+    }
+    func testSnapshotFollowsOnlyTheFacts() {
+        // Eine abgelehnte Eingabe ändert die Fakten nicht: gleiche Fakten ergeben dieselbe Darstellung.
+        XCTAssertEqual(snapshot(facts()), snapshot(facts()))
+        XCTAssertNotEqual(snapshot(facts()), snapshot(facts(paused: true)))
+    }
+    func testSnapshotRemovalProtectionAndFunctionSentences() {
+        XCTAssertTrue(snapshot(facts(preventAppRemoval: false)).screenTime.detail.hasSuffix("Der Löschschutz ist aus."))
+        XCTAssertEqual(ProtectionSnapshot.function(of: "2", slots: slots), "Sperrt in Safari Teil 2 von 3 des Grundbestands.")
+        XCTAssertTrue(ProtectionSnapshot.function(of: RulePlanner.personalSlot, slots: slots).contains("eigenen Domains"))
+        XCTAssertEqual(PartTone.allCases.map({ $0.word }), ["Bestätigt", "Störung", "Freigegeben", "Offen", "Nicht eingerichtet"])
+    }
+}

@@ -1,0 +1,72 @@
+# Baut und testet Omen ohne eigenen Mac.
+# Öffentliche Repositories: kostenlos. Private Repositories: macOS-Minuten zählen zehnfach gegen das Freikontingent.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  data:
+    name: Datenpipeline (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Daten- und Projektprüfungen
+        run: python -m unittest discover -s Tests -p 'test_*.py' -v
+
+  core:
+    name: Kernlogik (Swift Package)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - name: Core-Tests
+        run: swift test
+
+  ios:
+    name: App, Erweiterungen und Tests (iOS-Simulator)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Simulator wählen
+        id: simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          runtimes = json.load(sys.stdin)['devices']
+          for runtime in sorted(runtimes, reverse=True):
+              if 'iOS' not in runtime: continue
+              for device in runtimes[runtime]:
+                  if 'iPhone' in device['name']:
+                      print(device['udid']); sys.exit(0)
+          sys.exit('Kein iPhone-Simulator gefunden')
+          ")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Bauen und testen (ohne Signierung)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Omen.xcodeproj -scheme Omen \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee xcodebuild.log
+      - name: Fehler zusammenfassen
+        if: failure()
+        run: grep -n -E "error:|Testing failed|\*\* (BUILD|TEST) FAILED" xcodebuild.log | head -n 200 || true
+      - name: Build-Protokoll sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore

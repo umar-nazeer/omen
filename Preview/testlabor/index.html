@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="description" content="Omen Testlabor: Tippe auf das O, sieh die Bauteile des Schutzes und prüfe mit einer harmlosen Adresse, welche Schicht greift. Nachbildung im Browser.">
+<title>Omen Testlabor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0b0d'/%3E%3Cg transform='rotate(12 32 32)' fill='none' stroke='%23a9dcff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 32A27 10 0 0 1 59 32'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='14.5' fill='none' stroke='%23d3dae0' stroke-width='6.5'/%3E%3Cg transform='rotate(12 32 32)' fill='none' stroke='%23a9dcff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 32A27 10 0 0 0 59 32'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="../buehne/omen.css">
+<style>
+/* Testlabor: das Prüfpult neben dem Objekt, darunter das nachgebildete iPhone und der Prüfstand.
+   Formularfelder, Protokoll und Einstellungen bleiben ruhig; der Blickfang ist die Bühne. */
+
+/* ---------- Prüfpult ---------- */
+.pult { padding: 18px; display: grid; gap: 14px; position: relative; z-index: 6; }
+.pult h2 { font-size: 27px; }
+.pult-kopf { display: grid; gap: 6px; }
+.urlform { display: grid; gap: 6px; }
+.urlform label { font-size: 13.5px; color: var(--leise); }
+.urlzeile { display: flex; flex-wrap: wrap; gap: 8px; }
+.urlzeile input {
+  flex: 1 1 180px; min-width: 0; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--linie-hell);
+  background: #07080a; color: var(--tinte); font: 500 14.5px/1 var(--f-mono);
+}
+.urlzeile .taste { flex: 1 1 auto; }
+.befund { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 13px; border: 1px solid var(--linie); background: rgba(8, 9, 11, .62); min-height: 150px; }
+.befund-leer { color: var(--leise); font-size: 14.5px; }
+.befund-adresse { font: 400 13px/1.35 var(--f-mono); color: var(--leise); overflow-wrap: anywhere; }
+.befund-kopf { display: flex; align-items: center; gap: 10px; font: 650 21px/1.15 var(--f-kopf); }
+.befund-kopf[data-ton="mint"] { color: var(--mint); } .befund-kopf[data-ton="rot"] { color: var(--rot); }
+.befund-kopf[data-ton="eis"] { color: var(--eis); } .befund-kopf[data-ton="sand"] { color: var(--sand); }
+.befund dl { display: grid; gap: 6px; margin: 2px 0 0; font-size: 14.5px; line-height: 1.38; }
+.befund dl div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; }
+.befund dt { color: var(--leise); } .befund dd { margin: 0; overflow-wrap: anywhere; }
+.befund details { font-size: 13.5px; color: var(--leise); } .befund summary { cursor: pointer; }
+.mono { font: 400 12.5px/1.45 var(--f-mono); overflow-wrap: anywhere; color: var(--leise); }
+.einrichtung { display: grid; gap: 8px; }
+.einrichtung h3 { font: 600 13px/1.2 var(--f-kopf); letter-spacing: .14em; text-transform: uppercase; color: var(--stahl); display: flex; justify-content: space-between; gap: 10px; }
+.schritt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14.5px; line-height: 1.3; }
+.schritt .taste { margin-left: auto; flex: none; }
+.schritt[data-ton="mint"] { color: var(--stahl-hell); }
+.pult-notiz { font-size: 14.5px; color: var(--stahl-hell); padding: 10px 12px; border-radius: 11px; border: 1px solid var(--linie); background: rgba(8, 9, 11, .5); }
+.demo-pw { font-size: 13.5px; color: var(--leise); }
+.demo-pw code { font: 500 13px var(--f-mono); color: var(--sand); white-space: nowrap; }
+.beispiele { font-size: 14px; color: var(--leise); }
+.beispiele summary { cursor: pointer; padding: 4px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--linie); background: transparent; border-radius: 999px; padding: 6px 11px; font: 400 12.5px/1.2 var(--f-mono); color: var(--stahl-hell); text-align: left; overflow-wrap: anywhere; }
+.chip:hover { border-color: var(--stahl); }
+.chip b { font: 600 13px var(--f-text); color: var(--tinte); display: block; margin-bottom: 2px; }
+.bestand-zeile { font-size: 13.5px; color: var(--leise); border-top: 1px solid var(--linie); padding-top: 12px; }
+.bestand-zeile b { color: var(--tinte); font-weight: 600; }
+
+/* ---------- Labor: iPhone und Prüfstand ---------- */
+.labor { max-width: 1296px; margin: 0 auto; padding: 0 var(--rand) 72px; }
+.labor .abschnitt-kopf { align-items: start; }
+.notice { border-left: 3px solid var(--sand); background: var(--graphit-2); padding: 10px 14px; border-radius: 0 10px 10px 0; max-width: 54ch; font-size: 14.5px; color: var(--stahl-hell); }
+.bench { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+
+/* Nachgebildetes iPhone */
+.phone { background: #050607; border-radius: 46px; padding: 12px; position: sticky; top: calc(var(--leiste) + 14px); border: 1px solid #353b44; box-shadow: inset 0 0 0 2px #0e1013, 0 24px 60px rgba(0, 0, 0, .5); }
+@media (max-width: 900px) { .phone { position: static; max-width: 390px; margin: 0 auto; } }
+.screen {
+  --ios-bg: #000; --ios-card: #1c1c1e; --ios-ink: #f2f2f7; --ios-muted: #a3a3ac; --ios-line: #2e2e31; --ios-tint: #9fd4ff;
+  background: var(--ios-bg); color: var(--ios-ink); border-radius: 34px; height: 720px; overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: 15px; line-height: 1.4;
+}
+.statusbar { display: flex; justify-content: space-between; padding: 12px 24px 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.statusbar i { font-style: normal; display: inline-flex; gap: 3px; align-items: end; }
+.statusbar i b { width: 3px; background: currentColor; border-radius: 1px; }
+.navbar { padding: 4px 16px 8px; display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.navbar h2 { font: 600 17px/1.2 var(--f-text); flex: 1; text-align: center; letter-spacing: 0; }
+.navbar h2:focus { outline: none; }
+.navbar h2.wortmarke { letter-spacing: .32em; text-indent: .32em; }
+.navbar .back { border: 0; background: none; color: var(--ios-tint); padding: 4px 0; min-width: 64px; text-align: left; }
+.navbar .spacer { min-width: 64px; }
+.content { flex: 1; overflow-y: auto; padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ios-line); background: #121214; padding: 6px 4px 12px; }
+.tabbar button { border: 0; background: none; color: var(--ios-muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; }
+.tabbar button[aria-current="page"] { color: var(--ios-tint); font-weight: 600; }
+.tabbar svg { width: 22px; height: 22px; }
+.card { background: var(--ios-card); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { font: 600 17px/1.25 var(--f-text); letter-spacing: 0; }
+.card.status { background: linear-gradient(160deg, #1d2127, #101215); border: 1px solid #30363e; }
+.card.status > h3 { font: 700 22px/1.15 var(--f-text); display: flex; align-items: center; gap: 10px; }
+.card.status[data-ton="mint"] > h3 { color: var(--mint); } .card.status[data-ton="rot"] > h3 { color: var(--rot); } .card.status[data-ton="sand"] > h3 { color: var(--sand); }
+.ring-knopf { display: flex; align-items: center; gap: 14px; width: 100%; padding: 2px 0; border: 0; background: none; color: inherit; text-align: left; border-radius: 14px; }
+.ring-knopf svg { width: 96px; height: 96px; flex: none; }
+.ring-knopf span { color: var(--ios-tint); font-size: 15px; }
+.ring-knopf small { display: block; color: var(--ios-muted); font-size: 12.5px; margin-top: 2px; }
+.card.status.kompakt { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
+.card.status.kompakt svg { width: 58px; height: 58px; flex: none; }
+.card.status.kompakt h3 { font: 600 17px/1.2 var(--f-text); }
+.card.status.kompakt .sub { font-size: 12.5px; margin-top: 3px; }
+.card.status.kompakt[data-ton="mint"] h3 { color: var(--mint); } .card.status.kompakt[data-ton="rot"] h3 { color: var(--rot); } .card.status.kompakt[data-ton="sand"] h3 { color: var(--sand); }
+.parts-kopf { align-items: center; text-align: center; }
+.parts-kopf svg { width: 176px; height: 176px; }
+.sub { color: var(--ios-muted); font-size: 13px; }
+.foot { color: var(--ios-muted); font-size: 12.5px; padding: 0 4px; }
+.hr { height: 1px; background: var(--ios-line); }
+.zeile { display: flex; gap: 10px; align-items: flex-start; }
+.zeile .lampe { margin-top: 5px; }
+.zeile b { display: block; font-size: 14px; }
+.zeile span { color: var(--ios-muted); font-size: 12.5px; }
+.big { font: 700 34px/1.1 var(--f-text); font-variant-numeric: tabular-nums; }
+.group { background: var(--ios-card); border-radius: 12px; overflow: hidden; }
+.group > * { padding: 11px 14px; border-top: 1px solid var(--ios-line); display: block; width: 100%; text-align: left; }
+.group > *:first-child { border-top: 0; }
+.group label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ios-muted); }
+.group input, .group select { border: 0; background: transparent; padding: 2px 0; font-size: 15px; color: var(--ios-ink); width: 100%; }
+.group select option { color: #111; }
+.group input:focus-visible, .group select:focus-visible { outline: 0; box-shadow: inset 0 -2px 0 var(--ios-tint); }
+.group button { border: 0; background: var(--ios-card); color: var(--ios-tint); font-size: 15px; }
+.group button.danger { color: var(--rot); }
+.group button:disabled { color: #6a6a72; cursor: not-allowed; }
+.group .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.group .row small { color: var(--ios-muted); display: block; }
+.group .row button { width: auto; padding: 4px 8px; border: 1px solid var(--ios-line); border-radius: 8px; font-size: 13px; flex: none; }
+.group .row .kachel { width: 30px; height: 30px; border-radius: 8px; background: #3a3a3e; flex: none; }
+.group .row .name { flex: 1; min-width: 0; }
+.ghead { font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--ios-muted); padding: 0 14px; margin-bottom: -8px; }
+.link { border: 0; background: none; color: var(--ios-tint); text-align: left; padding: 4px 2px; font-size: 15px; }
+.hinweis { border: 1px solid #3b4654; background: #12171d; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; display: grid; gap: 3px; }
+.hinweis b { font-size: 15px; }
+.hinweis span { color: var(--ios-muted); }
+.teilzeile { display: flex; gap: 10px; align-items: flex-start; }
+.teilzeile .lampe { margin-top: 6px; }
+.teilzeile b { display: block; font-size: 15px; }
+.teilzeile span { display: block; font-size: 13px; }
+.teilzeile[data-ton="mint"] span { color: var(--mint); } .teilzeile[data-ton="rot"] span { color: var(--rot); } .teilzeile[data-ton="sand"] span { color: var(--sand); } .teilzeile[data-ton="eis"] span { color: var(--eis); }
+.teilzeile small { display: block; color: var(--ios-muted); font-size: 12.5px; margin-top: 2px; }
+.event { display: flex; gap: 10px; }
+.event .lvl { flex: none; font-weight: 700; color: var(--ios-tint); width: 14px; text-align: center; }
+.event.warning .lvl { color: var(--sand); }
+.overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); display: grid; place-items: center; padding: 24px; z-index: 5; }
+.dialog { background: #232326; border-radius: 16px; padding: 18px; width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: center; max-height: 100%; overflow-y: auto; }
+.dialog h3 { font: 600 17px/1.25 var(--f-text); letter-spacing: 0; }
+.dialog h3:focus { outline: none; }
+.dialog input[type="password"] { border: 1px solid var(--ios-line); border-radius: 8px; padding: 8px 10px; background: var(--ios-bg); color: var(--ios-ink); width: 100%; }
+.dialog .btns { display: flex; gap: 8px; }
+.dialog .btns button { flex: 1; border: 0; border-radius: 10px; padding: 10px; background: #111113; color: var(--ios-tint); font-weight: 600; }
+.dialog .btns button.danger { color: var(--rot); }
+.pickliste { text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.pickliste label { display: flex; align-items: center; gap: 10px; padding: 6px 2px; }
+.pickliste .kachel { width: 28px; height: 28px; border-radius: 7px; background: #3a3a3e; flex: none; }
+.pickliste input { width: 18px; height: 18px; accent-color: #9fd4ff; }
+.busy { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); background: #2a2a2e; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); z-index: 6; white-space: nowrap; }
+.homescreen { flex: 1; display: grid; place-items: center; background: radial-gradient(120% 80% at 50% 0%, #1a2330, #07080a 70%); color: #fff; text-align: center; padding: 24px; }
+.homescreen button { border: 0; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; margin: 0 auto; }
+.appicon { width: 78px; height: 78px; border-radius: 19px; background: radial-gradient(90% 90% at 30% 20%, #1c2027, #08090b); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .5), inset 0 0 0 1px #2d333b; }
+.appicon svg { width: 62px; height: 62px; }
+
+/* Prüfstand */
+.side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.panel { background: var(--graphit-2); border: 1px solid var(--linie); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.panel h3 { font-size: 21px; }
+.panel > p { color: var(--leise); font-size: 14.5px; max-width: 65ch; }
+.switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border: 1px solid var(--linie); border-radius: 11px; padding: 8px 12px; background: var(--graphit); color: var(--tinte); text-align: left; font-size: 14.5px; }
+.switch:hover { border-color: var(--linie-hell); }
+.switch i { font-style: normal; font-size: 12px; font-weight: 600; min-width: 42px; text-align: center; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--linie-hell); color: var(--leise); flex: none; }
+.switch[aria-pressed="true"] i { background: var(--mint); border-color: var(--mint); color: #06231a; }
+.switch:disabled { opacity: .5; cursor: not-allowed; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--linie-hell); background: var(--graphit); color: var(--tinte); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; min-height: 38px; }
+.btn:hover { border-color: var(--stahl); }
+.btn.danger { color: var(--rot); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.clock { font: 400 13.5px var(--f-mono); color: var(--leise); font-variant-numeric: tabular-nums; }
+#devnote { color: var(--stahl-hell); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--linie); vertical-align: top; }
+th { color: var(--leise); font-weight: 500; font-size: 12.5px; }
+td.num { font-variant-numeric: tabular-nums; }
+.pill { font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: normal; display: inline-block; }
+.pill.good { color: var(--mint); } .pill.warn { color: var(--sand); } .pill.crit { color: var(--rot); } .pill.offen { color: var(--eis); }
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; font-size: 14.5px; color: var(--leise); }
+.legend b { color: var(--tinte); display: block; }
+</style>
+</head>
+<body>
+<a class="sprung" href="#labor">Zum Testlabor</a>
+<header class="leiste">
+  <a class="marke" href="#buehne" aria-label="Omen Testlabor, zum Anfang">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g transform="rotate(12 32 32)" fill="none" stroke="#a9dcff" stroke-width="3.2" stroke-linecap="round"><path d="M4 32A28 10.5 0 0 1 60 32"/></g><circle cx="32" cy="32" r="14.5" fill="none" stroke="#d3dae0" stroke-width="6.5"/><g transform="rotate(12 32 32)" fill="none" stroke="#a9dcff" stroke-width="3.2" stroke-linecap="round"><path d="M4 32A28 10.5 0 0 0 60 32"/></g></svg>
+    OMEN<small>Testlabor</small>
+  </a>
+  <span class="fueller"></span>
+  <span class="plakette demo">Demo<span class="lang">&nbsp;· sperrt nichts</span></span>
+  <button class="schalter" type="button" data-vorliebe="ton" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg><span>Ton aus</span></button>
+  <button class="schalter" type="button" data-vorliebe="bewegung" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9M3 12h14M3 16h7"/><circle cx="18.5" cy="8" r="2.2"/></svg><span>Bewegung an</span></button>
+</header>
+<main>
+  <section class="buehne" id="buehne" data-ansicht="uebersicht" data-renderer="standbild" aria-labelledby="claim">
+    <div class="buehne-rahmen">
+      <div class="uebersicht" data-gruppe="uebersicht">
+        <div class="lockup"><img class="lockup-bild" src="../buehne/logo.webp" alt="Omen. Ein Atom bildet das O." width="1460" height="776"><img class="lockup-bild lockup-men" src="../buehne/men.webp" alt="" aria-hidden="true" width="1460" height="776"></div>
+        <div class="buehne-text">
+          <h1 class="claim" id="claim">Tippe auf das O.</h1>
+          <p class="lead">Sieh, aus welchen Teilen dein Schutz besteht. Prüfe mit example.org, welche Schicht greift.</p>
+          <div class="tasten">
+            <button class="taste haupt" type="button" data-buehne="erkunden">Schutz erkunden</button>
+            <button class="taste" type="button" data-buehne="pruefen">Adresse prüfen</button>
+          </div>
+        </div>
+      </div>
+      <div class="erkunden" data-gruppe="erkunden" hidden>
+        <div class="objekt">
+          <div class="objekt-kopf">
+            <h2 tabindex="-1" id="erkunden-titel">Fünf Bauteile, ein Schutz</h2>
+            <span class="lage" data-ton="ruhe"><i class="lampe" aria-hidden="true"></i><span class="lage-text"></span></span>
+            <button class="taste klein zurueck" type="button" data-buehne="uebersicht">Zur Übersicht</button>
+          </div>
+          <div class="objektfeld">
+            <div class="objekt-ort"></div>
+            <div class="standbild" aria-hidden="true"><img src="../buehne/logo.webp" alt=""></div>
+            <svg class="leitlinien" aria-hidden="true" focusable="false"></svg>
+            <div class="marken" aria-hidden="true"></div>
+            <ol class="teile" aria-label="Bauteile des Schutzes"></ol>
+          </div>
+        </div>
+        <aside class="pult glas" id="pult" aria-labelledby="pult-titel"></aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="embleme" id="bereiche" aria-labelledby="bereiche-titel">
+    <div class="abschnitt-kopf">
+      <h2 id="bereiche-titel">Drei Bereiche, drei Wege</h2>
+      <p>Die Pornografie-Liste liefert Omen mit. Casino-Websites und Apps wählst du selbst.</p>
+    </div>
+    <div class="emblem-reihe">
+      <button class="emblem" type="button" data-ziel="grundbestand" data-spiel="iris">
+        <span class="emblem-objekt" data-emblem="iris"></span>
+        <span class="emblem-titel"><b>X</b> PORNOGRAFIE</span>
+        <span class="emblem-ziel">Grundbestand und Suchfilter ansehen, mit harmlosem Testwort.</span>
+        <svg class="emblem-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg>
+      </button>
+      <button class="emblem" type="button" data-ziel="casino" data-spiel="wuerfel">
+        <span class="emblem-objekt" data-emblem="wuerfel"></span>
+        <span class="emblem-titel"><b>X</b> CASINO</span>
+        <span class="emblem-ziel">Casino-Website hinzufügen. Du trägst deine Seiten selbst ein.</span>
+        <svg class="emblem-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg>
+      </button>
+      <button class="emblem" type="button" data-ziel="apps" data-spiel="controller">
+        <span class="emblem-objekt" data-emblem="controller"></span>
+        <span class="emblem-titel"><b>X</b> GAMESUCHT</span>
+        <span class="emblem-ziel">Apps auswählen. Zuerst merkst du deine Pflicht-Apps vor.</span>
+        <svg class="emblem-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <section class="labor" id="labor" aria-labelledby="labor-titel">
+    <div class="abschnitt-kopf">
+      <div>
+        <p class="kennung">Nachbildung der iPhone-App</p>
+        <h2 id="labor-titel">Abläufe zum Durchklicken</h2>
+      </div>
+      <p class="notice"><b>Demo im Browser.</b> Hier wird nichts auf deinem Gerät gesperrt. Echt sind die Regeldaten: <span id="datainfo">werden geladen …</span></p>
+    </div>
+    <div class="bench">
+      <div aria-label="Nachgebildetes iPhone mit Omen">
+        <div class="phone"><div class="screen" id="screen"></div></div>
+      </div>
+      <div class="side" id="side" aria-label="Prüfstand"></div>
+    </div>
+  </section>
+</main>
+<footer class="fuss">
+  <span>Omen Testlabor · Nachbildung im Browser, kein Gerätetest</span>
+  <a href="../index.html" id="link-praesentation">Zur Präsentationsseite</a>
+</footer>
+<!--OMEN_INLINE_DATA-->
+<script src="../buehne/omen-zeichen.js"></script>
+<script src="../buehne/omen-szene.js"></script>
+<script src="../buehne/omen-buehne.js"></script>
+<script src="../buehne/omen-embleme.js"></script>
+<script>
+'use strict';
+/* Omen Testlabor: die Abläufe der iPhone-App im Browser, mit den echten Regeldaten des Projekts.
+   Ein Zustand (S), eine Regelprüfung (testUrl). Bühne, Prüfpult, iPhone und Tabelle lesen denselben Stand. */
+const SLOTS = ['1', '2', '3', 'personal'];
+const SLOT_TITLE = { '1': 'Omen Grundschutz 1', '2': 'Omen Grundschutz 2', '3': 'Omen Grundschutz 3', personal: 'Omen Eigene Sperren' };
+const MAX_FILTER = 30, RESET_DELAY = 7 * 24 * 3600 * 1000, ROUNDS = 600000, MIN_RELEASE = 15;
+const STORE_KEY = 'omen-testlabor-v1';
+// Harmlose Vorgaben für den geführten Ablauf. Das Demo-Passwort gilt nur in dieser Nachbildung.
+const DEMO_PW = 'omen-demo-2026', DEMO_DOMAIN = 'example.org', DEMO_URL = 'https://example.org/';
+const SUCHTEST = 'https://www.google.ch/search?q=omen-suchfiltertest';
+// Erfundene Beispiel-Apps. iOS zeigt im echten Auswahlfenster die installierten Apps mit Symbol und Namen.
+const APPS = [
+  { id: 'wuerfel', name: 'Würfelkönig', kind: 'Spiel' }, { id: 'slots', name: 'Glücksrad 777', kind: 'Casino' },
+  { id: 'clips', name: 'Clipstrom', kind: 'Video' }, { id: 'browser', name: 'Zweitbrowser', kind: 'Browser' },
+  { id: 'bank', name: 'Meine Bank', kind: 'Finanzen' }, { id: 'bahn', name: 'Fahrplan', kind: 'Reisen' },
+  { id: 'chat', name: 'Nachrichten', kind: 'Kommunikation' }, { id: 'karten', name: 'Karten', kind: 'Navigation' }
+];
+const EXAMPLES = [
+  { url: DEMO_URL, name: 'example.org', hint: 'harmlose Testadresse', quick: true },
+  { url: SUCHTEST, name: 'Suchfilter-Testwort', hint: 'omen-suchfiltertest', quick: true },
+  { url: 'https://www.google.ch/search?q=sex+education', name: 'Neutrale Suche' },
+  { url: 'https://www.sbb.ch/', name: 'Neutrale Website' },
+  { url: 'https://www.pornhub.com/', name: 'Domain aus dem Grundbestand' },
+  { url: 'https://de.xhamster.com/videos', name: 'Unterdomain aus dem Grundbestand' },
+  { url: 'https://search.brave.com/search?q=hentai', name: 'Suchregel einer anderen Suchmaschine' }
+];
+
+let DATA = null;
+let S = restore() || fresh();
+const ui = { tab: 'home', page: null, open: true, busy: false, message: null, dialog: null, pick: null, url: DEMO_URL, result: null,
+  hint: null, pultNote: null, devnote: null, beispiele: false, regel: false };
+
+function fresh() {
+  return { admin: false, paused: false, releasedUntil: null, manual: [], preventRemoval: true, blocked: [], essential: [],
+    cred: null, events: [], observed: {}, lastListCheck: null, lastReload: null, files: {}, confirmed: {}, demoPw: false,
+    dev: { ext: { '1': false, '2': false, '3': false, personal: false }, screenTime: false, offset: 0, loaded: {}, shields: null, plan: null, scheduled: false, installed: true } };
+}
+function restore() { try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* Ohne Speicher läuft das Labor bis zum Neuladen. */ } }
+const now = () => Date.now() + S.dev.offset;
+const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = ms => new Date(ms).toLocaleString('de-CH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+// Schweizer Schreibweise mit Hochkomma, unabhängig von der Sprachausstattung des Browsers.
+const zahl = n => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+const el = id => document.getElementById(id);
+const val = id => (el(id) ? el(id).value : '');
+
+/* ---------- Daten laden: eingebettet (Einzeldatei) oder als Dateien neben der Seite ---------- */
+async function loadData() {
+  let raw = window.OMEN_INLINE;
+  if (!raw) {
+    const get = name => fetch('data/' + name).then(r => { if (!r.ok) throw new Error(name); return r.json(); });
+    const [domains, search, psl] = await Promise.all([get('domain-hashes.json'), get('search-rules.json'), get('suffix-hashes.json')]);
+    raw = { domains, search, psl };
+  }
+  // Die Sperrliste liegt als Prüfsummen vor, in der Reihenfolge der sortierten Domains. So lässt sich jede Adresse
+  // gegen den echten Bestand prüfen, ohne dass diese Seite ein Verzeichnis der gesperrten Websites enthält.
+  const index = new Map(); raw.domains.forEach((hash, i) => index.set(hash, i));
+  const psl = { exact: new Set(), wild: new Set(), exc: new Set() };
+  for (const rule of raw.psl) {
+    if (rule.startsWith('!')) psl.exc.add(rule.slice(1)); else if (rule.startsWith('*')) psl.wild.add(rule.slice(1)); else psl.exact.add(rule);
+  }
+  DATA = { count: raw.domains.length, index, search: raw.search.map(p => new RegExp(p, 'i')), searchRaw: raw.search, psl, size: Math.ceil(raw.domains.length / 3) };
+  el('datainfo').textContent = zahl(DATA.count) + ' Domains (als Prüfsummen) und ' + zahl(DATA.search.length) + ' Suchregeln aus dem Projekt, mit denselben Mustern wie in Safari.';
+}
+// 64-Bit-Prüfsumme aus zwei 32-Bit-Hälften. Muss mit tools/build_preview.py übereinstimmen.
+function h64(text) {
+  let a = 0x811c9dc5, b = 0x9747b28c;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x85ebca6b); b = (b << 13) | (b >>> 19);
+  }
+  a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12;
+  b ^= b >>> 16; b = Math.imul(b, 0x297a2d39); b ^= b >>> 15;
+  return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
+}
+const inBaseline = domain => DATA.index.has(h64(domain));
+
+/* ---------- Domainprüfung wie DomainNormalizer in Swift ---------- */
+function isPublicSuffix(host) {
+  const p = DATA.psl;
+  if (p.exc.has(h64(host))) return false;
+  if (p.exact.has(h64(host))) return true;
+  const labels = host.split('.');
+  return labels.length < 2 || p.wild.has(h64(labels.slice(1).join('.')));
+}
+function normalize(input) {
+  const text = input.trim();
+  if (!text || text.length > 4096 || /[\s\u0000-\u001f\\*]/.test(text)) throw new Error('Bitte eine gültige Domain oder eine vollständige http/https-URL eingeben.');
+  let url;
+  try { url = new URL(text.includes('://') ? text : 'https://' + text); } catch (e) { throw new Error('Die Adresse ist ungültig. Zugangsdaten und andere URL-Protokolle sind nicht erlaubt.'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Die Adresse ist ungültig. Zugangsdaten und andere URL-Protokolle sind nicht erlaubt.');
+  let host = url.hostname.toLowerCase();
+  if (host.endsWith('.')) host = host.slice(0, -1);
+  if (host.startsWith('www.') && !isPublicSuffix(host.slice(4))) host = host.slice(4);
+  const labels = host.split('.');
+  const ok = host.length <= 253 && labels.length >= 2 && labels.every(l => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) && !/^[0-9]+$/.test(labels[labels.length - 1]) && !isPublicSuffix(host);
+  if (!ok) throw new Error('Bitte eine vollständige Website-Domain eingeben. IP-Adressen, Platzhalter und öffentliche Domain-Endungen sind nicht zulässig.');
+  return host;
+}
+const covers = (domain, host) => host === domain || host.endsWith('.' + domain);
+const pattern = domain => '^https?://([^/?#]*[.@])?' + domain.replace(/\./g, '\\.') + '\\.?([:/?#].*)?$';
+const slotOf = domain => String(Math.min(3, Math.floor(DATA.index.get(h64(domain)) / DATA.size) + 1));
+
+/* ---------- Passwort: PBKDF2-HMAC-SHA256 mit 600 000 Runden wie in der App ---------- */
+const b64 = bytes => btoa(String.fromCharCode(...bytes));
+const unb64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+async function derive(password, salt, rounds) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: rounds }, key, 256);
+  return b64(new Uint8Array(bits));
+}
+function validatePassword(password) {
+  if (password.trim().length < 12) throw new Error('Das Passwort braucht mindestens 12 Zeichen und höchstens 1024 UTF-8-Bytes.');
+}
+async function makeRecord(password) {
+  const salt = b64(crypto.getRandomValues(new Uint8Array(32)));
+  return { salt, key: await derive(password, salt, ROUNDS), rounds: ROUNDS, failures: 0, lockedUntil: null, resetRequestedAt: null };
+}
+async function verify(password) {
+  const record = S.cred;
+  if (!record) throw new Error('Passwortprüfung nicht möglich.');
+  if (record.lockedUntil && record.lockedUntil > now()) throw new Error('Zu viele Fehlversuche. Bitte noch ' + Math.ceil((record.lockedUntil - now()) / 1000) + ' Sekunden warten.');
+  const key = await derive(password, record.salt, record.rounds);
+  if (key !== record.key) {
+    record.failures = Math.min(record.failures + 1, 100);
+    if (record.failures >= 5) record.lockedUntil = now() + Math.min(3600, 30 * Math.pow(2, Math.min(record.failures - 5, 7))) * 1000;
+    log('Fehlgeschlagene Passworteingabe.', 'warning');
+    throw new Error('Das Passwort stimmt nicht.');
+  }
+  record.failures = 0; record.lockedUntil = null; record.resetRequestedAt = null;
+}
+
+/* ---------- Protokoll ---------- */
+function log(text, level) {
+  S.events.unshift({ date: now(), level: level || 'info', text });
+  if (S.events.length > 300) S.events.length = 300;
+}
+function observe(key, value, lost, restored) {
+  const previous = S.observed[key];
+  if (previous === value) return;
+  S.observed[key] = value;
+  if (previous !== undefined) log(value ? restored : lost, value ? 'info' : 'warning');
+}
+
+/* ---------- Regeldateien, Safari und Bildschirmzeit ---------- */
+function fileFor(slot) {
+  if (!S.admin) return null;
+  if (S.paused) return { neutral: true };
+  return slot === 'personal' ? { neutral: false, manual: S.manual.filter(d => !inBaseline(d)).sort() } : { neutral: false };
+}
+const bundled = slot => (slot === 'personal' ? { neutral: false, manual: [] } : { neutral: false });
+function safariLoad(slot) { S.dev.loaded[slot] = fileFor(slot) || bundled(slot); }
+function isConfirmed(slot) { return S.files[slot] !== undefined && S.confirmed[slot] === S.files[slot]; }
+function commit(force) {
+  for (const slot of SLOTS) {
+    const file = JSON.stringify(fileFor(slot));
+    if (!force && S.files[slot] === file) continue;
+    S.files[slot] = file;
+    // Deaktivierte Erweiterungen werden nicht geladen; Safari fragt sie beim Aktivieren selbst ab.
+    if (!S.dev.ext[slot]) { delete S.confirmed[slot]; continue; }
+    safariLoad(slot); S.confirmed[slot] = file; S.lastReload = now();
+  }
+  applyShields();
+}
+function reconcile() {
+  if (!S.admin) return;
+  for (const slot of SLOTS) {
+    if (S.dev.ext[slot] && !isConfirmed(slot)) { safariLoad(slot); S.confirmed[slot] = S.files[slot]; S.lastReload = now(); }
+  }
+}
+function lockedShields(plan) {
+  return { apps: plan.blocked.filter(id => !plan.essential.includes(id)), filter: plan.filter, denyRemoval: plan.preventRemoval };
+}
+function applyShields() {
+  S.dev.plan = { blocked: S.blocked.slice(), essential: S.essential.slice(), filter: S.manual.slice(0, MAX_FILTER), preventRemoval: S.preventRemoval, paused: S.paused, releasedUntil: S.releasedUntil };
+  const expired = S.releasedUntil !== null && S.releasedUntil <= now();
+  S.dev.shields = (!S.admin || (S.paused && !expired)) ? null : lockedShields(S.dev.plan);
+}
+// iOS setzt die Sperren nur durch, solange der Bildschirmzeit-Zugriff besteht.
+const shields = () => (S.dev.screenTime ? S.dev.shields : null);
+// Die Bildschirmzeit-Erweiterung läuft ohne geöffnete App und sperrt nach Ablauf einer befristeten Freigabe wieder.
+function monitorTick() {
+  const plan = S.dev.plan;
+  if (!S.dev.installed || !S.dev.scheduled || !S.dev.screenTime || !plan || !plan.paused || plan.releasedUntil === null) return false;
+  if (now() < plan.releasedUntil || S.dev.shields) return false;
+  S.dev.shields = lockedShields(plan); S.dev.scheduled = false;
+  return true;
+}
+function synchronize() {
+  if (!S.dev.installed) return;
+  if (S.admin) {
+    for (const slot of SLOTS) observe('safari.' + slot, S.dev.ext[slot], 'Safari-Erweiterung «' + SLOT_TITLE[slot] + '» wurde deaktiviert.', 'Safari-Erweiterung «' + SLOT_TITLE[slot] + '» ist wieder aktiviert.');
+    observe('screentime', S.dev.screenTime, 'Der Bildschirmzeit-Zugriff wurde entzogen. App-Sperren, systemweiter Filter und Löschschutz wirken nicht.', 'Der Bildschirmzeit-Zugriff ist wieder erteilt.');
+    applyShields();
+    if (S.paused && S.releasedUntil !== null && S.releasedUntil <= now()) {
+      S.paused = false; S.releasedUntil = null; S.dev.scheduled = false;
+      commit(false);
+      log('Die befristete Freigabe ist abgelaufen. Alle Sperren sind wieder aktiv.');
+    }
+    reconcile();
+    if (S.lastListCheck === null || now() - S.lastListCheck > 7 * 24 * 3600 * 1000) S.lastListCheck = now();
+  }
+  save();
+}
+
+/* ---------- Aktionen der App (entsprechen AppModel.swift) ---------- */
+// wo === 'pult': die Aktion kam vom Prüfpult; ihre Meldung erscheint dort statt als Dialog im iPhone.
+async function run(action, wo) {
+  if (ui.busy) return;
+  ui.busy = true;
+  // Fokus: eine Meldung öffnet sich über dem Auslöser und gibt ihn beim Schliessen zurück.
+  const nach = fokus.nachRun; fokus.nachRun = false;
+  if (!nach && wo !== 'pult') fokus.stapel.push(fokus.ausloeser);
+  // Die Aktion liest ihre Eingabefelder, bevor die Ansicht neu gezeichnet wird. Passwortfelder werden danach geleert,
+  // wie in der App: auch nach einer falschen Eingabe bleibt kein Passwort stehen.
+  const pending = action();
+  for (const field of document.querySelectorAll('#screen input[type="password"]')) field.value = '';
+  render();
+  try { await pending; } catch (error) { ui.message = error.message; }
+  if (wo === 'pult') { ui.pultNote = ui.message; ui.message = null; }
+  else if (!ui.message) zurueck();
+  synchronize();
+  ui.busy = false; render();
+}
+const requireAdmin = () => { if (!S.admin) throw new Error('Zuerst gemeinsam einrichten.'); };
+const act = {
+  async setup(password = val('pw'), confirmation = val('pw2')) {
+    const reinstalled = S.cred !== null;
+    if (reinstalled) await verify(password);
+    else {
+      if (password !== confirmation) throw new Error('Die Passwörter stimmen nicht überein.');
+      validatePassword(password);
+      S.cred = await makeRecord(password);
+    }
+    S.admin = true; S.paused = false; S.releasedUntil = null;
+    commit(false);
+    log(reinstalled ? 'Omen wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert.' : 'Omen wurde eingerichtet. Alle Sperren sind aktiv.', reinstalled ? 'warning' : 'info');
+  },
+  async release() {
+    requireAdmin();
+    const minutes = Number(val('minutes'));
+    await verify(val('pw'));
+    S.paused = true; S.releasedUntil = minutes === 0 ? null : now() + minutes * 60000;
+    commit(false);
+    if (S.releasedUntil !== null) {
+      S.dev.scheduled = S.dev.screenTime;
+      if (!S.dev.scheduled) ui.message = 'Freigabe aktiv. Das automatische Wieder-Sperren greift erst beim nächsten Öffnen von Omen: Bildschirmzeit-Zugriff fehlt.';
+      log('Alle Sperren wurden bis ' + fmt(S.releasedUntil) + ' freigegeben.', 'warning');
+    } else { S.dev.scheduled = false; log('Alle Sperren wurden unbegrenzt freigegeben.', 'warning'); }
+  },
+  async relock() {
+    requireAdmin();
+    S.paused = false; S.releasedUntil = null; S.dev.scheduled = false;
+    commit(false);
+    log('Alle Sperren wurden wieder aktiviert.');
+  },
+  async removalOff() { requireAdmin(); await verify(val('pwr')); S.preventRemoval = false; commit(false); log('Der Löschschutz wurde ausgeschaltet.', 'warning'); },
+  async removalOn() { requireAdmin(); S.preventRemoval = true; commit(false); log('Der Löschschutz wurde eingeschaltet.'); },
+  async addSite(input = val('site')) {
+    requireAdmin();
+    const domain = normalize(input);
+    if (S.manual.some(d => covers(d, domain))) throw new Error('Diese Website ist bereits durch eine persönliche Sperre abgedeckt.');
+    S.manual.push(domain); commit(false);
+    ui.message = isConfirmed('personal') ? 'Website gespeichert, Safari hat die Regel übernommen. Die Sperrwirkung muss auf diesem iPhone geprüft werden.'
+      : 'Website gespeichert. Die Erweiterung «' + SLOT_TITLE.personal + '» ist in Safari nicht aktiv; dort wirkt die Sperre erst nach dem Aktivieren.';
+  },
+  async removeSite(domain, password) { requireAdmin(); await verify(password); S.manual = S.manual.filter(d => d !== domain); commit(false); log('Die persönliche Sperre für ' + domain + ' wurde entfernt.', 'warning'); },
+  async authorize() { S.dev.screenTime = true; },
+  async addApps(ids, essential) {
+    requireAdmin();
+    if (!ids.length) throw new Error('Bitte einzelne Apps auswählen. Ganze Kategorien enthalten möglicherweise Pflicht-Apps.');
+    const other = essential ? S.blocked : S.essential;
+    if (ids.some(id => other.includes(id))) throw new Error('Diese Auswahl überschneidet sich mit der anderen Liste.');
+    if (essential) S.essential = [...new Set([...S.essential, ...ids])];
+    else {
+      if (!S.dev.screenTime) throw new Error('App-Zugriff fehlt. Bitte Bildschirmzeit für Omen erlauben.');
+      S.blocked = [...new Set([...S.blocked, ...ids])];
+    }
+    commit(false);
+  },
+  async removeApp(id, essential, password) {
+    requireAdmin();
+    if (essential) S.essential = S.essential.filter(a => a !== id);
+    else { await verify(password); S.blocked = S.blocked.filter(a => a !== id); log('Eine App wurde aus der Sperrliste entfernt.', 'warning'); }
+    commit(false);
+  },
+  async changePassword() {
+    const next = val('pwn');
+    if (next !== val('pwn2')) throw new Error('Die neuen Passwörter stimmen nicht überein.');
+    validatePassword(next);
+    await verify(val('pwo'));
+    S.cred = await makeRecord(next); S.demoPw = false;
+    log('Das Passwort der Vertrauensperson wurde geändert.', 'warning');
+    ui.message = 'Das Passwort wurde geändert.';
+  },
+  async requestReset() {
+    if (!S.cred) throw new Error('Es ist noch kein Passwort eingerichtet.');
+    if (S.cred.resetRequestedAt === null) {
+      S.cred.resetRequestedAt = now();
+      log('Ein Zurücksetzen des Passworts wurde angefragt. Möglich ab ' + fmt(S.cred.resetRequestedAt + RESET_DELAY) + '.', 'warning');
+    }
+  },
+  async completeReset() {
+    const next = val('pwx');
+    if (next !== val('pwx2')) throw new Error('Die neuen Passwörter stimmen nicht überein.');
+    if (!S.cred || S.cred.resetRequestedAt === null) throw new Error('Es wurde kein Zurücksetzen angefragt.');
+    if (now() < S.cred.resetRequestedAt + RESET_DELAY) throw new Error('Die Wartefrist von 7 Tagen ist noch nicht abgelaufen.');
+    validatePassword(next);
+    S.cred = await makeRecord(next); S.demoPw = false;
+    log('Das Passwort wurde nach Ablauf der Wartefrist ohne das alte Passwort neu gesetzt.', 'warning');
+    ui.message = 'Das Passwort wurde neu gesetzt. Die Sperren bleiben unverändert.';
+  },
+  async updateList() { requireAdmin(); S.lastListCheck = now(); ui.message = 'Die Sperrliste ist bereits aktuell. (Im Testlabor ohne Netzabfrage.)'; },
+  async reloadSafari() {
+    requireAdmin(); commit(true);
+    const done = SLOTS.filter(isConfirmed).length;
+    ui.message = done === SLOTS.length ? 'Safari hat alle Omen-Regeln neu übernommen.' : 'Safari hat ' + done + ' von ' + SLOTS.length + ' Omen-Erweiterungen neu geladen. Die übrigen sind in Safari nicht aktiviert.';
+  }
+};
+
+/* ---------- Browser-Test mit den echten Regeln ---------- */
+function testUrl(input) {
+  let url;
+  try { url = new URL(input.trim().includes('://') ? input.trim() : 'https://' + input.trim()); } catch (e) { return { error: 'Das ist keine gültige Adresse.' }; }
+  if (!['http:', 'https:'].includes(url.protocol)) return { error: 'Safari-Regeln gelten nur für http und https.' };
+  const href = url.href; let host = url.hostname.toLowerCase(); if (host.endsWith('.')) host = host.slice(0, -1);
+  const hits = [];
+  const labels = host.split('.');
+  for (let i = 0; i < labels.length - 1; i++) {
+    const candidate = labels.slice(i).join('.');
+    if (inBaseline(candidate) && new RegExp(pattern(candidate), 'i').test(href)) { hits.push({ kind: 'Grundbestand', slot: slotOf(candidate), rule: pattern(candidate), domain: candidate }); break; }
+  }
+  for (const domain of S.manual) {
+    if (!inBaseline(domain) && new RegExp(pattern(domain), 'i').test(href)) { hits.push({ kind: 'Eigene Website-Sperre', slot: 'personal', rule: pattern(domain), domain }); break; }
+  }
+  const searchIndex = DATA.search.findIndex(r => r.test(href));
+  if (searchIndex >= 0) hits.push({ kind: 'Suchregel', slot: 'personal', rule: DATA.searchRaw[searchIndex] });
+  for (const hit of hits) {
+    const loaded = S.dev.loaded[hit.slot];
+    hit.enabled = S.dev.ext[hit.slot];
+    hit.active = Boolean(hit.enabled && loaded && !loaded.neutral && (hit.kind !== 'Eigene Website-Sperre' || (loaded.manual || []).includes(hit.domain)));
+    hit.why = !hit.enabled ? 'Erweiterung in Safari deaktiviert' : (loaded && loaded.neutral) ? 'Regeln freigegeben' : hit.active ? 'Regel geladen' : 'Safari hat diese Regel noch nicht geladen';
+  }
+  const sh = shields();
+  const viaFilter = sh ? sh.filter.find(d => covers(d, host)) : null;
+  const listed = hits.some(h => h.kind !== 'Suchregel');
+  return { href, host, hits, safariRules: hits.some(h => h.active), filterOn: Boolean(sh), viaFilter, listed, search: hits.some(h => h.kind === 'Suchregel') };
+}
+
+/* ---------- Zustand der Bauteile: eine Lesart für Bühne, iPhone-Übersicht und Tabelle ---------- */
+const TEILE = [
+  { id: 's1', slot: '1', nr: 1, name: SLOT_TITLE['1'], satz: 'Sperrt in Safari Teil 1 von 3 des Grundbestands.' },
+  { id: 's2', slot: '2', nr: 2, name: SLOT_TITLE['2'], satz: 'Sperrt in Safari Teil 2 von 3 des Grundbestands.' },
+  { id: 's3', slot: '3', nr: 3, name: SLOT_TITLE['3'], satz: 'Sperrt in Safari Teil 3 von 3 des Grundbestands.' },
+  { id: 'sp', slot: 'personal', nr: 4, name: SLOT_TITLE.personal, satz: 'Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen.' },
+  { id: 'bz', slot: null, nr: 5, name: 'Bildschirmzeit-Zugriff', satz: 'Erlaubt Apples Filter in allen Browsern, die App-Sperren und den Löschschutz.' }
+];
+const TON_WORT = { mint: 'Bestätigt', rot: 'Störung', sand: 'Freigegeben', eis: 'Offen', ruhe: 'Nicht eingerichtet', aus: 'Nicht vorhanden' };
+const teilId = slot => (slot === 'personal' ? 'sp' : 's' + slot);
+const abgelaufen = () => S.paused && S.releasedUntil !== null && S.releasedUntil <= now();
+const freigabeText = () => (S.releasedUntil !== null ? 'Freigegeben bis ' + fmt(S.releasedUntil) : 'Unbegrenzt freigegeben');
+
+/* Mint: vom Modell bestätigt. Rot: eingerichtet, aber ein Baustein fehlt. Sand: gewollte Freigabe mit Endzeit.
+   Eis: aktiv oder unterwegs, aber noch nicht bestätigt. Jeder Ton trägt einen Text. */
+function layerStates() {
+  const out = {}, frist = abgelaufen();
+  for (const slot of SLOTS) {
+    const loaded = S.dev.loaded[slot]; let s;
+    if (!S.dev.installed) s = { ton: 'aus', sitzt: false, kurz: 'Omen ist gelöscht', text: 'Omen ist gelöscht. Diese Erweiterung gibt es nicht mehr.' };
+    else if (!S.dev.ext[slot]) s = S.admin
+      ? { ton: 'rot', sitzt: false, kurz: 'In Safari aus', text: 'In Safari deaktiviert. Dieser Teil der Sperrliste wirkt dort nicht.' }
+      : { ton: 'ruhe', sitzt: false, kurz: 'Noch nicht aktiviert', text: 'In Safari noch nicht aktiviert.' };
+    else if (loaded && loaded.neutral) s = frist
+      ? { ton: 'eis', sitzt: true, kurz: 'Frist abgelaufen: Safari folgt', text: 'Die Frist ist abgelaufen. Safari sperrt wieder, sobald Omen geöffnet wird.' }
+      : { ton: 'sand', sitzt: true, kurz: freigabeText(), text: freigabeText() + '. So lange gelten hier keine Regeln.' };
+    else if (!S.admin) s = { ton: 'eis', sitzt: true, kurz: 'Mitgelieferter Bestand', text: 'Aktiviert mit dem mitgelieferten Bestand. Die Einrichtung ist offen.' };
+    else if (!isConfirmed(slot)) s = { ton: 'eis', sitzt: true, kurz: 'Übernahme unbestätigt', text: 'Aktiviert. Übernahme der aktuellen Regeln unbestätigt.' };
+    else s = { ton: 'mint', sitzt: true, kurz: 'Geladen und bestätigt', text: 'Aktiviert; aktuelle Regeln von Safari übernommen.' };
+    out[teilId(slot)] = s;
+  }
+  const sh = shields(); let b;
+  if (!S.dev.installed) b = { ton: 'aus', sitzt: false, kurz: 'Omen ist gelöscht', text: 'Omen ist gelöscht. Der Zugriff ist entzogen.' };
+  else if (!S.dev.screenTime) b = S.admin
+    ? { ton: 'rot', sitzt: false, kurz: 'Kein Zugriff: System offen', text: 'Kein Zugriff. Andere Browser, In-App-Browser und Apps bleiben ungefiltert.' }
+    : { ton: 'ruhe', sitzt: false, kurz: 'Noch nicht erlaubt', text: 'Noch nicht erlaubt.' };
+  else if (!S.admin) b = { ton: 'eis', sitzt: true, kurz: 'Zugriff erteilt', text: 'Zugriff erteilt. Die Einrichtung ist offen.' };
+  else if (sh) {
+    const sperren = sh.denyRemoval ? 'Systemfilter, App-Sperren und Löschschutz' : 'Systemfilter und App-Sperren';
+    b = S.paused
+      ? { ton: 'mint', sitzt: true, kurz: 'Sperrt wieder seit Fristablauf', text: 'Die Frist ist abgelaufen: ' + sperren + ' gelten wieder.' }
+      : { ton: 'mint', sitzt: true, kurz: 'Systemsperren gesetzt', text: 'Zugriff erteilt: ' + sperren + ' sind gesetzt.' + (sh.denyRemoval ? '' : ' Der Löschschutz ist aus.') };
+  }
+  else if (S.paused && !frist) b = { ton: 'sand', sitzt: true, kurz: freigabeText(), text: freigabeText() + '. So lange ruhen Systemfilter, App-Sperren und Löschschutz.' };
+  else b = { ton: 'eis', sitzt: true, kurz: 'Sperren folgen beim Öffnen', text: 'Die Systemsperren werden gesetzt, sobald Omen geöffnet wird.' };
+  out.bz = b;
+  out.kern = { ton: S.dev.installed ? 'eis' : 'aus', sitzt: true, kurz: '', text: '' };
+  return out;
+}
+function bestandText(id) {
+  if (!DATA) return '';
+  if (id === 'bz') { const sh = shields(); return sh ? 'Im Systemfilter: ' + sh.filter.length + ' eigene Einträge. Gesperrte Apps: ' + sh.apps.length + '.' : ''; }
+  const t = TEILE.find(x => x.id === id);
+  if (t.slot === 'personal') return 'Bestand: ' + zahl(DATA.search.length) + ' Suchregeln, ' + S.manual.filter(d => !inBaseline(d)).length + ' eigene Domains.';
+  return 'Bestand: ' + zahl(slotCount(t.slot)) + ' Domains.';
+}
+const slotCount = slot => (slot === 'personal' ? S.manual.filter(d => !inBaseline(d)).length + DATA.search.length : Math.min(DATA.size, DATA.count - (Number(slot) - 1) * DATA.size));
+function lageJetzt() {
+  if (!S.dev.installed) return { ton: 'aus', text: 'Omen ist gelöscht' };
+  if (!S.admin) return { ton: 'ruhe', text: 'Noch nicht eingerichtet' };
+  if (abgelaufen()) return { ton: 'eis', text: 'Frist abgelaufen' };
+  const text = headline();
+  if (S.paused) return { ton: 'sand', text };
+  if (text === 'Schutz bestätigt') return { ton: 'mint', text };
+  // Rot nur bei einer Störung: ein Baustein fehlt. Ist alles da, aber noch unbestätigt, bleibt die Lage offen (Eis).
+  const L = layerStates();
+  return { ton: TEILE.some(t => L[t.id].ton === 'rot') ? 'rot' : 'eis', text };
+}
+function erklaerung() {
+  if (!S.admin) return 'Zuerst legt deine Vertrauensperson ihr Passwort fest.';
+  if (abgelaufen()) return S.dev.screenTime ? 'Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Omen die Regeln neu geladen hat.'
+    : 'Safari sperrt wieder, sobald Omen die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt.';
+  if (S.paused) {
+    if (S.releasedUntil === null) return 'Unbegrenzt freigegeben. Der Schutz ist aus, bis jemand in der Verwaltung wieder sperrt.';
+    return 'Freigegeben bis ' + fmt(S.releasedUntil) + (S.dev.screenTime ? '. Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Omen.' : '. Danach sperrt Safari wieder, sobald du Omen öffnest.');
+  }
+  const text = headline();
+  if (text === 'Schutz bestätigt') return 'Omen filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone.';
+  if (text === 'Safari bestätigt, System offen') return 'Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert.';
+  const L = layerStates();
+  return TEILE.some(t => !L[t.id].sitzt) ? 'Der Schutz wirkt nur teilweise, bis die offenen Bauteile wieder aktiv sind.' : 'Safari hat die aktuellen Regeln noch nicht bestätigt.';
+}
+const zeichenStates = L => ({ s1: L.s1, s2: L.s2, s3: L.s3, sp: L.sp, bz: L.bz, kern: L.kern });
+
+/* ---------- Befund: derselbe testUrl-Befund als Text und als Weg des Lichtpunkts ---------- */
+function urteil(r) {
+  const aktiv = r.hits.find(h => h.active), erster = r.hits[0], weg = [];
+  let kopf, marke, ton;
+  const hitText = h => h.kind + ' in «' + SLOT_TITLE[h.slot] + '»: ' + h.why + '.';
+  const safari = aktiv ? hitText(aktiv) : erster ? hitText(erster) : 'Keine Omen-Regel trifft diese Adresse.';
+  const system = r.viaFilter ? 'Gesperrt: eigener Eintrag ' + r.viaFilter + ' (erste ' + MAX_FILTER + ' Einträge).'
+    : r.filterOn ? 'Ergebnis offen. Was Apples Filter erfasst, bestimmt Apple; das Testlabor kennt es nicht.'
+    : !S.dev.screenTime ? 'Aus: Bildschirmzeit-Zugriff fehlt.' : S.paused ? 'Aus: Omen ist freigegeben.' : 'Aus: Omen ist nicht eingerichtet.';
+  const andere = !r.filterOn ? 'Offen. Safari-Regeln gelten in anderen Browsern nie.' : r.viaFilter ? 'Gesperrt über den Systemfilter.' : 'Systemfilter: Ergebnis offen.';
+  if (aktiv) { weg.push({ teil: teilId(aktiv.slot), t: 0 }); kopf = 'Safari: gesperrt'; marke = aktiv.kind; ton = 'mint'; }
+  else {
+    if (erster) weg.push({ teil: teilId(erster.slot), t: 0 });                       // offenes Segment: der Punkt geht hindurch
+    if (r.viaFilter) { weg.push({ teil: 'bz' }); kopf = 'Gesperrt durch den Systemfilter'; marke = 'Systemfilter: eigener Eintrag'; ton = 'mint'; }
+    else if (r.filterOn) { weg.push({ teil: 'bz' }); kopf = 'Systemfilter: Ergebnis offen'; marke = kopf; ton = 'eis'; }
+    else {
+      // Rot nur bei einer Störung (Erweiterung aus). Eine gewollte Freigabe bleibt ruhig, Unbestätigtes offen.
+      const grund = !erster ? 'ruhe' : !erster.enabled ? 'rot' : erster.why === 'Regeln freigegeben' && !abgelaufen() ? 'sand' : 'eis';
+      weg.push({ teil: 'kern' }); kopf = 'Safari: offen'; marke = erster ? 'Offen: ' + erster.why : 'Offen: keine Schicht greift'; ton = grund;
+    }
+  }
+  return { kopf, marke, ton, grund: aktiv ? aktiv.kind : null, safari, system, andere, weg, regel: r.hits.length ? r.hits[0].rule : null };
+}
+function befundHtml() {
+  const r = ui.result;
+  if (!r) return '<p class="befund-leer">Noch nicht geprüft. example.org ist harmlos und eignet sich zum Ausprobieren.</p>';
+  if (r.error) return '<p class="befund-kopf" data-ton="rot"><i class="lampe" aria-hidden="true"></i>' + esc(r.error) + '</p>';
+  const u = urteil(r);
+  return '<p class="befund-adresse">' + esc(r.href) + '</p>'
+    + '<p class="befund-kopf" data-ton="' + u.ton + '"><i class="lampe" aria-hidden="true"></i>' + esc(u.kopf) + '</p>'
+    + (u.grund ? '<p class="befund-grund">Grund: <b>' + esc(u.grund) + '</b></p>' : '')
+    + '<dl><div><dt>Safari-Regeln</dt><dd>' + esc(u.safari) + '</dd></div><div><dt>Systemfilter</dt><dd>' + esc(u.system) + '</dd></div>'
+    + '<div><dt>Andere Browser</dt><dd>' + esc(u.andere) + '</dd></div></dl>'
+    + (u.regel ? '<details id="regel"' + (ui.regel ? ' open' : '') + '><summary>Regel anzeigen</summary><p class="mono">' + esc(u.regel) + '</p></details>' : '');
+}
+
+/* ---------- Prüfpult: Adresse prüfen und fehlende Einrichtungsschritte nachholen ---------- */
+function schritteHtml() {
+  if (!S.dev.installed) return '<h3>Einrichtung</h3><div class="schritt" data-ton="aus"><i class="lampe" aria-hidden="true"></i><span>Omen ist gelöscht.</span><button class="taste klein haupt" data-do="guide" data-arg="reinstall">Neu installieren</button></div>';
+  const off = SLOTS.filter(s => !S.dev.ext[s]).length;
+  const steps = [
+    { ok: S.admin, text: S.admin ? 'Passwort festgelegt' : 'Passwort fehlt', arg: 'passwort', label: S.cred && !S.demoPw ? 'Im iPhone eingeben' : 'Demo-Passwort setzen' },
+    { ok: off === 0, text: 'Safari: ' + (SLOTS.length - off) + ' von ' + SLOTS.length + ' Erweiterungen aktiv', arg: 'safari', label: off === SLOTS.length ? 'Alle aktivieren' : 'Fehlende aktivieren' },
+    { ok: S.dev.screenTime, text: S.dev.screenTime ? 'Bildschirmzeit: Zugriff erteilt' : 'Bildschirmzeit: kein Zugriff', arg: 'bildschirmzeit', label: 'Zugriff erlauben' }
+  ];
+  const done = steps.filter(s => s.ok).length; let first = true;
+  let html = '<h3><span>Einrichtung</span><span class="zahl">' + done + ' von ' + steps.length + '</span></h3>';
+  for (const s of steps) {
+    html += '<div class="schritt" data-ton="' + (s.ok ? 'mint' : 'ruhe') + '"><i class="lampe" aria-hidden="true"></i><span><span class="nur-vorlesen">' + (s.ok ? 'Erledigt: ' : 'Offen: ') + '</span>' + esc(s.text) + '</span>'
+      + (s.ok ? '' : '<button class="taste klein' + (first ? ' haupt' : '') + '" data-do="guide" data-arg="' + s.arg + '">' + s.label + '</button>') + '</div>';
+    if (!s.ok) first = false;
+  }
+  if (!ui.open) html += '<div class="schritt" data-ton="eis"><i class="lampe" aria-hidden="true"></i><span>Omen ist geschlossen und bemerkt Änderungen erst beim Öffnen.</span><button class="taste klein" data-do="guide" data-arg="open">Omen öffnen</button></div>';
+  if (S.admin && S.paused) html += '<div class="schritt" data-ton="sand"><i class="lampe" aria-hidden="true"></i><span>' + esc(abgelaufen() ? 'Frist abgelaufen' : freigabeText()) + '</span><button class="taste klein" data-do="guide" data-arg="relock">Wieder sperren</button></div>';
+  else if (S.admin) {
+    const drin = S.manual.some(d => covers(d, DEMO_DOMAIN));
+    html += '<div class="schritt" data-ton="' + (drin ? 'mint' : 'ruhe') + '"><i class="lampe" aria-hidden="true"></i><span>' + (drin ? 'example.org steht in deinen eigenen Sperren. Prüfe die Adresse erneut.' : 'Prüfe zuerst, dann sperre example.org und prüfe erneut.') + '</span>'
+      + (drin ? '' : '<button class="taste klein' + (done === steps.length ? ' haupt' : '') + '" data-do="guide" data-arg="domain">example.org sperren</button>') + '</div>';
+  }
+  if (S.demoPw) html += '<p class="demo-pw">Demo-Passwort für Freigabe und Entfernen: <code>' + DEMO_PW + '</code></p>';
+  return html;
+}
+function chip(e) { return '<button class="chip" type="button" data-do="example" data-arg="' + esc(e.url) + '"><b>' + esc(e.name) + '</b>' + esc(e.hint || e.url.replace('https://', '')) + '</button>'; }
+function pultHtml() {
+  return '<div class="pult-kopf"><p class="kennung">Demo im Browser</p><h2 id="pult-titel">Welche Schicht greift?</h2></div>'
+    + '<form class="urlform" id="urlform" novalidate><label for="url">Adresse</label><div class="urlzeile">'
+    + '<input id="url" value="' + esc(ui.url) + '" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">'
+    + '<button class="taste haupt" type="submit" id="pruefen">Adresse prüfen</button></div></form>'
+    + '<div class="chips">' + EXAMPLES.filter(e => e.quick).map(chip).join('') + '</div>'
+    + '<div class="befund" id="result" role="status" aria-live="polite">' + befundHtml() + '</div>'
+    + '<div class="einrichtung" id="einrichtung">' + schritteHtml() + '</div>'
+    + (ui.pultNote ? '<p class="pult-notiz" id="pultnotiz" role="status">' + esc(ui.pultNote) + '</p>' : '')
+    + '<details class="beispiele" id="beispiele"' + (ui.beispiele ? ' open' : '') + '><summary>Weitere Beispiele</summary><div class="chips">' + EXAMPLES.filter(e => !e.quick).map(chip).join('') + '</div></details>'
+    + '<p class="bestand-zeile">Bestand: <b class="zahl">' + zahl(DATA.count) + '</b> Domains, <b class="zahl">' + zahl(DATA.search.length) + '</b> Suchregeln. Gezählt sind hinterlegte Einträge, keine Aufrufe.</p>';
+}
+
+/* ---------- Ansichten im iPhone ---------- */
+const SYMBOL = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><g transform="rotate(14 12 12)"><path d="M2.5 12a9.5 3.6 0 0 1 19 0"/></g><circle cx="12" cy="12" r="5"/><g transform="rotate(14 12 12)"><path d="M2.5 12a9.5 3.6 0 0 0 19 0"/></g></svg>',
+  sites: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg>',
+  apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
+  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
+};
+const statusLine = (s, title) => '<div class="zeile" data-ton="' + s.ton + '"><i class="lampe" aria-hidden="true"></i><div><b>' + esc(title) + '</b><span><span class="nur-vorlesen">' + TON_WORT[s.ton] + ': </span>' + esc(s.text) + '</span></div></div>';
+const allEnabled = () => SLOTS.every(s => S.dev.ext[s]);
+function headline() {
+  if (S.paused) return 'Alles freigegeben';
+  const safari = allEnabled() && SLOTS.every(isConfirmed);
+  if (safari && S.dev.screenTime) return 'Schutz bestätigt';
+  if (safari) return 'Safari bestätigt, System offen';
+  return 'Einrichtung prüfen';
+}
+function viewHome() {
+  const warnings = S.events.filter(e => e.level === 'warning').length, L = layerStates(), lage = lageJetzt();
+  const offen = TEILE.filter(t => !L[t.id].sitzt).map(t => t.name);
+  // Zuerst der lesbare Status, dann das O als Statusobjekt, dann jede Schicht einzeln.
+  let html = '<div class="card status" data-ton="' + lage.ton + '" data-region="status"><h3>' + esc(lage.text) + '</h3><p class="sub">' + esc(erklaerung()) + '</p>'
+    + (S.admin && S.paused ? '<button class="link" data-do="run" data-arg="relock">Alle Omen-Sperren aktivieren</button>' : '')
+    + '<button class="ring-knopf" data-do="page" data-arg="parts">' + OmenZeichen.svg(zeichenStates(L))
+    + '<span>Bauteile ansehen ›<small>' + esc(offen.length ? 'Offen: ' + offen.join(', ') : 'Kein Bauteil offen') + '</small></span></button><div class="hr"></div>';
+  for (const t of TEILE) html += statusLine(L[t.id], t.id === 'bz' ? 'Bildschirmzeit' : t.name);
+  html += '</div>';
+  if (!S.admin) html += '<div class="card"><h3>Gemeinsam einrichten</h3><p class="sub">Deine Vertrauensperson legt ihr Passwort fest. Danach aktivierst du die Omen-Erweiterungen in Safari und erlaubst den Bildschirmzeit-Zugriff.</p><button class="link" data-do="tab" data-arg="admin">Einrichtung öffnen</button></div>';
+  else if (!allEnabled()) html += '<p class="foot">Safari: Einstellungen → Apps → Safari → Erweiterungen → alle 4 Omen-Einträge aktivieren. (Im Testlabor: Schalter rechts.)</p>';
+  html += '<div class="card"><h3>Dein Grundschutz</h3><p><span class="big">' + zahl(DATA.count) + '</span> <span class="sub">Domains im Bestand</span></p><div class="hr"></div>'
+    + '<p>Zusätzliche Websites: <b>' + S.manual.length + '</b></p>'
+    + '<p class="sub">' + (S.lastReload ? 'Safari-Regeln zuletzt übernommen: ' + fmt(S.lastReload) : 'Noch kein erfolgreicher Safari-Regelabgleich bestätigt.') + '</p>'
+    + (S.lastListCheck ? '<p class="sub">Liste zuletzt geprüft: ' + fmt(S.lastListCheck) + '</p>' : '')
+    + (S.admin ? '<button class="link" data-do="run" data-arg="updateList">Sperrliste jetzt aktualisieren</button><button class="link" data-do="run" data-arg="reloadSafari">Safari-Regeln neu laden</button>' : '') + '</div>';
+  html += '<button class="link" data-do="page" data-arg="journal">' + (warnings ? 'Protokoll (' + warnings + ' Warnungen)' : 'Protokoll') + ' ›</button><button class="link" data-do="page" data-arg="limits">Was Omen leisten kann ›</button>';
+  return html;
+}
+function viewParts() {
+  const L = layerStates(), lage = lageJetzt();
+  let html = '<div class="card status parts-kopf" data-ton="' + lage.ton + '">' + OmenZeichen.svg(zeichenStates(L), { title: 'Das O mit vier Ringsegmenten und einer Umlaufbahn. ' + lage.text + '.' })
+    + '<h3>' + esc(lage.text) + '</h3></div><p class="ghead">5 Bauteile</p><div class="group">';
+  for (const t of TEILE) html += '<div class="teilzeile" data-ton="' + L[t.id].ton + '"><i class="lampe" aria-hidden="true"></i><div><b>' + esc(t.name) + '</b><span><span class="nur-vorlesen">' + TON_WORT[L[t.id].ton] + ': </span>' + esc(L[t.id].text) + '</span><small>' + esc(t.satz) + '</small></div></div>';
+  return html + '</div><p class="foot">Die Ringsegmente stehen für die Safari-Erweiterungen, die Umlaufbahn für den Bildschirmzeit-Zugriff. Ansehen ändert keine Berechtigung und keine Sperre.</p>';
+}
+function viewSites() {
+  let html = (ui.hint === 'casino' ? '<div class="hinweis" id="hinweis"><b>Casino-Website hinzufügen</b><span>Trage die Adresse der Seite ein, die dich zum Spielen verleitet. Diese Websites wählst du selbst: Omen liefert dafür keine Liste mit.</span></div>' : '')
+    + '<p class="ghead">Zusätzliche Sperre</p><div class="group"><label for="site">Website oder vollständige URL<input id="site" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="beispiel.ch"></label>'
+    + '<button data-do="run" data-arg="addSite"' + (S.admin ? '' : ' disabled') + '>Website sperren</button></div>'
+    + '<p class="foot">' + (S.admin ? '' : 'Zuerst richtet deine Vertrauensperson unter Verwaltung das Passwort ein. ') + 'Gesperrt wird die Domain mit allen Unterseiten und Unterdomains; www. wird entfernt. Casino- und Gaming-Websites ergänzt du hier selbst.</p><p class="ghead">Von dir gewählt</p><div class="group">';
+  if (!S.manual.length) html += '<p class="sub">Noch keine persönlichen Ergänzungen.</p>';
+  for (const domain of S.manual) html += '<div class="row"><span class="name"><b>' + esc(domain) + '</b><small>Für den Safari-Inhaltsblocker gespeichert</small></span><button class="danger" data-do="askSite" data-arg="' + esc(domain) + '">Entfernen</button></div>';
+  html += '</div><p class="foot">Entfernen braucht das Passwort der Vertrauensperson. Die ersten ' + MAX_FILTER + ' Einträge gelten mit Bildschirmzeit-Zugriff auch in anderen Browsern. (In der App: nach links wischen.)</p>';
+  return html;
+}
+function appRows(ids, essential) {
+  if (!ids.length) return '<p class="sub">Keine Apps gewählt.</p>';
+  return ids.map(id => { const app = APPS.find(a => a.id === id); return '<div class="row"><i class="kachel" aria-hidden="true"></i><span class="name"><b>' + esc(app.name) + '</b></span><button class="danger" data-do="askApp" data-arg="' + id + '" data-essential="' + essential + '">Entfernen</button></div>'; }).join('');
+}
+function viewApps() {
+  const can = S.dev.screenTime && S.admin;
+  let html = (ui.hint === 'apps' ? '<div class="hinweis" id="hinweis"><b>Zuerst Pflicht-Apps vormerken</b><span>Telefon, Bank oder Fahrplan bleiben erreichbar. Danach wählst du einzelne Spiele zum Sperren. Jede App wählst du selbst im Auswahlfenster von iOS.</span></div>' : '')
+    + '<div class="group"><p>Wähle zuerst die Pflicht-Apps, die erreichbar bleiben müssen. Danach wählst du einzelne Apps zum Sperren.</p>'
+    + (S.admin ? '' : '<button data-do="tab" data-arg="admin">Zuerst gemeinsam einrichten</button>')
+    + (S.dev.screenTime ? '' : '<button data-do="run" data-arg="authorize">Bildschirmzeit erlauben</button>') + '</div>';
+  html += '<p class="ghead">1 · Pflicht-Apps</p><div class="group">' + appRows(S.essential, true) + '<button data-do="pick" data-arg="essential"' + (can ? '' : ' disabled') + '>Pflicht-Apps auswählen</button></div>';
+  html += '<p class="ghead">2 · Gemeinsame Sperrliste</p><div class="group">' + appRows(S.blocked, false) + '<button data-do="pick" data-arg="blocked"' + (can ? '' : ' disabled') + '>Weitere Apps auswählen</button></div>';
+  html += '<p class="foot">Eine gesperrte App freizugeben braucht das Passwort der Vertrauensperson. In der App zeigt iOS Symbol und Namen jeder gewählten App; Omen erhält nur eine nicht lesbare Kennung und weiss nicht, welche App dahintersteht. Die Apps hier sind erfundene Beispiele.</p>';
+  return html;
+}
+function viewAdmin() {
+  // Der Zustand steht über den Eingaben. Er ändert sich erst, wenn eine Änderung bestätigt ist: nach einem falschen Passwort bleibt er stehen.
+  const lage = lageJetzt();
+  let html = '<div class="card status kompakt" data-ton="' + lage.ton + '" data-region="admin-status">' + OmenZeichen.svg(zeichenStates(layerStates()))
+    + '<div><h3>' + esc(lage.text) + '</h3><p class="sub">' + esc(erklaerung()) + '</p></div></div>';
+  if (!S.admin) {
+    html += '<p class="ghead">Mit deiner Vertrauensperson</p><div class="group"><p>Die Vertrauensperson verwahrt das Passwort. Damit öffnet sie später alle Omen-Sperren gemeinsam.</p>'
+      + '<label for="pw">Passwort der Vertrauensperson<input id="pw" type="password" autocomplete="off"></label>'
+      + (S.cred ? '' : '<label for="pw2">Passwort wiederholen<input id="pw2" type="password" autocomplete="off"></label>')
+      + '<button data-do="run" data-arg="setup">Einrichten und alles sperren</button></div><p class="foot">' + (S.cred ? 'Auf diesem iPhone ist bereits ein Omen-Passwort hinterlegt. Es gilt weiter.' : 'Mindestens 12 Zeichen. Bewahre das Passwort sicher auf.') + '</p>';
+  } else if (S.paused) {
+    html += '<p class="ghead">Alles freigegeben</p><div class="group"><p>' + esc(S.releasedUntil !== null ? 'Freigegeben bis ' + fmt(S.releasedUntil) + '.' : 'Unbegrenzt freigegeben.') + '</p><button data-do="run" data-arg="relock">Alle Omen-Sperren aktivieren</button></div>';
+  } else {
+    html += '<p class="ghead">Gemeinsam freigeben</p><div class="group"><label for="pw">Passwort der Vertrauensperson<input id="pw" type="password" autocomplete="off"></label>'
+      + '<label for="minutes">Dauer<select id="minutes"><option value="15">15 Minuten</option><option value="60">1 Stunde</option><option value="240">4 Stunden</option><option value="0">Unbegrenzt</option></select></label>'
+      + '<button class="danger" data-do="run" data-arg="release">Alles freigeben</button></div><p class="foot">Nach Ablauf der Dauer sperrt Omen wieder: die Bildschirmzeit-Sperren sofort, die Safari-Regeln beim nächsten Öffnen von Omen.</p>';
+  }
+  if (S.admin) {
+    html += '<p class="ghead">' + (S.preventRemoval ? 'Löschschutz aktiv' : 'Löschschutz aus') + '</p><div class="group">' + (S.preventRemoval
+      ? '<label for="pwr">Passwort der Vertrauensperson<input id="pwr" type="password" autocomplete="off"></label><button class="danger" data-do="run" data-arg="removalOff">Löschschutz ausschalten</button>'
+      : '<button data-do="run" data-arg="removalOn">Löschschutz einschalten</button>') + '</div><p class="foot">Solange Omen sperrt, lassen sich auf diesem iPhone keine Apps löschen, auch Omen nicht.</p>'
+      + '<div class="group"><button data-do="page" data-arg="password">Passwort ändern oder zurücksetzen ›</button><button data-do="page" data-arg="journal">Protokoll ›</button></div>';
+  }
+  html += '<div class="group"><button data-do="page" data-arg="limits">Reichweite und Datenschutz ›</button></div>';
+  return html;
+}
+function viewPassword() {
+  const at = S.cred && S.cred.resetRequestedAt !== null ? S.cred.resetRequestedAt + RESET_DELAY : null;
+  let html = '<p class="ghead">Passwort ändern</p><div class="group"><label for="pwo">Bisheriges Passwort<input id="pwo" type="password" autocomplete="off"></label><label for="pwn">Neues Passwort<input id="pwn" type="password" autocomplete="off"></label>'
+    + '<label for="pwn2">Neues Passwort wiederholen<input id="pwn2" type="password" autocomplete="off"></label><button data-do="run" data-arg="changePassword">Passwort ändern</button></div><p class="ghead">Passwort vergessen</p><div class="group">';
+  if (at === null) html += '<button data-do="run" data-arg="requestReset">Zurücksetzen anfragen</button>';
+  else if (at > now()) html += '<p>Zurücksetzen angefragt. Ein neues Passwort ist ab ' + fmt(at) + ' möglich.</p>';
+  else html += '<label for="pwx">Neues Passwort<input id="pwx" type="password" autocomplete="off"></label><label for="pwx2">Neues Passwort wiederholen<input id="pwx2" type="password" autocomplete="off"></label><button class="danger" data-do="run" data-arg="completeReset">Neues Passwort setzen</button>';
+  return html + '</div><p class="foot">Ohne das bisherige Passwort gilt eine Wartefrist von 7 Tagen. In dieser Zeit bleiben alle Sperren aktiv. Die Anfrage steht im Protokoll und verfällt, sobald jemand das richtige Passwort eingibt.</p>';
+}
+function viewJournal() {
+  if (!S.events.length) return '<p class="sub">Noch keine Einträge.</p>';
+  return '<div class="group">' + S.events.map(e => '<div class="event ' + e.level + '"><span class="lvl" aria-hidden="true">' + (e.level === 'warning' ? '!' : '·') + '</span><span><span class="nur-vorlesen">' + (e.level === 'warning' ? 'Warnung: ' : 'Hinweis: ') + '</span>' + esc(e.text) + '<small class="sub" style="display:block">' + fmt(e.date) + '</small></span></div>').join('') + '</div>'
+    + '<p class="foot">Das Protokoll bleibt auf diesem iPhone. Omen erkennt abgeschaltete Bausteine erst beim nächsten Öffnen der App.</p>';
+}
+function viewLimits() {
+  return '<p class="ghead">Websites</p><div class="group"><p>In Safari erfasst Omen gelistete Domains und ausgewählte Suchanfragen. Casino- und Gaming-Websites ergänzt du selbst.</p><p>Mit Bildschirmzeit-Zugriff schaltet Omen zusätzlich Apples Filter für nicht jugendfreie Websites ein. Er wirkt auch in anderen Browsern. Safari bietet dann kein privates Surfen an.</p></div>'
+    + '<p class="ghead">Apps</p><div class="group"><p>Solange Omen sperrt, verhindert der Löschschutz das Löschen von Apps und iOS verlangt die automatische Uhrzeit.</p><p>Den Bildschirmzeit-Zugriff kannst du in den Einstellungen widerrufen. Omen bemerkt das beim nächsten Öffnen und vermerkt es im Protokoll.</p></div>'
+    + '<p class="ghead">Deine Daten</p><div class="group"><p>Auswahl und Protokoll bleiben auf deinem Gerät. Für die Sperrliste ruft Omen etwa einmal pro Woche die öffentliche Liste bei GitHub ab.</p></div>';
+}
+function dialogHtml() {
+  if (ui.pick) {
+    const taken = ui.pick === 'essential' ? S.essential : S.blocked;
+    return '<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-titel"><h3 id="dlg-titel" tabindex="-1">' + (ui.pick === 'essential' ? 'Pflicht-Apps auswählen' : 'Apps zum Sperren auswählen') + '</h3>'
+      + '<p class="sub" style="text-align:left">Nachbildung des Auswahlfensters von iOS. Dort erscheint jede App mit ihrem eigenen Symbol und Namen.</p><div class="pickliste">'
+      + APPS.filter(a => !taken.includes(a.id)).map(a => '<label><input type="checkbox" class="pickbox" value="' + a.id + '"><i class="kachel" aria-hidden="true"></i><span>' + esc(a.name) + ' <span class="sub">' + esc(a.kind) + '</span></span></label>').join('')
+      + '</div><div class="btns"><button data-do="pickCancel">Abbrechen</button><button data-do="pickDone">Übernehmen</button></div></div></div>';
+  }
+  if (ui.dialog) {
+    const d = ui.dialog;
+    return '<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-titel"><h3 id="dlg-titel" tabindex="-1">' + esc(d.title) + '</h3><p class="sub">' + esc(d.text) + '</p>'
+      + '<label class="sub" for="dpw" style="text-align:left">Passwort der Vertrauensperson<input id="dpw" type="password" autocomplete="off"></label>'
+      + '<div class="btns"><button data-do="dialogCancel">Abbrechen</button><button class="danger" data-do="dialogOk">' + esc(d.ok) + '</button></div></div></div>';
+  }
+  if (ui.message) return '<div class="overlay"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-titel" aria-describedby="dlg-text"><h3 id="dlg-titel" tabindex="-1">Omen</h3><p id="dlg-text">' + esc(ui.message) + '</p><div class="btns"><button data-do="dismiss">Verstanden</button></div></div></div>';
+  return '';
+}
+function phoneHtml() {
+  const time = new Date(now()).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+  let html = '<div class="statusbar"><span id="phoneclock">' + time + '</span><i aria-hidden="true"><b style="height:5px"></b><b style="height:8px"></b><b style="height:11px"></b></i></div>';
+  const icon = '<span class="appicon" aria-hidden="true">' + OmenZeichen.svg({ s1: { ton: 'eis' }, s2: { ton: 'eis' }, s3: { ton: 'eis' }, sp: { ton: 'eis' }, bz: { ton: 'eis' } }, { simple: true }) + '</span>';
+  if (!S.dev.installed) html += '<div class="homescreen"><div><p>Omen ist gelöscht. Sperren, Protokoll und Safari-Erweiterungen sind weg. Das Passwort bleibt im Schlüsselbund.</p><p style="margin-top:14px"><button data-do="reinstall">' + icon + 'Omen neu installieren</button></p></div></div>';
+  else if (!ui.open) html += '<div class="homescreen"><button data-do="open">' + icon + 'Omen öffnen</button></div>';
+  else {
+    const pages = { journal: ['Protokoll', viewJournal], password: ['Passwort', viewPassword], limits: ['Reichweite und Datenschutz', viewLimits], parts: ['Bauteile', viewParts] };
+    const tabs = { home: ['OMEN', viewHome], sites: ['Websites', viewSites], apps: ['Apps', viewApps], admin: ['Schutz', viewAdmin] };
+    const [title, view] = ui.page ? pages[ui.page] : tabs[ui.tab];
+    html += '<div class="navbar">' + (ui.page ? '<button class="back" data-do="back">‹ Zurück</button>' : '<span class="spacer"></span>') + '<h2 id="phonetitel" tabindex="-1"' + (!ui.page && ui.tab === 'home' ? ' class="wortmarke" aria-label="Omen, Übersicht"' : '') + '>' + esc(title) + '</h2><span class="spacer"></span></div>'
+      + '<div class="content" data-key="' + (ui.page || ui.tab) + '">' + view() + '</div><nav class="tabbar" aria-label="Bereiche der App">'
+      + [['home', 'Übersicht'], ['sites', 'Websites'], ['apps', 'Apps'], ['admin', 'Verwaltung']].map(t => '<button data-do="tab" data-arg="' + t[0] + '"' + (!ui.page && ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + SYMBOL[t[0]] + t[1] + '</button>').join('') + '</nav>'
+      + (ui.busy ? '<div class="busy" role="status">Änderung wird geprüft …</div>' : '') + dialogHtml();
+  }
+  return html;
+}
+
+/* ---------- Prüfstand ---------- */
+function sideHtml() {
+  const sh = shields(), gone = !S.dev.installed, L = layerStates();
+  let html = '<div class="panel"><h3>iPhone-Einstellungen</h3><p>Was ein Nutzer ausserhalb von Omen tun kann. Omen bemerkt diese Änderungen erst, wenn die App wieder geöffnet wird.</p><div class="switches">';
+  for (const slot of SLOTS) html += '<button class="switch" data-do="ext" data-arg="' + slot + '" aria-pressed="' + S.dev.ext[slot] + '"' + (gone ? ' disabled' : '') + '><span>Safari: ' + SLOT_TITLE[slot] + '</span><i>' + (S.dev.ext[slot] ? 'An' : 'Aus') + '</i></button>';
+  html += '<button class="switch" data-do="screentime" aria-pressed="' + S.dev.screenTime + '"' + (gone ? ' disabled' : '') + '><span>Bildschirmzeit-Zugriff für Omen</span><i>' + (S.dev.screenTime ? 'An' : 'Aus') + '</i></button></div>'
+    + '<div class="btnrow"><button class="btn" data-do="toggleOpen"' + (gone ? ' disabled' : '') + '>' + (ui.open ? 'Omen schliessen' : 'Omen öffnen') + '</button><button class="btn danger" data-do="deleteApp"' + (gone ? ' disabled' : '') + '>Omen löschen versuchen</button><button class="btn" data-do="resetAll">Testlabor zurücksetzen</button></div>'
+    + '<div class="btnrow"><span class="clock" id="clock"></span><button class="btn" data-do="time" data-arg="15">+15 Min</button><button class="btn" data-do="time" data-arg="60">+1 Std</button><button class="btn" data-do="time" data-arg="1440">+1 Tag</button><button class="btn" data-do="time" data-arg="10080">+7 Tage</button></div>'
+    + '<p id="devnote" role="status">' + esc(ui.devnote || 'Mit den Zeit-Knöpfen lässt du Zeit vergehen, um Freigabefristen, Wartezeiten und die 7-Tage-Frist zu prüfen.') + '</p></div>';
+
+  html += '<div class="panel"><h3>Stand der Schutzschichten</h3><div class="tablewrap"><table><thead><tr><th>Schicht</th><th>Bestand</th><th>Zustand</th><th>Wirkt in</th></tr></thead><tbody>';
+  const pill = { mint: 'good', rot: 'crit', sand: 'warn', eis: 'offen', ruhe: 'offen', aus: 'crit' };
+  for (const slot of SLOTS) {
+    const s = L[teilId(slot)];
+    html += '<tr><td>' + SLOT_TITLE[slot] + '</td><td class="num">' + zahl(slotCount(slot)) + '</td><td><span class="pill ' + pill[s.ton] + '">' + esc(s.kurz) + '</span></td><td>Safari</td></tr>';
+  }
+  html += '<tr><td>Apples Filter (Bildschirmzeit)</td><td class="num">' + (sh ? sh.filter.length + ' eigene' : '–') + '</td><td><span class="pill ' + (sh ? 'good' : pill[L.bz.ton] === 'good' ? 'warn' : pill[L.bz.ton]) + '">' + (sh ? 'Aktiv' : esc(L.bz.kurz)) + '</span></td><td>Alle Browser</td></tr>'
+    + '<tr><td>App-Sperren</td><td class="num">' + (sh ? sh.apps.length : '–') + '</td><td><span class="pill ' + (sh && sh.apps.length ? 'good' : 'offen') + '">' + (sh ? (sh.apps.length ? sh.apps.map(id => esc(APPS.find(a => a.id === id).name)).join(', ') : 'Keine App gewählt') : 'Aus') + '</span></td><td>Gewählte Apps</td></tr>'
+    + '<tr><td>Löschschutz</td><td class="num">–</td><td><span class="pill ' + (sh && sh.denyRemoval ? 'good' : 'crit') + '">' + (sh && sh.denyRemoval ? 'Aktiv' : 'Aus') + '</span></td><td>Alle Apps</td></tr></tbody></table></div></div>';
+
+  html += '<div class="panel"><h3>Was hier echt ist</h3><div class="legend"><div><b>Echt</b>Sperrliste (als Prüfsummen, damit die Seite kein Verzeichnis der Websites enthält), Suchregeln und Regelmuster des Projekts. Domainprüfung, Passwortableitung (PBKDF2, 600 000 Runden), Wartezeiten und Abläufe folgen dem Swift-Code.</div>'
+    + '<div><b>Nachgebildet</b>Safari, Bildschirmzeit und das Löschen von Apps. Wie iOS sich wirklich verhält, zeigt erst ein iPhone.</div>'
+    + '<div><b>Nicht nachbildbar</b>Welche Seiten Apples eigener Filter sperrt. Das Prüfpult meldet dann «Systemfilter: Ergebnis offen».</div></div></div>';
+  return html;
+}
+function updateClock() {
+  const node = el('clock'); if (node) node.textContent = 'Gerätezeit: ' + fmt(now()) + (S.dev.offset ? ' (+' + zahl(Math.round(S.dev.offset / 60000)) + ' Min vorgestellt)' : '');
+  const pc = el('phoneclock'); if (pc) pc.textContent = new Date(now()).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+}
+
+/* ---------- Zeichnen: nur ändern, was sich geändert hat ----------
+   Die Ansichten entstehen weiter als HTML-Text. Statt alles zu ersetzen, wird der vorhandene Baum angeglichen:
+   Fokus, Eingaben, Rollposition und Übergänge bleiben erhalten. */
+function same(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false;
+  if (a.nodeType !== 1) return true;
+  // Eine Schaltfläche wird nie zu einer anderen Aktion umgebaut: sonst läge der Fokus plötzlich auf etwas anderem.
+  for (const name of ['id', 'data-key', 'type', 'data-do', 'data-arg']) if (a.getAttribute(name) !== b.getAttribute(name)) return false;
+  return true;
+}
+function patchKids(parent, next) {
+  let a = parent.firstChild, b = next.firstChild;
+  while (b) {
+    const after = b.nextSibling;
+    if (a && same(a, b)) { patchNode(a, b); a = a.nextSibling; }
+    else {
+      let found = null;
+      if (b.nodeType === 1 && (b.id || b.hasAttribute('data-key'))) for (let s = a; s; s = s.nextSibling) if (same(s, b)) { found = s; break; }
+      if (found) { parent.insertBefore(found, a); patchNode(found, b); } else parent.insertBefore(b, a);
+    }
+    b = after;
+  }
+  while (a) { const gone = a; a = a.nextSibling; parent.removeChild(gone); }
+}
+function patchNode(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  if (a.nodeName === 'INPUT') {
+    // Getippter Text bleibt stehen. Nur wenn die Ansicht einen anderen Wert vorgibt und das Feld nicht bearbeitet wird, gilt die Vorgabe.
+    if (a.type !== 'checkbox' && b.hasAttribute('value') && a.value !== b.getAttribute('value') && document.activeElement !== a) a.value = b.getAttribute('value');
+    return;
+  }
+  if (a.nodeName === 'svg' && a.outerHTML === b.outerHTML) return;
+  patchKids(a, b);
+}
+function morph(root, html) { const t = document.createElement('template'); t.innerHTML = html; patchKids(root, t.content); }
+
+/* ---------- Fokus: nach dem Schliessen einer Detailansicht zurück zum Auslöser ---------- */
+const fokus = { ziel: null, stapel: [], ausloeser: null, nachRun: false };
+function schluessel(node) {
+  if (!node || node === document.body || !node.getAttribute) return null;
+  if (node.id) return '#' + node.id;
+  const d = node.getAttribute('data-do'), host = node.closest('#screen, #side, #pult');
+  if (!d || !host) return null;
+  const q = v => String(v).replace(/["\\]/g, '\\$&');
+  return '#' + host.id + ' [data-do="' + q(d) + '"]' + (node.hasAttribute('data-arg') ? '[data-arg="' + q(node.getAttribute('data-arg')) + '"]' : '');
+}
+function zurueck() { fokus.ziel = [fokus.stapel.pop(), '#phonetitel']; }
+function setzeFokus(vorher) {
+  const dialog = document.querySelector('#screen .dialog'), jetzt = document.activeElement;
+  let ziel = null;
+  if (dialog) { if (!dialog.contains(jetzt)) ziel = dialog.querySelector('input, button'); }
+  else if (fokus.ziel) {
+    for (const sel of [].concat(fokus.ziel)) { const n = sel && document.querySelector(sel); if (n && !n.disabled) { ziel = n; break; } }
+  } else if (!jetzt || jetzt === document.body || !jetzt.isConnected) {
+    // Das fokussierte Element ist verschwunden: dasselbe wieder suchen, sonst im selben Bereich bleiben.
+    const again = vorher.key && document.querySelector(vorher.key);
+    if (again && !again.disabled) ziel = again;
+    else if (vorher.bereich === 'screen') ziel = el('phonetitel');
+    else if (vorher.bereich === 'pult') ziel = document.querySelector('#einrichtung .taste') || el('pruefen');
+    else if (vorher.bereich === 'side') ziel = document.querySelector('#side .switch:not([disabled]), #side .btn:not([disabled])');
+  }
+  if (!dialog) fokus.ziel = null;
+  if (ziel && ziel !== jetzt) ziel.focus({ preventScroll: true });
+}
+
+let buehne = null;
+function render() {
+  if (!DATA) return;
+  refreshResult();      // der Befund folgt immer dem aktuellen Zustand, auch nach Änderungen, die erst später fertig werden
+  const aktiv = document.activeElement, host = aktiv && aktiv.closest ? aktiv.closest('#screen, #side, #pult') : null;
+  const vorher = { key: schluessel(aktiv), bereich: host ? host.id : null };
+  morph(el('screen'), phoneHtml()); morph(el('side'), sideHtml()); morph(el('pult'), pultHtml());
+  updateClock(); syncBuehne(); setzeFokus(vorher);
+}
+function refreshResult() { if (ui.result && !ui.result.error) ui.result = testUrl(ui.geprueft); }
+
+/* ---------- Bühne: gleicher Zustand, gleicher Befund ---------- */
+function lichtPlan() { const u = urteil(ui.result); return { von: el('url'), weg: u.weg, text: u.marke, ton: u.ton }; }
+function syncBuehne() {
+  if (!buehne) return;
+  buehne.aktualisiere();
+  if (ui.result && !ui.result.error && buehne.modus === 'erkunden') buehne.zeigeLicht(lichtPlan(), false); else buehne.loescheLicht();
+}
+const sanft = block => ({ behavior: OmenBuehne.ruhig() ? 'auto' : 'smooth', block });
+/* Ausdrückliche Prüfung: Befund als Text, dann erst der Lichtpunkt. */
+function pruefe(adresse) {
+  ui.url = adresse || val('url') || ui.url; ui.geprueft = ui.url; ui.result = testUrl(ui.url); ui.pultNote = null;
+  render();
+  if (ui.result.error || !buehne) return;
+  if (buehne.modus !== 'erkunden') buehne.setModus('erkunden');
+  const ort = document.querySelector('.objekt-ort').getBoundingClientRect();
+  if (ort.top < 50 || ort.bottom > window.innerHeight + 40) el('buehne').scrollIntoView(sanft('start'));
+  buehne.zeigeLicht(lichtPlan(), true);
+}
+function geheZu(ziel) {
+  if (!DATA) return;
+  if (ziel === 'erkunden' || ziel === 'pruefen' || ziel === 'grundbestand') {
+    if (ziel === 'grundbestand') ui.pultNote = 'Grundbestand: drei Safari-Erweiterungen mit zusammen ' + zahl(DATA.count) + ' Domains. Suchfilter: ' + zahl(DATA.search.length) + ' Suchregeln in «' + SLOT_TITLE.personal + '». Das Suchfilter-Testwort ist harmlos.';
+    render();
+    el('buehne').scrollIntoView(sanft('start'));
+    const fokusZiel = () => {
+      const n = ziel === 'pruefen' ? el('url') : ziel === 'grundbestand' ? document.querySelector('#pult [data-arg="' + SUCHTEST + '"]') : el('erkunden-titel');
+      if (n) n.focus({ preventScroll: true });
+    };
+    buehne.setModus('erkunden', { fokus: fokusZiel });
+    return;
+  }
+  if (ziel === 'casino' || ziel === 'apps') {
+    if (S.dev.installed) { if (!ui.open) { ui.open = true; synchronize(); } }
+    ui.tab = ziel === 'casino' ? 'sites' : 'apps'; ui.page = null; ui.dialog = null; ui.pick = null; ui.message = null; ui.hint = ziel; fokus.stapel.length = 0;
+    fokus.ziel = ziel === 'casino' ? ['#site', '#phonetitel'] : ['#screen [data-do="pick"][data-arg="essential"]', '#screen .content button:not([disabled])', '#phonetitel'];
+    save(); refreshResult(); render();
+    document.querySelector('.phone').scrollIntoView(sanft('center'));
+  }
+}
+async function emblemKlick(node) {
+  if (node.dataset.laeuft) return;
+  node.dataset.laeuft = '1';
+  await OmenEmbleme.spiele(node.dataset.spiel);
+  delete node.dataset.laeuft;
+  geheZu(node.dataset.ziel);
+}
+
+/* ---------- Bedienung ---------- */
+const handlers = {
+  tab(arg) { ui.tab = arg; ui.page = null; ui.hint = null; fokus.stapel.length = 0; },
+  page(arg, node) { fokus.stapel.push(schluessel(node)); ui.page = arg; fokus.ziel = '#phonetitel'; },
+  back() { ui.page = null; zurueck(); },
+  run(arg) { run(act[arg]); return true; },
+  dismiss() { ui.message = null; zurueck(); },
+  askSite(arg, node) { fokus.stapel.push(schluessel(node)); ui.dialog = { title: 'Sperre entfernen', text: arg + ' wird wieder erreichbar.', ok: 'Entfernen', go: pw => act.removeSite(arg, pw) }; },
+  askApp(arg, node) {
+    const essential = node.dataset.essential === 'true';
+    if (essential) { run(() => act.removeApp(arg, true, '')); return true; }
+    fokus.stapel.push(schluessel(node));
+    ui.dialog = { title: 'App freigeben', text: 'Die App wird wieder nutzbar.', ok: 'Aus Sperrliste entfernen', go: pw => act.removeApp(arg, false, pw) };
+  },
+  dialogCancel() { ui.dialog = null; zurueck(); },
+  dialogOk() { const d = ui.dialog, pw = val('dpw'); ui.dialog = null; fokus.nachRun = true; run(() => d.go(pw)); return true; },
+  pick(arg, node) { fokus.stapel.push(schluessel(node)); ui.pick = arg; },
+  pickCancel() { ui.pick = null; zurueck(); },
+  pickDone() { const ids = [...document.querySelectorAll('.pickbox:checked')].map(b => b.value), essential = ui.pick === 'essential'; ui.pick = null; fokus.nachRun = true; run(() => act.addApps(ids, essential)); return true; },
+  open() { ui.open = true; synchronize(); },
+  toggleOpen() { ui.open = !ui.open; if (ui.open) synchronize(); ui.devnote = ui.open ? 'Omen geöffnet: Status gelesen, Unbestätigtes nachgeladen.' : 'Omen ist geschlossen. Änderungen in den Einstellungen bleiben unbemerkt, bis die App wieder öffnet.'; },
+  ext(arg) {
+    S.dev.ext[arg] = !S.dev.ext[arg];
+    // Beim Aktivieren fragt Safari die Erweiterung selbst nach ihren aktuellen Regeln.
+    if (S.dev.ext[arg]) safariLoad(arg); else delete S.dev.loaded[arg];
+    ui.devnote = 'Safari-Erweiterung «' + SLOT_TITLE[arg] + '» ' + (S.dev.ext[arg] ? 'aktiviert.' : 'deaktiviert, ohne Passwort. Omen vermerkt das beim nächsten Öffnen im Protokoll.');
+    if (ui.open) synchronize();
+  },
+  screentime() {
+    S.dev.screenTime = !S.dev.screenTime;
+    if (!S.dev.screenTime) S.dev.scheduled = false;
+    ui.devnote = S.dev.screenTime ? 'Bildschirmzeit-Zugriff erteilt.' : 'Bildschirmzeit-Zugriff entzogen, ohne Passwort. App-Sperren, Apple-Filter und Löschschutz sind sofort wirkungslos.';
+    if (ui.open) synchronize();
+  },
+  time(arg) {
+    S.dev.offset += Number(arg) * 60000;
+    const relocked = monitorTick();
+    ui.devnote = relocked ? 'Die Freigabefrist ist abgelaufen: die Bildschirmzeit-Erweiterung hat die Systemsperren ohne geöffnete App wieder gesetzt. Die Safari-Regeln folgen beim Öffnen von Omen.' : 'Zeit vorgestellt.';
+    if (ui.open) synchronize();
+  },
+  deleteApp() {
+    const sh = shields();
+    if (sh && sh.denyRemoval) { ui.devnote = 'iOS verweigert das Löschen: der Löschschutz ist aktiv. Er endet mit einer Freigabe oder wenn der Bildschirmzeit-Zugriff entzogen wird.'; return; }
+    const cred = S.cred, dev = S.dev, demo = S.demoPw;
+    S = fresh(); S.cred = cred; S.demoPw = demo; S.dev.offset = dev.offset; S.dev.installed = false; S.dev.screenTime = false;
+    ui.page = null; ui.tab = 'home'; ui.dialog = null; ui.message = null; ui.hint = null; fokus.stapel.length = 0;
+    ui.devnote = 'Omen wurde gelöscht. Alle Sperren und das Protokoll sind weg; das Passwort bleibt im Schlüsselbund und gilt bei einer Neuinstallation weiter.';
+  },
+  reinstall() { S.dev.installed = true; ui.open = true; ui.devnote = 'Omen neu installiert. Die Einrichtung verlangt das bisherige Passwort und vermerkt die Neuinstallation als Warnung.'; },
+  resetAll() { S = fresh(); ui.tab = 'home'; ui.page = null; ui.dialog = null; ui.pick = null; ui.message = null; ui.result = null; ui.geprueft = null; ui.url = DEMO_URL; ui.hint = null; ui.pultNote = null; ui.open = true; fokus.stapel.length = 0; ui.devnote = 'Testlabor zurückgesetzt.'; },
+  example(arg) { pruefe(arg); return true; },
+  /* Geführte Einrichtung: jede Taste nimmt den vorhandenen Ablauf der App oder der iPhone-Einstellungen. */
+  guide(arg) {
+    ui.pultNote = null;
+    if (arg === 'passwort') {
+      ui.open = true; ui.tab = 'admin'; ui.page = null; ui.hint = null;
+      if (S.cred && !S.demoPw) {
+        ui.pultNote = 'Auf diesem iPhone ist schon ein Passwort hinterlegt. Gib es im iPhone unter Verwaltung ein.';
+        fokus.ziel = ['#pw']; synchronize(); save(); render(); document.querySelector('.phone').scrollIntoView(sanft('center')); return true;
+      }
+      run(() => act.setup(DEMO_PW, DEMO_PW).then(() => { S.demoPw = true; }), 'pult'); return true;
+    }
+    if (arg === 'safari') { for (const slot of SLOTS) if (!S.dev.ext[slot]) handlers.ext(slot); ui.devnote = 'Alle vier Safari-Erweiterungen aktiviert.'; return false; }
+    if (arg === 'bildschirmzeit') { run(act.authorize, 'pult'); return true; }
+    if (arg === 'domain') { ui.tab = 'sites'; ui.page = null; ui.hint = null; run(() => act.addSite(DEMO_DOMAIN), 'pult'); return true; }
+    if (arg === 'relock') { run(act.relock, 'pult'); return true; }
+    if (arg === 'open') { handlers.open(); return false; }
+    if (arg === 'reinstall') { handlers.reinstall(); return false; }
+    return false;
+  }
+};
+function ausfuehren(name, arg, node) {
+  if (!DATA || ui.busy) return;
+  const handled = handlers[name](arg, node);
+  if (handled === true) return;       // run() und pruefe() zeichnen selbst
+  save(); refreshResult(); render();
+}
+document.addEventListener('click', event => {
+  const emblem = event.target.closest('[data-ziel]');
+  if (emblem) { event.preventDefault(); emblemKlick(emblem); return; }
+  const node = event.target.closest('[data-do]');
+  if (!node || node.disabled) return;
+  fokus.ausloeser = schluessel(node);
+  ausfuehren(node.dataset.do, node.dataset.arg, node);
+});
+document.addEventListener('submit', event => {
+  event.preventDefault();
+  if (event.target.id === 'urlform' && DATA) pruefe();
+});
+document.addEventListener('input', event => { if (event.target.id === 'url') ui.url = event.target.value; });
+document.addEventListener('toggle', event => {
+  if (event.target.id === 'beispiele') ui.beispiele = event.target.open;
+  if (event.target.id === 'regel') ui.regel = event.target.open;
+}, true);
+// Tastatur im iPhone: Escape schliesst Dialog oder Unterseite, die Eingabetaste bestätigt, Tab bleibt im Dialog.
+el('screen').addEventListener('keydown', event => {
+  const dialog = event.target.closest('.dialog');
+  if (event.key === 'Escape') {
+    const name = ui.pick ? 'pickCancel' : ui.dialog ? 'dialogCancel' : ui.message ? 'dismiss' : ui.page ? 'back' : null;
+    if (name) { event.preventDefault(); ausfuehren(name); }
+    return;
+  }
+  if (event.key === 'Enter' && event.target.matches('input:not([type="checkbox"])')) {
+    const knopf = dialog ? dialog.querySelector('[data-do="dialogOk"]') : event.target.closest('.group') && event.target.closest('.group').querySelector('button[data-do="run"]:not([disabled])');
+    if (knopf) { event.preventDefault(); knopf.click(); }
+    return;
+  }
+  if (event.key === 'Tab' && dialog) {
+    const items = [...dialog.querySelectorAll('input, button')].filter(n => !n.disabled);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+});
+
+const takt = { frist: false };
+setInterval(() => {
+  if (!DATA) return;
+  const relocked = monitorTick();
+  const expired = ui.open && S.dev.installed && S.paused && S.releasedUntil !== null && S.releasedUntil <= now();
+  const frist = abgelaufen(), wechsel = frist !== takt.frist; takt.frist = frist;
+  if (relocked || expired || wechsel) {
+    if (relocked) ui.devnote = 'Die Freigabefrist ist abgelaufen: die Bildschirmzeit-Erweiterung hat die Systemsperren wieder gesetzt.';
+    if (ui.open) synchronize();
+    takt.frist = abgelaufen();
+    save(); refreshResult(); render();
+  } else updateClock();
+}, 1000);
+
+/* ---------- Start ---------- */
+OmenEmbleme.baue(document);
+el('pult').innerHTML = '<div class="pult-kopf"><p class="kennung">Demo im Browser</p><h2 id="pult-titel">Welche Schicht greift?</h2></div><p class="befund-leer">Die Regeldaten werden geladen …</p>';
+buehne = OmenBuehne.mount(el('buehne'), {
+  teile: TEILE,
+  status: id => { const s = layerStates()[id]; return s ? { ton: s.ton, sitzt: s.sitzt, text: s.kurz, bestand: id === 'kern' ? '' : bestandText(id) } : null; },
+  lage: lageJetzt,
+  zumPruefen: () => { const f = el('url'); if (f) { f.focus({ preventScroll: true }); f.select(); } },
+  onModus: () => syncBuehne()
+});
+const route = () => { const h = location.hash.slice(1); if (['erkunden', 'pruefen', 'grundbestand', 'casino', 'apps'].includes(h)) geheZu(h); };
+window.addEventListener('hashchange', route);
+loadData().then(() => {
+  synchronize();
+  takt.frist = abgelaufen();
+  render();
+  route();
+}).catch(() => {
+  el('datainfo').textContent = 'konnten nicht geladen werden. Öffne die Einzeldatei Omen-Testlabor.html oder starte einen lokalen Webserver im Ordner Preview.';
+  el('pult').querySelector('.befund-leer').textContent = 'Die Regeldaten konnten nicht geladen werden. Öffne die Einzeldatei Omen-Testlabor.html.';
+});
+</script>
+</body>
+</html>

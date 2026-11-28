@@ -1,0 +1,42 @@
+Omen: die nächsten Schritte
+
+A. Am Desktop ausprobieren (sofort, ohne Kosten)
+   Preview/Omen-Testlabor.html per Doppelklick im Browser öffnen. Die Datei lädt nichts nach und läuft offline.
+   1. Auf das O tippen: die fünf Bauteile des Schutzes fahren auseinander.
+   2. "Adresse prüfen": ein Lichtpunkt läuft zur zuständigen Schicht, der Befund steht als Text daneben.
+   3. Im Prüfpult die Einrichtung nachholen, example.org sperren und erneut prüfen.
+   Das Testlabor bildet die Abläufe der App nach und prüft Adressen gegen die echten Regeln. Es sperrt nichts
+   auf dem Gerät. Preview/index.html ist die Präsentationsseite dazu. Preview/Ansichten zeigt Bildschirmfotos,
+   das App-Icon in kleinen Grössen und einen kurzen Clip.
+
+B. Bauen und testen ohne Mac (kostenlos mit einem öffentlichen GitHub-Repository)
+   1. Auf github.com ein Repository anlegen und den Inhalt dieses Ordners hochladen
+      (die Datei .github/workflows/ci.yml muss dabei sein).
+   2. Unter "Actions" läuft danach automatisch der Workflow "CI": Python-Prüfungen, Swift-Kerntests und
+      der Build von App, Erweiterungen und Tests im iOS-Simulator, ohne Signierung.
+   3. Schlägt der Build fehl, liegt das Protokoll als Artefakt "xcodebuild-log" beim Lauf. Die Fehlerzeilen
+      stehen zusätzlich im Schritt "Fehler zusammenfassen".
+   Private Repositories: macOS-Minuten zählen zehnfach gegen das Freikontingent von 2000 Minuten im Monat.
+
+C. Auf dem iPhone testen (braucht einen Mac mit Xcode und das Apple Developer Program)
+   1. Omen/Omen.xcodeproj öffnen. Ein iPhone ab iOS 17 verbinden.
+   2. Für alle sieben Targets dasselbe Entwicklungsteam wählen: Omen, OmenBlocker1 bis 3,
+      OmenBlockerPersonal, OmenMonitor, OmenTests. Omen und OmenMonitor brauchen Family Controls,
+      alle ausser den Tests die App Group. Das kostenlose Personal Team reicht dafür nicht.
+      Vor einer Verteilung braucht Family Controls Apples ausdrückliche Freigabe.
+   3. Run drücken. In den iPhone-Einstellungen alle vier Omen-Einträge unter Safari → Erweiterungen aktivieren.
+   4. In Omen richtet die Vertrauensperson ihr Passwort ein. Unter Apps den Bildschirmzeit-Zugriff erlauben.
+   5. Weiter nach docs/IPHONE-TESTPLAN.md.
+
+Nach Änderungen an Swift-Dateien oder Daten:
+   python tools/prepare_data.py --project .     (Regeldateien und Suchregeln neu erzeugen)
+   python tools/make_xcode_project.py           (Xcode-Projekt neu erzeugen)
+   python tools/build_preview.py                (Testlabor neu erzeugen)
+   python -m unittest discover -s Tests -p "test_*.py" -v
+   python Tests/browser/alle.py                 (Abläufe im Browser; braucht Playwright und Chrome)
+
+Nach Änderungen an Zeichen, Icon oder Standbild (braucht Pillow):
+   python tools/make_app_icon.py                (App-Icon; dieselben Masse wie Omen/UI/OmenMark.swift)
+   python tools/make_stage_assets.py            (Standbild der Bühne aus Preview/omen-neutron.png)
+
+Auf dem eigenen iPhone können Systemberechtigungen entzogen werden. Eine ungeprüfte Installation ersetzt keinen Gerätetest.

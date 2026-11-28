@@ -1,0 +1,22 @@
+Prüfung der Vorschau, 27. November 2026 (v1.2)
+
+Umgebung: Linux (Ubuntu 24.04), Chrome for Testing 153 ohne Fenster, Playwright 1.63, WebGL über Software-Renderer.
+Bedient über die normalen Bedienelemente. Skripte: Tests/browser. Alles neu ausgeführt, nichts aus v1.1 übernommen.
+
+Testlabor (Omen-Testlabor.html als lokale Datei), sechs Läufe, alle bestanden:
+  1440 x 900                                   68 Prüfungen
+  390 x 844, Touch                             68
+  390 x 844, Touch, Bewegung reduziert         68
+  1440 x 900, Bewegung reduziert, offline      68
+  1440 x 900, ohne 3D-Renderer (Standbild)     67
+  390 x 844, Touch, ohne 3D-Renderer, offline  67
+Abläufe aus v1.1, zwei Läufe mit je 46 Prüfungen (1440; 390 mit Touch, offline): bestanden.
+Präsentationsseite (index.html), drei Läufe mit je 13 Prüfungen: bestanden.
+Zusammen 537 Prüfungen in 11 Läufen, keine fehlgeschlagen.
+
+Konkret geprüft: ein Safari-Segment aus, persönliche Domain hinzufügen, Adresse davor und danach prüfen,
+falsches Passwort (Ring bleibt), befristete Freigabe mit Endzeit, Fristablauf, erneuter Safari-Abgleich,
+Fokus zurück am Auslöser, keine Netzanfragen der Seite, kein waagrechter Überlauf, keine Konsolenfehler.
+
+Nicht geprüft: Windows, Safari, Firefox, Edge, echte Mobilgeräte, echte Grafikkarte, die iPhone-App.
+Ansichten und Clip liegen im Ordner Ansichten. Einzelheiten: docs/PRUEFUNGEN.md.

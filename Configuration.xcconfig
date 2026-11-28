@@ -1,0 +1,5 @@
+// Identifiers for this personal test build. Keep them stable for reinstallations.
+// Select a signing team with the Family Controls development capability in Xcode.
+OMEN_BUNDLE_ID = local.omen.test.p82148bdcc2454736bbd7eb25eb53ab2c
+APP_GROUP_IDENTIFIER = group.$(OMEN_BUNDLE_ID)
+DEVELOPMENT_TEAM =

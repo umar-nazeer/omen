@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="description" content="Omen bündelt Website- und App-Sperren auf dem iPhone. Tippe auf das O, sieh die Bauteile des Schutzes und probiere sie im Testlabor aus.">
+<title>Omen · Bis hier. Ab hier frei.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0b0d'/%3E%3Cg transform='rotate(12 32 32)' fill='none' stroke='%23a9dcff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 32A27 10 0 0 1 59 32'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='14.5' fill='none' stroke='%23d3dae0' stroke-width='6.5'/%3E%3Cg transform='rotate(12 32 32)' fill='none' stroke='%23a9dcff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 32A27 10 0 0 0 59 32'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="buehne/omen.css">
+<style>
+/* Präsentationsseite: dieselbe Bühne wie im Testlabor. Alles, was einen Zustand braucht, führt direkt dorthin. */
+.inhalt { max-width: 1296px; margin: 0 auto; padding: 0 var(--rand); }
+.bestand { padding: clamp(8px, 2vw, 20px) 0 clamp(40px, 6vw, 84px); }
+.bestand-kopf { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; margin-bottom: 18px; }
+.bestand-kopf p { color: var(--leise); max-width: 50ch; }
+.bestand-zahl { font: 650 clamp(44px, 6.4vw, 88px)/1 var(--f-kopf); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bestand-zahl small { font: 500 clamp(15px, 1.5vw, 19px)/1.2 var(--f-text); letter-spacing: 0; color: var(--leise); margin-left: 10px; }
+/* Vier Felder wie die vier Ringsegmente: drei Teile Grundbestand, eines für eigene Sperren und Suchregeln. */
+.bestand-teile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .8fr); gap: 6px; margin-top: 20px; }
+.bestand-teil {
+  position: relative; padding: 14px 14px 13px; border: 1px solid var(--linie); border-radius: 12px; display: grid; gap: 3px;
+  background: linear-gradient(180deg, #171a20 0%, #101216 49%, #0b0d10 51%, #101216 100%); box-shadow: inset 0 0 0 1px rgba(169, 220, 255, .08);
+}
+.bestand-teil::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; height: 2px; border-radius: 2px; background: var(--eis); opacity: .75; }
+.bestand-teil b { font: 650 clamp(20px, 2.2vw, 28px)/1.1 var(--f-kopf); font-variant-numeric: tabular-nums; }
+.bestand-teil span { color: var(--leise); font-size: 14px; line-height: 1.3; }
+.bestand-teil small { font: 600 12px/1.2 var(--f-kopf); letter-spacing: .14em; text-transform: uppercase; color: var(--stahl); }
+.vision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px 48px; padding: clamp(36px, 5vw, 64px) 0; border-block: 1px solid var(--linie); }
+.vision h2 { font-size: clamp(30px, 3.6vw, 52px); }
+.vision p + p { margin-top: 14px; }
+.vision div p { color: var(--stahl-hell); font-size: 18px; max-width: 54ch; }
+.braucht { max-width: 860px; padding: clamp(40px, 6vw, 84px) 0; }
+.braucht h2 { margin-bottom: 18px; }
+.braucht details { border-top: 1px solid var(--linie); padding: 14px 0; }
+.braucht details:last-of-type { border-bottom: 1px solid var(--linie); }
+.braucht summary { cursor: pointer; font: 600 18px/1.3 var(--f-text); }
+.braucht details p { color: var(--leise); padding-top: 10px; max-width: 66ch; }
+.zum-labor { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 0 0 clamp(40px, 6vw, 80px); }
+.zum-labor p { color: var(--leise); max-width: 48ch; }
+@media (max-width: 860px) {
+  .bestand-teile { grid-template-columns: 1fr 1fr; }
+  .vision { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<a class="sprung" href="#bereiche">Zu den Bereichen</a>
+<header class="leiste">
+  <a class="marke" href="#buehne" aria-label="Omen, zum Anfang">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g transform="rotate(12 32 32)" fill="none" stroke="#a9dcff" stroke-width="3.2" stroke-linecap="round"><path d="M4 32A28 10.5 0 0 1 60 32"/></g><circle cx="32" cy="32" r="14.5" fill="none" stroke="#d3dae0" stroke-width="6.5"/><g transform="rotate(12 32 32)" fill="none" stroke="#a9dcff" stroke-width="3.2" stroke-linecap="round"><path d="M4 32A28 10.5 0 0 0 60 32"/></g></svg>
+    OMEN<small>für iPhone</small>
+  </a>
+  <span class="fueller"></span>
+  <a class="taste klein" href="Omen-Testlabor.html">Testlabor</a>
+  <button class="schalter" type="button" data-vorliebe="ton" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg><span>Ton aus</span></button>
+  <button class="schalter" type="button" data-vorliebe="bewegung" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9M3 12h14M3 16h7"/><circle cx="18.5" cy="8" r="2.2"/></svg><span>Bewegung an</span></button>
+</header>
+<main>
+  <section class="buehne" id="buehne" data-ansicht="uebersicht" data-renderer="standbild" aria-labelledby="claim">
+    <div class="buehne-rahmen">
+      <div class="uebersicht" data-gruppe="uebersicht">
+        <div class="lockup"><img class="lockup-bild" src="buehne/logo.webp" alt="Omen. Ein Atom bildet das O." width="1460" height="776"><img class="lockup-bild lockup-men" src="buehne/men.webp" alt="" aria-hidden="true" width="1460" height="776"></div>
+        <div class="buehne-text">
+          <h1 class="claim" id="claim">Bis hier. Ab hier frei.</h1>
+          <p class="lead">Lege deine Grenze fest, bevor der nächste Impuls kommt. Eine Person deines Vertrauens hält das Passwort.</p>
+          <div class="tasten">
+            <button class="taste haupt" type="button" data-buehne="erkunden">Schutz erkunden</button>
+            <a class="taste" href="Omen-Testlabor.html#pruefen">Adresse im Testlabor prüfen</a>
+          </div>
+        </div>
+      </div>
+      <div class="erkunden ohne-pult" data-gruppe="erkunden" hidden>
+        <div class="objekt">
+          <div class="objekt-kopf">
+            <h2 tabindex="-1" id="erkunden-titel">Fünf Bauteile, ein Schutz</h2>
+            <span class="lage" data-ton="eis"><i class="lampe" aria-hidden="true"></i><span class="lage-text"></span></span>
+            <button class="taste klein zurueck" type="button" data-buehne="uebersicht">Zur Übersicht</button>
+          </div>
+          <div class="objektfeld">
+            <div class="objekt-ort"></div>
+            <div class="standbild" aria-hidden="true"><img src="buehne/logo.webp" alt=""></div>
+            <svg class="leitlinien" aria-hidden="true" focusable="false"></svg>
+            <div class="marken" aria-hidden="true"></div>
+            <ol class="teile" aria-label="Bauteile des Schutzes"></ol>
+          </div>
+          <div class="zum-labor" style="padding: 18px 0 0">
+            <a class="taste haupt" href="Omen-Testlabor.html#erkunden">Im Testlabor mit Status ansehen</a>
+            <p>Hier siehst du den Aufbau. Den Zustand jedes Bauteils zeigt das Testlabor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="embleme" id="bereiche" aria-labelledby="bereiche-titel">
+    <div class="abschnitt-kopf">
+      <h2 id="bereiche-titel">Was zieht dich rein?</h2>
+      <p>Jedes Zeichen führt direkt an die passende Stelle im Testlabor.</p>
+    </div>
+    <div class="emblem-reihe">
+      <a class="emblem" href="Omen-Testlabor.html#grundbestand" data-spiel="iris">
+        <span class="emblem-objekt" data-emblem="iris"></span>
+        <span class="emblem-titel"><b>X</b> PORNOGRAFIE</span>
+        <span class="emblem-ziel">Grundbestand und Suchfilter ansehen, mit harmlosem Testwort.</span>
+        <svg class="emblem-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg>
+      </a>
+      <a class="emblem" href="Omen-Testlabor.html#casino" data-spiel="wuerfel">
+        <span class="emblem-objekt" data-emblem="wuerfel"></span>
+        <span class="emblem-titel"><b>X</b> CASINO</span>
+        <span class="emblem-ziel">Casino-Website hinzufügen. Du trägst deine Seiten selbst ein.</span>
+        <svg class="emblem-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg>
+      </a>
+      <a class="emblem" href="Omen-Testlabor.html#apps" data-spiel="controller">
+        <span class="emblem-objekt" data-emblem="controller"></span>
+        <span class="emblem-titel"><b>X</b> GAMESUCHT</span>
+        <span class="emblem-ziel">Apps auswählen. Zuerst merkst du deine Pflicht-Apps vor.</span>
+        <svg class="emblem-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7.5 6H14v6.5"/></svg>
+      </a>
+    </div>
+  </section>
+
+  <div class="inhalt">
+    <section class="bestand" id="bestand" aria-labelledby="bestand-titel">
+      <div class="bestand-kopf">
+        <div>
+          <p class="kennung">Bestand im Grundschutz</p>
+          <h2 id="bestand-titel" class="bestand-zahl"><span id="bestand-domains">92’278</span><small>hinterlegte Domains</small></h2>
+        </div>
+        <p>Bestand heisst: Einträge, die Omen mitbringt. Aufrufe oder blockierte Zugriffe zählt Omen nicht.</p>
+      </div>
+      <div class="bestand-teile" id="bestand-teile">
+        <div class="bestand-teil"><small>Segment 1</small><b>30’760</b><span>Domains in «Omen Grundschutz 1»</span></div>
+        <div class="bestand-teil"><small>Segment 2</small><b>30’760</b><span>Domains in «Omen Grundschutz 2»</span></div>
+        <div class="bestand-teil"><small>Segment 3</small><b>30’758</b><span>Domains in «Omen Grundschutz 3»</span></div>
+        <div class="bestand-teil"><small>Segment 4</small><b>870</b><span>Suchregeln in «Omen Eigene Sperren», dazu deine Domains</span></div>
+      </div>
+    </section>
+
+    <section class="vision" id="vision" aria-labelledby="vision-titel">
+      <div><p class="kennung">Die Vision</p><h2 id="vision-titel">Die Entscheidung fällt vorher.</h2></div>
+      <div>
+        <p>Ein freier Abend. Ein ruhiger Kopf. Omen hilft dir, eine Entscheidung aus einem guten Moment auch später einzuhalten.</p>
+        <p>Du bestimmst die Websites und Apps. Deine Vertrauensperson öffnet alle Omen-Sperren gemeinsam: für 15 Minuten, 1 Stunde, 4 Stunden oder unbegrenzt.</p>
+      </div>
+    </section>
+
+    <section class="braucht" aria-labelledby="braucht-titel">
+      <h2 id="braucht-titel">Das braucht Omen</h2>
+      <details><summary>Auf deinem iPhone</summary><p>iOS 17 oder neuer. Aktiviere die vier Omen-Erweiterungen in Safari. Für den systemweiten Filter, die App-Sperren und den Löschschutz erlaubst du Omen den Bildschirmzeit-Zugriff.</p></details>
+      <details><summary>Von deiner Vertrauensperson</summary><p>Sie legt ein Passwort mit mindestens zwölf Zeichen fest und bewahrt es auf. Eine Freigabe öffnet alle Omen-Sperren zugleich. Nach Ablauf der Dauer sperrt Omen wieder.</p></details>
+      <details><summary>Wo der Schutz endet</summary><p>Safari filtert gelistete Adressen und ausgewählte Suchanfragen. In anderen Browsern gilt nur Apples Filter; welche Seiten er erfasst, bestimmt Apple. Die Erweiterungen und den Bildschirmzeit-Zugriff kannst du in den Einstellungen abschalten. Omen bemerkt das beim nächsten Öffnen und vermerkt es im Protokoll.</p></details>
+      <details><summary>Stand der iPhone-App</summary><p>Das Xcode-Projekt liegt vor. Build, Signierung und Gerätetest stehen aus. Die Abläufe lassen sich im Testlabor durchklicken; wie iOS sich verhält, zeigt erst ein iPhone.</p></details>
+    </section>
+
+    <section class="zum-labor" aria-label="Zum Testlabor">
+      <a class="taste haupt" href="Omen-Testlabor.html#pruefen">Im Testlabor ausprobieren</a>
+      <p>Die Nachbildung läuft in diesem Browser. Auf deinem Gerät wird nichts gesperrt.</p>
+    </section>
+  </div>
+</main>
+<footer class="fuss">
+  <span>Omen · lokale Vorschau für iPhone</span>
+  <a href="Omen-Testlabor.html">Zum Testlabor</a>
+</footer>
+<script src="buehne/bestand.js"></script>
+<script src="buehne/omen-szene.js"></script>
+<script src="buehne/omen-buehne.js"></script>
+<script src="buehne/omen-embleme.js"></script>
+<script>
+'use strict';
+/* Die Präsentation rechnet nichts und kennt keinen Zustand: Aufbau und Bestand hier, alles Weitere im Testlabor. */
+const zahl = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+const B = window.OMEN_BESTAND || null;
+const TEILE = [0, 1, 2].map(i => ({ id: 's' + (i + 1), nr: i + 1, name: 'Omen Grundschutz ' + (i + 1), satz: 'Sperrt in Safari Teil ' + (i + 1) + ' von 3 des Grundbestands.', kurz: B ? 'Bestand: ' + zahl(B.teile[i]) + ' Domains' : 'Teil des Grundbestands' }))
+  .concat([
+    { id: 'sp', nr: 4, name: 'Omen Eigene Sperren', satz: 'Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen.', kurz: B ? 'Bestand: ' + zahl(B.suchregeln) + ' Suchregeln' : 'Eigene Domains und Suchregeln' },
+    { id: 'bz', nr: 5, name: 'Bildschirmzeit-Zugriff', satz: 'Erlaubt Apples Filter in allen Browsern, die App-Sperren und den Löschschutz.', kurz: 'Wirkt in allen Browsern' }
+  ]);
+if (B) {
+  document.getElementById('bestand-domains').textContent = zahl(B.domains);
+  const felder = document.querySelectorAll('#bestand-teile b');
+  B.teile.forEach((n, i) => { if (felder[i]) felder[i].textContent = zahl(n); });
+  if (felder[3]) felder[3].textContent = zahl(B.suchregeln);
+}
+OmenEmbleme.baue(document);
+OmenBuehne.mount(document.getElementById('buehne'), {
+  teile: TEILE,
+  status: id => { const t = TEILE.find(x => x.id === id); return t ? { ton: 'eis', sitzt: true, text: t.kurz, bestand: 'Den Zustand zeigt das Testlabor.' } : { ton: 'eis', sitzt: true, text: '' }; },
+  lage: () => ({ ton: 'eis', text: 'Aufbau ohne Zustand' })
+});
+// Embleme: erst die Bewegung, dann das Ziel im Testlabor.
+for (const link of document.querySelectorAll('a.emblem')) {
+  link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    if (link.dataset.laeuft) return;
+    link.dataset.laeuft = '1';
+    OmenEmbleme.spiele(link.dataset.spiel).then(() => { delete link.dataset.laeuft; location.href = link.href; });
+  });
+}
+</script>
+</body>
+</html>

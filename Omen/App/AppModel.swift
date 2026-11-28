@@ -1,0 +1,568 @@
+import Foundation
+import SwiftUI
+import FamilyControls
+import ManagedSettings
+import BackgroundTasks
+
+/// Alles, was beim Start von der Platte gelesen wird. Das Laden läuft ausserhalb des Hauptthreads.
+struct Bootstrap {
+    var searchRules: [ContentRule]
+    var normalizer: DomainNormalizer
+    var excludedPlatforms: Set<String>
+    var repository: StateRepository
+    var state: SavedState
+    var pointer: GenerationPointer?
+    /// true, wenn beim letzten Lauf eine Änderung unterbrochen wurde. Safari kann dann einen verworfenen Stand geladen haben.
+    var interrupted: Bool
+}
+
+enum Bootstrapper {
+    static func load() throws -> Bootstrap {
+        let searchRules = try JSONDecoder().decode([ContentRule].self, from: BundleData.data("search-rules", extension: "json"))
+        let suffixes = PublicSuffixes(text: try BundleData.text("public_suffix_list", extension: "dat"))
+        let platforms = try BundleData.text("shared-platforms", extension: "txt")
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let repository = try StateRepository.live()
+        let interrupted = repository.hasPending()
+        try repository.discardPending()
+        if let loaded = try repository.load() {
+            return Bootstrap(searchRules: searchRules, normalizer: DomainNormalizer(suffixes: suffixes), excludedPlatforms: Set(platforms),
+                             repository: repository, state: loaded.state, pointer: loaded.pointer,
+                             interrupted: interrupted)
+        }
+        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+        let baseline = try decoder.decode(Baseline.self, from: BundleData.data("baseline", extension: "json"))
+        let sourceHash = StateRepository.hash(try BundleData.data("hagezi-source", extension: "txt"))
+        guard baseline.sourceSHA256 == sourceHash else {
+            throw OmenError.message("Die Prüfsumme des mitgelieferten Grundbestands stimmt nicht.")
+        }
+        return Bootstrap(searchRules: searchRules, normalizer: DomainNormalizer(suffixes: suffixes), excludedPlatforms: Set(platforms),
+                         repository: repository, state: SavedState(policy: ProtectionPolicy(), baseline: baseline), pointer: nil, interrupted: false)
+    }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var state: SavedState?
+    @Published private(set) var domainCount = 0
+    @Published private(set) var busy = false
+    /// Regelplatz → in Safari aktiviert. Fehlt ein Eintrag, hat Safari keinen Status gemeldet.
+    @Published private(set) var blockerStatus: [String: Bool] = [:]
+    @Published private(set) var lastSafariReload: Date?
+    /// Regelplätze, deren aktuelle Regeldatei Safari bestätigt übernommen hat.
+    @Published private(set) var confirmedSlots: Set<String> = []
+    @Published private(set) var credentialExists = false
+    @Published private(set) var appAccess = false
+    @Published private(set) var events: [OmenEvent] = []
+    @Published private(set) var resetPossibleAt: Date?
+    @Published private(set) var lastListCheck: Date?
+    @Published var message: String?
+    @Published private(set) var startupError: String?
+
+    static let listCheckInterval: TimeInterval = 7 * 24 * 3600
+
+    private let vault = PasswordVault()
+    private var repository: StateRepository?
+    private var journal: Journal?
+    private var normalizer: DomainNormalizer?
+    private var searchRules: [ContentRule] = []
+    private var excludedPlatforms: Set<String> = []
+    private var activePointer: GenerationPointer?
+    private var launched = false
+    /// Serialisiert alle Änderungen. `busy` zeigt nur die für den Nutzer sichtbaren.
+    private var working = false
+    private var listTask: Task<Void, Never>?
+    private var listRetryAfter: Date?
+
+    var slots: [String] { OmenConfiguration.slots }
+
+    /// true, wenn jede Omen-Erweiterung in Safari aktiviert ist; nil, wenn der Status nicht vollständig vorliegt.
+    var safariEnabled: Bool? {
+        guard blockerStatus.count == slots.count else { return nil }
+        return blockerStatus.values.allSatisfy { $0 }
+    }
+
+    /// Lesart des Schutzzustands für Übersicht, Statusobjekt und Bauteil-Ansicht. Es fliessen nur Werte ein, die das
+    /// Modell nach einer bestätigten Änderung übernommen hat: eine abgelehnte Passworteingabe ändert die Darstellung nicht.
+    func snapshot(now: Date = Date()) -> ProtectionSnapshot? {
+        guard let state else { return nil }
+        let facts = ProtectionFacts(initialized: state.policy.adminInitialized, paused: state.policy.paused,
+                                    releasedUntil: state.policy.releasedUntil, preventAppRemoval: state.policy.preventAppRemoval,
+                                    slots: slots, enabled: blockerStatus, confirmed: confirmedSlots, screenTime: appAccess)
+        return ProtectionSnapshot(facts: facts, now: now)
+    }
+
+    // MARK: Start und Abgleich
+
+    func launch() async {
+        guard !launched else { await refresh(); return }
+        launched = true
+        working = true; busy = true
+        defer { working = false; busy = false }
+        let boot: Bootstrap
+        do {
+            boot = try await Task.detached(priority: .userInitiated) { try Bootstrapper.load() }.value
+        } catch {
+            startupError = error.localizedDescription
+            return
+        }
+        searchRules = boot.searchRules
+        normalizer = boot.normalizer
+        excludedPlatforms = boot.excludedPlatforms
+        repository = boot.repository
+        let journal = Journal(root: boot.repository.root)
+        self.journal = journal
+        events = journal.file.events
+        lastListCheck = journal.file.lastListCheck
+        var pointer = boot.pointer
+        // Nach einer Unterbrechung gilt keine Übernahme mehr als bestätigt: aktive Erweiterungen werden neu geladen.
+        if boot.interrupted { pointer?.confirmed = [:] }
+        adoptPointer(pointer)
+        adopt(boot.state)
+        do {
+            credentialExists = try await vault.exists()
+            resetPossibleAt = try await vault.resetPossibleAt()
+            if boot.state.policy.adminInitialized {
+                applyShields(boot.state)
+                // Ein Stand im früheren Format wird einmalig neu geschrieben. Sonst lädt der Abgleich nur nach, was unbestätigt ist.
+                if boot.pointer == nil { try await commit(boot.state, authenticated: false, force: true) }
+            }
+        } catch { message = "Systemabgleich unvollständig: " + error.localizedDescription }
+        await synchronize()
+    }
+
+    /// Beim Wechsel in den Vordergrund: Status lesen, abgelaufene Freigabe beenden, Liste bei Bedarf prüfen.
+    func refresh() async {
+        guard launched, !working, startupError == nil else { return }
+        working = true
+        defer { working = false }
+        await synchronize()
+    }
+
+    func run(_ action: @escaping () async throws -> Void) {
+        guard !working else { return }
+        working = true; busy = true
+        Task {
+            defer { working = false; busy = false }
+            do { try await action() } catch { message = error.localizedDescription }
+            await synchronize()
+        }
+    }
+
+    private func synchronize() async {
+        appAccess = AuthorizationCenter.shared.authorizationStatus == .approved
+        var status: [String: Bool] = [:]
+        for slot in slots {
+            if let enabled = try? await SafariController.isEnabled(slot) { status[slot] = enabled }
+        }
+        blockerStatus = status
+        if let exists = try? await vault.exists() { credentialExists = exists }
+        if let date = try? await vault.resetPossibleAt() { resetPossibleAt = date } else { resetPossibleAt = nil }
+        observeProtection()
+        // Nach einem Widerruf verwirft iOS die Sperren. Sie werden bei jedem Abgleich neu gesetzt, sobald der Zugriff wieder besteht.
+        if let state, state.policy.adminInitialized { applyShields(state) }
+        await relockIfReleaseExpired()
+        await reconcileSafari()
+        startListCheckIfDue()
+    }
+
+    private func adoptPointer(_ pointer: GenerationPointer?) {
+        activePointer = pointer
+        lastSafariReload = pointer?.reloadSucceededAt
+        confirmedSlots = Set(slots.filter { pointer?.isConfirmed($0) == true })
+    }
+
+    /// Lädt Regeln für aktivierte Erweiterungen nach, deren Übernahme nicht bestätigt ist: etwa weil die
+    /// Erweiterung bei der letzten Änderung deaktiviert war. Deaktivierte Erweiterungen lädt Safari beim Aktivieren selbst.
+    private func reconcileSafari() async {
+        guard let repository, var pointer = activePointer, state?.policy.adminInitialized == true else { return }
+        var reloaded = false
+        for slot in slots where blockerStatus[slot] == true && !pointer.isConfirmed(slot) {
+            guard (try? await SafariController.reload(slot)) != nil, let hash = pointer.files[slot] else { continue }
+            var confirmed = pointer.confirmed ?? [:]
+            confirmed[slot] = hash
+            pointer.confirmed = confirmed
+            reloaded = true
+        }
+        guard reloaded else { return }
+        pointer.reloadSucceededAt = Date()
+        try? repository.updateActive(pointer)
+        adoptPointer(pointer)
+    }
+
+    private func adopt(_ next: SavedState) {
+        state = next
+        domainCount = next.baseline.allDomains.count
+    }
+
+    private func log(_ text: String, level: OmenEvent.Level = .info) {
+        guard let journal else { return }
+        journal.log(text, level: level)
+        events = journal.file.events
+    }
+
+    /// Hält fest, wenn ein Schutzbaustein zwischen zwei Besuchen der App abgeschaltet wurde.
+    private func observeProtection() {
+        guard let journal, let state, state.policy.adminInitialized else { return }
+        for slot in slots {
+            guard let enabled = blockerStatus[slot] else { continue }
+            let title = OmenConfiguration.slotTitle(slot)
+            journal.observe("safari." + slot, value: enabled,
+                            lost: "Safari-Erweiterung «\(title)» wurde deaktiviert.",
+                            restored: "Safari-Erweiterung «\(title)» ist wieder aktiviert.")
+        }
+        journal.observe("screentime", value: appAccess,
+                        lost: "Der Bildschirmzeit-Zugriff wurde entzogen. App-Sperren, systemweiter Filter und Löschschutz wirken nicht.",
+                        restored: "Der Bildschirmzeit-Zugriff ist wieder erteilt.")
+        events = journal.file.events
+    }
+
+    private func relockIfReleaseExpired() async {
+        guard var next = state, next.policy.adminInitialized, next.policy.paused,
+              let until = next.policy.releasedUntil, until <= Date() else { return }
+        next.policy.paused = false
+        next.policy.releasedUntil = nil
+        let wasBusy = busy
+        busy = true
+        defer { busy = wasBusy }
+        do {
+            try await commit(next, authenticated: false)
+            ReleaseScheduler.cancel()
+            log("Die befristete Freigabe ist abgelaufen. Alle Sperren sind wieder aktiv.")
+        } catch { message = "Die Freigabe ist abgelaufen, das erneute Sperren ist aber fehlgeschlagen: " + error.localizedDescription }
+    }
+
+    // MARK: Einrichtung, Freigabe, Passwort
+
+    private func verify(_ password: String) async throws {
+        do { try await vault.verifyPassword(password) }
+        catch {
+            log("Fehlgeschlagene Passworteingabe.", level: .warning)
+            throw error
+        }
+        resetPossibleAt = nil
+    }
+
+    func setup(password: String, confirmation: String) async throws {
+        guard var next = state else { throw OmenError.message("Der Speicher ist nicht verfügbar.") }
+        let reinstalled = try await vault.exists()
+        if reinstalled { try await verify(password) }
+        else {
+            guard password == confirmation else { throw OmenError.message("Die Passwörter stimmen nicht überein.") }
+            try await vault.createPassword(password, initialized: next.policy.adminInitialized)
+        }
+        credentialExists = true
+        next.policy.adminInitialized = true
+        next.policy.paused = false
+        next.policy.releasedUntil = nil
+        try await commit(next, authenticated: true)
+        log(reinstalled ? "Omen wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert."
+                        : "Omen wurde eingerichtet. Alle Sperren sind aktiv.", level: reinstalled ? .warning : .info)
+    }
+
+    /// `minutes == nil` gibt unbegrenzt frei, bis jemand wieder sperrt.
+    func setReleased(_ released: Bool, password: String, minutes: Int? = nil) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        if released {
+            if let minutes, minutes < ReleaseScheduler.minimumMinutes {
+                throw OmenError.message("Die kürzeste Freigabe dauert \(ReleaseScheduler.minimumMinutes) Minuten.")
+            }
+            try await verify(password)
+            next.policy.paused = true
+            next.policy.releasedUntil = minutes.map { Date().addingTimeInterval(Double($0) * 60) }
+        } else {
+            next.policy.paused = false
+            next.policy.releasedUntil = nil
+        }
+        try await commit(next, authenticated: released)
+        if released, let until = next.policy.releasedUntil {
+            do { try ReleaseScheduler.schedule(until: until) }
+            catch { message = "Freigabe aktiv. Das automatische Wieder-Sperren greift erst beim nächsten Öffnen von Omen: " + error.localizedDescription }
+            log("Alle Sperren wurden bis \(until.formatted(date: .abbreviated, time: .shortened)) freigegeben.", level: .warning)
+        } else {
+            ReleaseScheduler.cancel()
+            log(released ? "Alle Sperren wurden unbegrenzt freigegeben." : "Alle Sperren wurden wieder aktiviert.", level: released ? .warning : .info)
+        }
+    }
+
+    func setAppRemovalProtection(_ enabled: Bool, password: String) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        if !enabled { try await verify(password) }
+        next.policy.preventAppRemoval = enabled
+        try await commit(next, authenticated: !enabled)
+        log(enabled ? "Der Löschschutz wurde eingeschaltet." : "Der Löschschutz wurde ausgeschaltet.", level: enabled ? .info : .warning)
+    }
+
+    func changePassword(old: String, new: String, confirmation: String) async throws {
+        guard new == confirmation else { throw OmenError.message("Die neuen Passwörter stimmen nicht überein.") }
+        do { try await vault.changePassword(old: old, new: new) }
+        catch {
+            log("Fehlgeschlagener Versuch, das Passwort zu ändern.", level: .warning)
+            throw error
+        }
+        resetPossibleAt = nil
+        log("Das Passwort der Vertrauensperson wurde geändert.", level: .warning)
+    }
+
+    func requestPasswordReset() async throws {
+        let date = try await vault.requestReset()
+        if resetPossibleAt == nil {
+            log("Ein Zurücksetzen des Passworts wurde angefragt. Möglich ab \(date.formatted(date: .abbreviated, time: .shortened)).", level: .warning)
+        }
+        resetPossibleAt = date
+    }
+
+    func completePasswordReset(new: String, confirmation: String) async throws {
+        guard new == confirmation else { throw OmenError.message("Die neuen Passwörter stimmen nicht überein.") }
+        try await vault.completeReset(newPassword: new)
+        resetPossibleAt = nil
+        log("Das Passwort wurde nach Ablauf der Wartefrist ohne das alte Passwort neu gesetzt.", level: .warning)
+    }
+
+    // MARK: Apps
+
+    func authorizeApps() async throws {
+        try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+        appAccess = AuthorizationCenter.shared.authorizationStatus == .approved
+        if let state, state.policy.adminInitialized { applyShields(state) }
+    }
+
+    private func tokens(_ data: Data?) throws -> Set<ApplicationToken> { try ShieldEnforcer.tokens(data) }
+
+    private func encoded(_ tokens: Set<ApplicationToken>) throws -> Data? {
+        if tokens.isEmpty { return nil }
+        return try JSONEncoder().encode(tokens)
+    }
+
+    func addApps(_ selection: FamilyActivitySelection, essential: Bool) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        guard selection.categoryTokens.isEmpty, selection.webDomainTokens.isEmpty, !selection.applicationTokens.isEmpty else {
+            throw OmenError.message("Bitte einzelne Apps auswählen. Ganze Kategorien enthalten möglicherweise Pflicht-Apps.")
+        }
+        let selected = selection.applicationTokens
+        let blocked = try tokens(next.blockedApps)
+        let required = try tokens(next.essentialApps)
+        guard selected.isDisjoint(with: essential ? blocked : required) else {
+            throw OmenError.message("Diese Auswahl überschneidet sich mit der anderen Liste.")
+        }
+        if essential { next.essentialApps = try encoded(required.union(selected)) }
+        else {
+            guard AuthorizationCenter.shared.authorizationStatus == .approved else {
+                throw OmenError.message("App-Zugriff fehlt. Bitte Bildschirmzeit für Omen erlauben.")
+            }
+            let combined = blocked.union(selected)
+            guard combined.count <= 50 else { throw OmenError.message("Höchstens 50 einzelne Apps auswählen.") }
+            next.blockedApps = try encoded(combined)
+        }
+        try await commit(next, authenticated: false)
+    }
+
+    /// Eine gesperrte App freizugeben schwächt den Schutz und braucht das Passwort. Pflicht-Apps lassen sich frei streichen.
+    func removeApp(_ token: ApplicationToken, essential: Bool, password: String) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        if essential {
+            var required = try tokens(next.essentialApps)
+            required.remove(token)
+            next.essentialApps = try encoded(required)
+            try await commit(next, authenticated: false)
+        } else {
+            try await verify(password)
+            var blocked = try tokens(next.blockedApps)
+            blocked.remove(token)
+            next.blockedApps = try encoded(blocked)
+            try await commit(next, authenticated: true)
+            log("Eine App wurde aus der Sperrliste entfernt.", level: .warning)
+        }
+    }
+
+    func selectedApps(essential: Bool) throws -> Set<ApplicationToken> {
+        try tokens(essential ? state?.essentialApps : state?.blockedApps)
+    }
+
+    // MARK: Websites
+
+    func addWebsite(_ input: String) async throws {
+        guard var next = state, let normalizer else { return }
+        let domain = try normalizer.normalize(input)
+        if next.policy.manualDomains.contains(where: { DomainNormalizer.covers($0, domain) }) {
+            throw OmenError.message("Diese Website ist bereits durch eine persönliche Sperre abgedeckt.")
+        }
+        next.policy.manualDomains.append(domain)
+        try await commit(next, authenticated: false)
+        message = confirmedSlots.contains(RulePlanner.personalSlot)
+            ? "Website gespeichert, Safari hat die Regel übernommen. Die Sperrwirkung muss auf diesem iPhone geprüft werden."
+            : "Website gespeichert. Die Erweiterung «\(OmenConfiguration.slotTitle(RulePlanner.personalSlot))» ist in Safari nicht aktiv; dort wirkt die Sperre erst nach dem Aktivieren."
+    }
+
+    func removeWebsite(_ domain: String, password: String) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        try await verify(password)
+        next.policy.manualDomains.removeAll { $0 == domain }
+        try await commit(next, authenticated: true)
+        log("Die persönliche Sperre für \(domain) wurde entfernt.", level: .warning)
+    }
+
+    /// Lädt alle Safari-Regeln neu, ohne den Bestand zu ändern.
+    func reloadSafari() async throws {
+        guard let state, state.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        try await commit(state, authenticated: false, force: true)
+        message = confirmedSlots.count == slots.count
+            ? "Safari hat alle Omen-Regeln neu übernommen."
+            : "Safari hat \(confirmedSlots.count) von \(slots.count) Omen-Erweiterungen neu geladen. Die übrigen sind in Safari nicht aktiviert."
+    }
+
+    // MARK: Listen-Update
+
+    private func fetchBaseline() async throws -> Baseline {
+        guard let normalizer else { throw OmenError.message("Der Speicher ist nicht verfügbar.") }
+        let updater = ListUpdater(importer: BlocklistImporter(normalizer: normalizer, excludedPlatforms: excludedPlatforms))
+        return try await updater.fetch()
+    }
+
+    /// Übernimmt einen neuen Grundbestand. Bisherige Einträge bleiben erhalten, auch wenn die Quelle sie streicht.
+    private func applyBaseline(_ incoming: Baseline) async throws -> Bool {
+        guard let current = state, current.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        journal?.setListCheck(Date())
+        lastListCheck = journal?.file.lastListCheck
+        guard incoming.sourceVersion != current.baseline.sourceVersion else { return false }
+        var next = current
+        next.baseline = BaselineMerge.replacing(old: current.baseline, with: incoming, approveRemovals: false)
+        try await commit(next, authenticated: false)
+        log("Die Sperrliste wurde aktualisiert: \(domainCount.formatted()) Domains.")
+        return true
+    }
+
+    /// Manuelles Update aus der Oberfläche.
+    func updateList() async throws {
+        let changed = try await applyBaseline(try await fetchBaseline())
+        message = changed ? "Die Sperrliste wurde aktualisiert und von Safari übernommen." : "Die Sperrliste ist bereits aktuell."
+    }
+
+    private func startListCheckIfDue() {
+        guard listTask == nil, let state, state.policy.adminInitialized else { return }
+        if let last = lastListCheck, Date().timeIntervalSince(last) < Self.listCheckInterval { return }
+        if let retry = listRetryAfter, retry > Date() { return }
+        listTask = Task { [weak self] in
+            await self?.silentListCheck()
+            self?.listTask = nil
+        }
+    }
+
+    private func silentListCheck() async {
+        guard let incoming = try? await fetchBaseline() else {
+            // Offline oder Quelle nicht erreichbar: frühestens in sechs Stunden erneut versuchen.
+            listRetryAfter = Date().addingTimeInterval(6 * 3600)
+            return
+        }
+        guard !working else { return }
+        working = true; busy = true
+        defer { working = false; busy = false }
+        if (try? await applyBaseline(incoming)) == nil { listRetryAfter = Date().addingTimeInterval(6 * 3600) }
+    }
+
+    // MARK: Hintergrund
+
+    func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: OmenConfiguration.refreshTaskID)
+        request.earliestBeginDate = Date().addingTimeInterval(24 * 3600)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    /// Von iOS im Hintergrund geweckt: Zustand abgleichen und die Liste prüfen, falls fällig.
+    func backgroundRefresh() async {
+        scheduleBackgroundRefresh()
+        if launched { await refresh() } else { await launch() }
+        _ = await listTask?.value
+    }
+
+    // MARK: Übernahme
+
+    private func shieldPlan(for state: SavedState) -> ShieldPlan {
+        ShieldPlan(blockedApps: state.blockedApps, essentialApps: state.essentialApps,
+                   filterDomains: Array(state.policy.manualDomains.prefix(ShieldEnforcer.maximumFilterDomains)),
+                   preventAppRemoval: state.policy.preventAppRemoval, paused: state.policy.paused,
+                   releasedUntil: state.policy.releasedUntil)
+    }
+
+    private func applyShields(_ state: SavedState) {
+        let plan = shieldPlan(for: state)
+        try? ShieldEnforcer.save(plan)
+        // Eine abgelaufene Freigabe zählt bereits als gesperrt, auch wenn der Stand noch nicht umgeschrieben ist.
+        let expired = state.policy.releasedUntil.map { $0 <= Date() } ?? false
+        if !state.policy.adminInitialized || (state.policy.paused && !expired) { ShieldEnforcer.release(); return }
+        do { try ShieldEnforcer.lock(plan) }
+        catch { message = "Die Bildschirmzeit-Sperren konnten nicht gesetzt werden: " + error.localizedDescription }
+    }
+
+    private func commit(_ proposed: SavedState, authenticated: Bool, force: Bool = false) async throws {
+        guard let repository, let old = state else { throw OmenError.message("Lokaler Speicher ist nicht verfügbar.") }
+        _ = try proposed.policy.validated()
+        try MutationGuard.check(old: old.policy, new: proposed.policy, authenticated: authenticated)
+        if !authenticated {
+            if old.baseline != proposed.baseline, !old.baseline.allDomains.isSubset(of: proposed.baseline.allDomains) {
+                throw OmenError.message("Das Entfernen bisheriger Listeneinträge benötigt das Passwort der Vertrauensperson.")
+            }
+            if old.blockedApps != proposed.blockedApps, !(try tokens(old.blockedApps).isSubset(of: tokens(proposed.blockedApps))) {
+                throw OmenError.message("Das Entfernen gesperrter Apps benötigt das Passwort der Vertrauensperson.")
+            }
+        }
+        guard proposed.policy.adminInitialized else { throw OmenError.message("Zuerst das Verwaltungspasswort einrichten.") }
+        // Fehlt der Bildschirmzeit-Zugriff, wird Safari trotzdem gesperrt; die Übersicht meldet die Lücke.
+        // Regeln erzeugen und schreiben kostet bei rund 92 000 Domains spürbar Zeit: nicht auf dem Hauptthread.
+        let rules = searchRules
+        let shards = OmenConfiguration.baselineShards
+        var pointer = try await Task.detached(priority: .userInitiated) { () throws -> GenerationPointer in
+            let files = try RulePlanner.encodedPlan(baseline: proposed.baseline, policy: proposed.policy, searchRules: rules, shards: shards)
+            return try repository.stage(proposed, rules: files)
+        }.value
+        let previous = activePointer
+        // Nur Erweiterungen mit geänderter Regeldatei neu laden. Eine neue Website betrifft so nur die kleine persönliche Liste.
+        var confirmed: [String: String] = [:]
+        var targets: [String] = []
+        for slot in slots {
+            if !force, let hash = pointer.files[slot], previous?.files[slot] == hash {
+                if previous?.isConfirmed(slot) == true { confirmed[slot] = hash }
+                continue
+            }
+            // Eine in Safari deaktivierte Erweiterung wird nicht geladen; Safari fragt sie beim Aktivieren selbst ab.
+            if (try? await SafariController.isEnabled(slot)) == false { continue }
+            targets.append(slot)
+        }
+        var touched: [String] = []
+        do {
+            for slot in targets {
+                touched.append(slot)
+                try await SafariController.reload(slot)
+                confirmed[slot] = pointer.files[slot]
+            }
+            pointer.confirmed = confirmed
+            pointer.reloadSucceededAt = targets.isEmpty ? previous?.reloadSucceededAt : Date()
+            try repository.commit(pointer)
+            adoptPointer(pointer)
+            adopt(proposed)
+            applyShields(proposed)
+        } catch {
+            // Zurück zum gültigen Stand: Zeiger verwerfen und alle angefassten Erweiterungen erneut laden.
+            var failures: [String] = []
+            do { try repository.discardPending() } catch { failures.append(error.localizedDescription) }
+            var restored = previous
+            for slot in touched {
+                do { try await SafariController.reload(slot) }
+                catch {
+                    failures.append(error.localizedDescription)
+                    restored?.confirmed?[slot] = nil
+                }
+            }
+            if let restored, restored != previous {
+                try? repository.updateActive(restored)
+                adoptPointer(restored)
+            }
+            if let first = failures.first {
+                throw OmenError.message("Änderung fehlgeschlagen. Der letzte gespeicherte Bestand bleibt erhalten, aber die Wiederherstellung im System ist unbestätigt: \(first)")
+            }
+            throw error
+        }
+    }
+}

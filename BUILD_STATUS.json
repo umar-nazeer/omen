@@ -1,0 +1,58 @@
+{
+  "project": "Omen",
+  "version": "1.2 (build 3)",
+  "date": "2026-11-27",
+  "nativeBuild": "not_run_no_Swift_compiler_available",
+  "ciWorkflow": ".github/workflows/ci.yml (not run yet)",
+  "iPhoneTests": "not_run",
+  "pythonTests": {
+    "passed": 41,
+    "failed": 0,
+    "log": "test-results.txt"
+  },
+  "swiftSyntaxCheck": {
+    "files": 30,
+    "syntaxErrors": 0,
+    "note": "tree-sitter parser; no type checking"
+  },
+  "swiftTestsPrepared": 36,
+  "swiftUIViews": "written for v1.2 (OmenMark, ProtectionStatusCard, ProtectionStatusRow, ProtectionDetailView); not compiled, not seen in preview, simulator or on a device",
+  "browserChecks": {
+    "environment": "Linux, Chrome for Testing 153 headless via Playwright 1.63, software WebGL (Mesa llvmpipe)",
+    "runs": 11,
+    "passed": 537,
+    "failed": 0,
+    "testLab": "6 runs: 68 checks each at 1440, 390 touch, 390 touch reduced motion, 1440 reduced motion offline; 67 each without 3D renderer at 1440 and at 390 offline",
+    "v11Flows": "2 runs with 46 checks each",
+    "presentation": "3 runs with 13 checks each",
+    "scripts": "Tests/browser/alle.py",
+    "notTested": [
+      "Windows",
+      "Safari",
+      "Firefox",
+      "Edge",
+      "physical phones",
+      "hardware GPU"
+    ]
+  },
+  "previousResults": "The 45 test lab checks documented for v1.1 on 2026-11-17 were not repeated and do not count as executed for v1.2",
+  "baselineDomains": 92278,
+  "searchRules": 870,
+  "safariExtensions": 4,
+  "targets": 7,
+  "preview": "Preview/Omen-Testlabor.html",
+  "views": "Preview/Ansichten",
+  "installationBlockers": [
+    "macOS with Xcode needed for a device build",
+    "Apple Developer Program: App Group and Family Controls development signing; Apple approval for distribution"
+  ],
+  "sourceLimitations": [
+    "35 category URLs returned HTTP 404",
+    "Unresolved redirects",
+    "7 directory-only candidates not added without independent licence basis",
+    "Origin and licence of the brand reference image Preview/omen-neutron.png are not documented"
+  ],
+  "scope": "Safari website and query filtering in four extensions, Apple's web content filter in all WebKit browsers, individually selected iOS app shields, removal protection, timed release with automatic re-lock.",
+  "administration": "One trusted password releases all Omen blocks together, for a limited time or without limit; removal of entries needs the password; password change and 7-day reset; native execution not tested",
+  "listUpdates": "Weekly check against the pinned GitHub source when the app opens and by background refresh; not tested on a device"
+}

@@ -1,0 +1,59 @@
+{
+  "retrievedAt": "2026-10-31T12:42:25Z",
+  "source": "https://github.com/hagezi/dns-blocklists",
+  "sourceURL": "https://raw.githubusercontent.com/hagezi/dns-blocklists/a0b7b67e62ae89b3b3daac013bf68c7ac2d5c521/wildcard/nsfw-onlydomains.txt",
+  "revision": "a0b7b67e62ae89b3b3daac013bf68c7ac2d5c521",
+  "licence": "GPL-3.0",
+  "rawSHA256": "878c277ccd29b80fa5824b74dc9d59aa8ebdedef23ee43e27f3f768d200add61",
+  "rawDomainLines": 92280,
+  "uniqueSourceDomainsAfterExclusions": 92278,
+  "baselineUniqueDomains": 92278,
+  "safariRules": 93148,
+  "excludedSharedPlatformDomains": [
+    "fansly.com",
+    "onlyfans.com"
+  ],
+  "requiredDomains": [
+    "pornhub.com",
+    "redtube.com",
+    "toppornsites.com",
+    "xhamster.com",
+    "xnxx.com",
+    "xvideos.com",
+    "youporn.com"
+  ],
+  "pslSource": "https://publicsuffix.org/list/public_suffix_list.dat",
+  "pslSHA256": "1f96bae40adfc22ca2474d7c0099bbcfcb25aefd3e2547b5c2147c0dd2e3ebd9",
+  "pslLicence": "MPL-2.0",
+  "scope": "Safari website rules in several extensions; Screen Time adds Apple's web filter and app shields; no iPhone verification",
+  "directoryCoverage": {
+    "commerce_or_editorial_not_classified_as_porn": 10,
+    "covered_by_licensed_baseline": 199,
+    "directory_only_not_licensed_for_bundling": 7,
+    "redirect_unresolved": 3,
+    "shared_platform_or_redirect_excluded": 5
+  },
+  "searchRules": 870,
+  "ruleFiles": {
+    "1": {
+      "rules": 30760,
+      "bytes": 3470357,
+      "sha256": "0869cdaf169a60ff810a78edf59ee481414f983c3c8779ad9af676cee75dba12"
+    },
+    "2": {
+      "rules": 30760,
+      "bytes": 3462221,
+      "sha256": "f6ecea6d363106fdffc12f1c15c8fa7192f4c7162a2fde2e7bdf8b40d29ba246"
+    },
+    "3": {
+      "rules": 30758,
+      "bytes": 3450039,
+      "sha256": "5e5f5c36fb536ba0e4919d40742432a310b00dd6c8678fc2679cca8213883e77"
+    },
+    "personal": {
+      "rules": 870,
+      "bytes": 145791,
+      "sha256": "b5d8c54a24ede4dbefa8a470b32801a03523283ccf8c9ad5a4740b872afd6389"
+    }
+  }
+}
