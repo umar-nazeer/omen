@@ -109,7 +109,7 @@ enum RulePlanner {
     /// Fertig kodierte Regeldateien je Erweiterung. Schrägstriche bleiben unmaskiert, das spart rund 3 Bytes je Regel.
     static func encodedPlan(baseline: Baseline, policy: ProtectionPolicy, searchRules: [ContentRule], shards: Int) throws -> [String: Data] {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.withoutEscapingSlashes]
+        encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
         return try plan(baseline: baseline, policy: policy, searchRules: searchRules, shards: shards).mapValues { try encoder.encode($0) }
     }
 }
