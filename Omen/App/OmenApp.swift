@@ -7,8 +7,8 @@ struct OmenApp: App {
     var body: some Scene {
         let appModel = model
         WindowGroup {
-            RootView().environmentObject(model).tint(OmenTheme.accent)
-                .task { await model.launch() }
+            content.environmentObject(model).tint(OmenTheme.accent)
+                .task { if galleryScene == nil { await model.launch() } }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await model.refresh() } }
                     if phase == .background { model.scheduleBackgroundRefresh() }
@@ -16,5 +16,22 @@ struct OmenApp: App {
         }
         // iOS weckt die App gelegentlich im Hintergrund, um die Sperrliste aktuell zu halten.
         .backgroundTask(.appRefresh(OmenConfiguration.refreshTaskID)) { await appModel.backgroundRefresh() }
+    }
+
+    /// Szene für automatische Bildschirmfotos. Nur im Debug-Build mit Startargument gesetzt.
+    private var galleryScene: String? {
+        #if DEBUG
+        return DebugGallery.requested
+        #else
+        return nil
+        #endif
+    }
+
+    @ViewBuilder private var content: some View {
+        #if DEBUG
+        if let scene = galleryScene { DebugGallery(name: scene) } else { RootView() }
+        #else
+        RootView()
+        #endif
     }
 }
