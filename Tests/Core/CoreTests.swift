@@ -206,6 +206,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(waiting.safari[3].tone, .pending)
         XCTAssertEqual(waiting.headline, "Einrichtung prüfen")
         XCTAssertEqual(waiting.tone, .pending)
+        XCTAssertEqual(waiting.openSummary, "Offen: Omen Eigene Sperren")
         var silent = facts()
         silent.enabled["1"] = nil
         let unknown = snapshot(silent)
@@ -228,6 +229,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.tone, .released)
         XCTAssertTrue(state.explanation.hasPrefix("Freigegeben bis T+900."))
         XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .released && $0.detail.contains("T+900") }))
+        XCTAssertEqual(state.openSummary, "Alle Bauteile freigegeben")
         XCTAssertTrue(state.canRelock)
         let unlimited = snapshot(facts(paused: true))
         XCTAssertEqual(unlimited.phase, .released(until: nil))
@@ -241,6 +243,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.tone, .pending)
         XCTAssertEqual(state.screenTime.tone, .confirmed)
         XCTAssertTrue(state.safari.allSatisfy({ $0.seated && $0.tone == .pending }))
+        XCTAssertEqual(state.openSummary, "Safari wartet auf neue Regeln")
         XCTAssertTrue(state.canRelock)
         // Genau zum Fristende gilt die Freigabe als abgelaufen, wie in AppModel.relockIfReleaseExpired.
         XCTAssertEqual(snapshot(facts(paused: true, releasedUntil: clock)).phase, .expired)
@@ -255,6 +258,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.safari[3].tone, .pending)
         XCTAssertEqual(state.screenTime.tone, .idle)
         XCTAssertFalse(state.parts.contains(where: { $0.tone == .confirmed || $0.tone == .fault }))
+        XCTAssertEqual(state.openSummary, "Alle 5 Bauteile offen")
     }
     func testSnapshotFollowsOnlyTheFacts() {
         // Eine abgelehnte Eingabe ändert die Fakten nicht: gleiche Fakten ergeben dieselbe Darstellung.

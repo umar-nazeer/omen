@@ -80,10 +80,18 @@ struct ProtectionSnapshot: Equatable {
     var parts: [PartStatus] { safari + [screenTime] }
     var openParts: [PartStatus] { parts.filter { !$0.seated } }
 
-    /// Nennt jedes offene Bauteil beim Namen.
+    /// Eine Zeile neben dem Zeichen. Sie widerspricht der Überschrift nie: Während einer Freigabe und nach
+    /// Ablauf der Frist steht der Grund da, sonst jedes offene oder unbestätigte Bauteil beim Namen.
     var openSummary: String {
-        let names = openParts.map { $0.title }
-        return names.isEmpty ? "Kein Bauteil offen" : "Offen: " + names.joined(separator: ", ")
+        switch phase {
+        case .released: return "Alle Bauteile freigegeben"
+        case .expired: return "Safari wartet auf neue Regeln"
+        case .setup, .locked: break
+        }
+        let names = parts.filter { !$0.seated || $0.tone == .pending }.map { $0.title }
+        if names.isEmpty { return "Kein Bauteil offen" }
+        if names.count == parts.count { return "Alle \(names.count) Bauteile offen" }
+        return "Offen: " + names.joined(separator: ", ")
     }
 
     /// true, solange eine Freigabe im gespeicherten Stand steht: laufend oder abgelaufen und noch nicht umgeschrieben.

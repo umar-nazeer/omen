@@ -229,7 +229,7 @@ class ProjectTests(unittest.TestCase):
                 'Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert.',
                 'Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen.',
                 'Erlaubt Apples Filter in allen Browsern, die App-Sperren und den Löschschutz.',
-                'Bestätigt','Störung','Freigegeben','Nicht eingerichtet']:
+                'Kein Bauteil offen','Alle Bauteile freigegeben','Safari wartet auf neue Regeln','Bestätigt','Störung','Freigegeben','Nicht eingerichtet']:
             self.assertIn(sentence,swift,sentence); self.assertIn(sentence,lab,sentence)
         for index in range(1,SHARDS+1): self.assertIn(f'Sperrt in Safari Teil {index} von {SHARDS} des Grundbestands.',lab)
         self.assertIn('"Sperrt in Safari Teil \\(index + 1) von \\(shards.count) des Grundbestands."',swift)

@@ -2319,14 +2319,23 @@ function headline() {
   if (safari) return 'Safari bestätigt, System offen';
   return 'Einrichtung prüfen';
 }
+// Eine Zeile neben dem Zeichen, dieselbe Lesart wie openSummary in der App.
+function offenText(L) {
+  const z = TEILE.map(t => L[t.id]);
+  if (z.some(s => s.ton === 'sand')) return 'Alle Bauteile freigegeben';
+  if (S.admin && abgelaufen() && z.some(s => s.ton === 'eis')) return 'Safari wartet auf neue Regeln';
+  const offen = TEILE.filter(t => !L[t.id].sitzt || (S.admin && L[t.id].ton === 'eis')).map(t => t.name);
+  if (!offen.length) return 'Kein Bauteil offen';
+  if (offen.length === TEILE.length) return 'Alle ' + TEILE.length + ' Bauteile offen';
+  return 'Offen: ' + offen.join(', ');
+}
 function viewHome() {
   const warnings = S.events.filter(e => e.level === 'warning').length, L = layerStates(), lage = lageJetzt();
-  const offen = TEILE.filter(t => !L[t.id].sitzt).map(t => t.name);
   // Zuerst der lesbare Status, dann das O als Statusobjekt, dann jede Schicht einzeln.
   let html = '<div class="card status" data-ton="' + lage.ton + '" data-region="status"><h3>' + esc(lage.text) + '</h3><p class="sub">' + esc(erklaerung()) + '</p>'
     + (S.admin && S.paused ? '<button class="link" data-do="run" data-arg="relock">Alle Omen-Sperren aktivieren</button>' : '')
     + '<button class="ring-knopf" data-do="page" data-arg="parts">' + OmenZeichen.svg(zeichenStates(L))
-    + '<span>Bauteile ansehen ›<small>' + esc(offen.length ? 'Offen: ' + offen.join(', ') : 'Kein Bauteil offen') + '</small></span></button><div class="hr"></div>';
+    + '<span>Bauteile ansehen ›<small>' + esc(offenText(L)) + '</small></span></button><div class="hr"></div>';
   for (const t of TEILE) html += statusLine(L[t.id], t.id === 'bz' ? 'Bildschirmzeit' : t.name);
   html += '</div>';
   if (!S.admin) html += '<div class="card"><h3>Gemeinsam einrichten</h3><p class="sub">Deine Vertrauensperson legt ihr Passwort fest. Danach aktivierst du die Omen-Erweiterungen in Safari und erlaubst den Bildschirmzeit-Zugriff.</p><button class="link" data-do="tab" data-arg="admin">Einrichtung öffnen</button></div>';
