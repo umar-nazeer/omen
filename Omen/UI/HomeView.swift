@@ -106,7 +106,8 @@ struct HomeContent: View {
             .accessibilityAddTraits(.isHeader)
             Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
-            if let streak = figures.streak {
+            // Der Zähler steht nur neben einem bestätigten Schutz.
+            if let streak = figures.streak, snapshot.tone == .confirmed {
                 Text(streak).font(.subheadline.weight(.semibold)).foregroundStyle(colour)
                     .padding(.horizontal, 16).padding(.vertical, 9)
                     .background(colour.opacity(0.14), in: Capsule())

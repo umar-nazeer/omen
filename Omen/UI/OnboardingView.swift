@@ -55,7 +55,7 @@ struct OnboardingView: View {
             OmenTheme.graphite.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 26) {
-                    OmenMark(snapshot: snapshot).frame(width: 168, height: 168).padding(.top, 24)
+                    OmenMark(snapshot: progress.complete ? snapshot : calm).frame(width: 168, height: 168).padding(.top, 24)
                     if !started && !progress.complete && progress.current == .password { welcome }
                     else if let step = progress.current { stepper(step); page(step) }
                     else { finished }
@@ -70,6 +70,19 @@ struct OnboardingView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { recheck() } else { password = ""; confirmation = "" }
         }
+    }
+
+    /// Während der Einrichtung ist ein noch nicht erledigter Schritt keine Störung: Offene Bauteile stehen ruhig
+    /// gestrichelt da statt rot. Erledigte Bauteile behalten ihren echten Ton.
+    private var calm: ProtectionSnapshot {
+        var copy = snapshot
+        copy.safari = copy.safari.map { part in
+            var next = part
+            if next.tone == .fault { next.tone = .idle }
+            return next
+        }
+        if copy.screenTime.tone == .fault { copy.screenTime.tone = .idle }
+        return copy
     }
 
     // MARK: Begrüssung
