@@ -29,6 +29,7 @@ jobs:
           if [ -z "$XCODE" ]; then echo "::error::Auf diesem Runner ist kein Xcode 26 installiert. Apple verlangt Xcode 26 für Uploads."; exit 1; fi
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
+          swift --version
       - name: API-Schlüssel ablegen
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

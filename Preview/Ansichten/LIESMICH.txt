@@ -4,7 +4,7 @@ Ansichten der Vorschau, aufgenommen am 27. November 2026 mit Tests/browser/ansic
 Desktop, 1440 x 900 Pixel
   Desktop-1-Uebersicht                   Testlabor: das O im Schriftzug
   Desktop-2-Bauteile-mit-Erklaerung      Explosionsansicht, ein Segment mit Funktion und Zustand
-  Desktop-3-Pruefergebnis-eigene-Sperre  Lichtpunkt hält am Segment «Omen Text Filter Blocker»
+  Desktop-3-Pruefergebnis-eigene-Sperre  Lichtpunkt hält am Segment «Omen Individual Blocker»
   Desktop-4-Segment-aus                  eine Safari-Erweiterung aus: Rot, beim Namen genannt, Befund folgt
   Desktop-5-Freigabe-mit-Endzeit         befristete Freigabe: Sand, Endzeit
   Desktop-6-iPhone-Nachbildung           Übersicht der App während einer Freigabe

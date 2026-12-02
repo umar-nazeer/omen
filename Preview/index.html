@@ -130,10 +130,10 @@
         <p>Bestand heisst: Einträge, die Omen mitbringt. Aufrufe oder blockierte Zugriffe zählt Omen nicht.</p>
       </div>
       <div class="bestand-teile" id="bestand-teile">
-        <div class="bestand-teil"><small>Segment 1</small><b>30’760</b><span>Domains in «Omen Browsing Blocker 1»</span></div>
-        <div class="bestand-teil"><small>Segment 2</small><b>30’760</b><span>Domains in «Omen Browsing Blocker 2»</span></div>
-        <div class="bestand-teil"><small>Segment 3</small><b>30’758</b><span>Domains in «Omen Browsing Blocker 3»</span></div>
-        <div class="bestand-teil"><small>Segment 4</small><b>870</b><span>Suchregeln in «Omen Text Filter Blocker», dazu deine Domains</span></div>
+        <div class="bestand-teil"><small>Segment 1</small><b>30’760</b><span>Domains in «Omen Web Blocker»</span></div>
+        <div class="bestand-teil"><small>Segment 2</small><b>30’760</b><span>Domains in «Omen Filter Blocker»</span></div>
+        <div class="bestand-teil"><small>Segment 3</small><b>30’758</b><span>Domains in «Omen Text Blocker»</span></div>
+        <div class="bestand-teil"><small>Segment 4</small><b>870</b><span>Suchregeln in «Omen Individual Blocker», dazu deine Domains</span></div>
       </div>
     </section>
 
@@ -172,9 +172,9 @@
 /* Die Präsentation rechnet nichts und kennt keinen Zustand: Aufbau und Bestand hier, alles Weitere im Testlabor. */
 const zahl = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
 const B = window.OMEN_BESTAND || null;
-const TEILE = [0, 1, 2].map(i => ({ id: 's' + (i + 1), nr: i + 1, name: 'Omen Browsing Blocker ' + (i + 1), satz: 'Sperrt in Safari Teil ' + (i + 1) + ' von 3 des Grundbestands.', kurz: B ? 'Bestand: ' + zahl(B.teile[i]) + ' Domains' : 'Teil des Grundbestands' }))
+const TEILE = [0, 1, 2].map(i => ({ id: 's' + (i + 1), nr: i + 1, name: ['Omen Web Blocker', 'Omen Filter Blocker', 'Omen Text Blocker'][i], satz: 'Sperrt in Safari Teil ' + (i + 1) + ' von 3 des Grundbestands.', kurz: B ? 'Bestand: ' + zahl(B.teile[i]) + ' Domains' : 'Teil des Grundbestands' }))
   .concat([
-    { id: 'sp', nr: 4, name: 'Omen Text Filter Blocker', satz: 'Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen.', kurz: B ? 'Bestand: ' + zahl(B.suchregeln) + ' Suchregeln' : 'Eigene Domains und Suchregeln' },
+    { id: 'sp', nr: 4, name: 'Omen Individual Blocker', satz: 'Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen.', kurz: B ? 'Bestand: ' + zahl(B.suchregeln) + ' Suchregeln' : 'Eigene Domains und Suchregeln' },
     { id: 'bz', nr: 5, name: 'Bildschirmzeit-Zugriff', satz: 'Erlaubt Apples Filter in allen Browsern, die App-Sperren und den Löschschutz.', kurz: 'Wirkt in allen Browsern' }
   ]);
 if (B) {

@@ -35,7 +35,7 @@ struct ProtectionStatusCard: View {
             .buttonStyle(.plain)
             Rectangle().fill(OmenTheme.line).frame(height: 1).accessibilityHidden(true)
             ForEach(snapshot.parts) { part in
-                StatusLine(title: part.title, detail: part.detail, tone: part.tone)
+                StatusLine(title: part.title, detail: part.detail, tone: part.tone, layer: OmenTheme.layer(part.id))
             }
         }
     }

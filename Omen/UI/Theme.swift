@@ -30,6 +30,29 @@ enum OmenTheme {
         }
     }
 
+    /// Eigene Farbe jeder Ebene, überall in der App dieselbe: Web blau, Filter violett, Text mint,
+    /// Individual limette, Bildschirmzeit silbern. Rot und Sand bleiben Störung und Freigabe vorbehalten.
+    static func layer(_ id: String) -> Color {
+        switch id {
+        case "1": return Color(red: 0.376, green: 0.741, blue: 1.0)
+        case "2": return Color(red: 0.702, green: 0.580, blue: 1.0)
+        case "3": return Color(red: 0.376, green: 0.902, blue: 0.761)
+        case RulePlanner.personalSlot: return Color(red: 0.839, green: 0.922, blue: 0.420)
+        case PartStatus.screenTimeID: return ink
+        default: return ice
+        }
+    }
+
+    /// Farbe eines Bauteils im Zeichen: bestätigt in voller Ebenenfarbe, offen oder noch nicht eingerichtet
+    /// gedämpft, Störung rot, Freigabe sand.
+    static func layerColor(_ part: PartStatus) -> Color {
+        switch part.tone {
+        case .confirmed: return layer(part.id)
+        case .pending, .idle: return layer(part.id).opacity(0.62)
+        case .fault, .released: return color(part.tone)
+        }
+    }
+
     /// Farbe eines Tons auf den Systemflächen (Listen, Formulare): die Systemfarben, die sich hell und dunkel anpassen.
     static func listColor(_ tone: PartTone) -> Color {
         switch tone {
@@ -80,8 +103,14 @@ struct StatusLine: View {
     var title: String
     var detail: String
     var tone: PartTone
+    /// Farbe der Ebene als schmaler Balken am Zeilenanfang. nil: kein Balken.
+    var layer: Color? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            if let layer {
+                Capsule().fill(layer).frame(width: 4, height: 34)
+                    .shadow(color: layer.opacity(0.6), radius: 4).accessibilityHidden(true)
+            }
             Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.subheadline.weight(.semibold))

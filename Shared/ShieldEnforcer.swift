@@ -11,6 +11,9 @@ struct ShieldPlan: Codable, Equatable {
     var preventAppRemoval: Bool
     var paused: Bool
     var releasedUntil: Date?
+    /// false lässt Apples Filter für Websites aus, solange die Einrichtung läuft: Mit eingeschaltetem Filter sperrt iOS
+    /// die Schalter der Safari-Erweiterungen. nil (ältere Dateien) bedeutet eingeschaltet.
+    var webFilter: Bool? = nil
 }
 
 enum ShieldEnforcer {
@@ -32,7 +35,7 @@ enum ShieldEnforcer {
         let settings = store
         settings.shield.applications = selected.isEmpty ? nil : selected
         let extra = Set(plan.filterDomains.prefix(maximumFilterDomains).map { WebDomain(domain: $0) })
-        settings.webContent.blockedByFilter = WebContentSettings.FilterPolicy.auto(extra, except: [])
+        settings.webContent.blockedByFilter = plan.webFilter == false ? nil : WebContentSettings.FilterPolicy.auto(extra, except: [])
         settings.application.denyAppRemoval = plan.preventAppRemoval ? true : nil
         // Ohne automatische Uhrzeit liessen sich Wartezeiten und Freigabefristen über das Datum umgehen.
         settings.dateAndTime.requireAutomaticDateAndTime = true

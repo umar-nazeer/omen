@@ -65,6 +65,7 @@ private struct PartRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            Capsule().fill(OmenTheme.layer(part.id)).frame(width: 4, height: 34).accessibilityHidden(true)
             Image(systemName: OmenTheme.symbol(part.tone))
                 .foregroundStyle(OmenTheme.listColor(part.tone))
                 .frame(width: 24)

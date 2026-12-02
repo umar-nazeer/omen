@@ -4,7 +4,7 @@
 
 1. Tippe auf das O oder auf «Schutz erkunden». Die Bauteile fahren auseinander: vier Ringsegmente für die vier Safari-Erweiterungen, die Umlaufbahn für den Bildschirmzeit-Zugriff. Ein Tipp auf ein Bauteil nennt seine Funktion und seinen Zustand.
 2. «Adresse prüfen» schickt einen Lichtpunkt vom Adressfeld zur zuständigen Schicht. Der Befund steht sofort als Text daneben.
-3. Die Schaltflächen im Prüfpult holen fehlende Einrichtungsschritte nach. Danach sperrst du example.org und prüfst erneut: der Lichtpunkt hält am Segment «Omen Text Filter Blocker».
+3. Die Schaltflächen im Prüfpult holen fehlende Einrichtungsschritte nach. Danach sperrst du example.org und prüfst erneut: der Lichtpunkt hält am Segment «Omen Individual Blocker».
 
 Darunter führen drei Embleme zu Grundbestand und Suchfilter, zur eigenen Website-Sperre und zur App-Auswahl. Die iPhone-Nachbildung zeigt alle Abläufe der App; daneben schaltest du, was ein Nutzer in den iPhone-Einstellungen tun könnte.
 

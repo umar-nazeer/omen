@@ -76,7 +76,13 @@ enum RulePlanner {
 
     /// Anzeigename der Safari-Erweiterung eines Regelplatzes. Muss zu den Targets im Xcode-Projekt passen.
     static func slotTitle(_ slot: String) -> String {
-        slot == personalSlot ? "Omen Text Filter Blocker" : "Omen Browsing Blocker \(slot)"
+        switch slot {
+        case "1": return "Omen Web Blocker"
+        case "2": return "Omen Filter Blocker"
+        case "3": return "Omen Text Blocker"
+        case personalSlot: return "Omen Individual Blocker"
+        default: return "Omen Blocker \(slot)"
+        }
     }
 
     static func plan(baseline: Baseline, policy: ProtectionPolicy, searchRules: [ContentRule], shards: Int) throws -> [String: [ContentRule]] {

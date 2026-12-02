@@ -20,3 +20,27 @@ enum SafariController {
         }
     }
 }
+
+/// Öffnet in den Einstellungen direkt die Seite der Safari-Erweiterungen. iOS bietet das ab Version 26.2 an.
+enum SafariSettingsLink {
+    /// true, wenn dieses iPhone die Seite direkt öffnen kann.
+    static var available: Bool {
+        #if compiler(>=6.2.3)
+        if #available(iOS 26.2, *) { return true }
+        #endif
+        return false
+    }
+
+    /// Öffnet die Seite mit allen Omen-Erweiterungen. false, wenn iOS das nicht kann oder ablehnt.
+    @MainActor static func open() async -> Bool {
+        #if compiler(>=6.2.3)
+        if #available(iOS 26.2, *) {
+            do {
+                try await SFSafariSettings.openExtensionsSettings(forIdentifiers: OmenConfiguration.slots.map { OmenConfiguration.blockerID($0) })
+                return true
+            } catch { return false }
+        }
+        #endif
+        return false
+    }
+}

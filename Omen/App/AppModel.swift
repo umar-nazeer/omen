@@ -85,6 +85,9 @@ final class AppModel: ObservableObject {
     }
 
     /// Stand der geführten Einrichtung; nil, solange der gespeicherte Stand noch nicht geladen ist.
+    /// true, bis die geführte Einrichtung einmal vollständig abgeschlossen wurde.
+    var needsSetup: Bool { state?.policy.setupCompleted == false }
+
     var setupProgress: SetupProgress? {
         guard let state else { return nil }
         return SetupProgress(passwordSet: state.policy.adminInitialized, passwordExists: credentialExists, screenTime: appAccess,
@@ -168,11 +171,23 @@ final class AppModel: ObservableObject {
         if let exists = try? await vault.exists() { credentialExists = exists }
         if let date = try? await vault.resetPossibleAt() { resetPossibleAt = date } else { resetPossibleAt = nil }
         observeProtection()
+        await completeSetupIfReady()
         // Nach einem Widerruf verwirft iOS die Sperren. Sie werden bei jedem Abgleich neu gesetzt, sobald der Zugriff wieder besteht.
         if let state, state.policy.adminInitialized { applyShields(state) }
         await relockIfReleaseExpired()
         await reconcileSafari()
         startListCheckIfDue()
+    }
+
+    /// Schliesst die Einrichtung ab, sobald Passwort, Bildschirmzeit und alle Safari-Erweiterungen stehen. Erst ab hier
+    /// läuft Apples Filter; iOS sperrt damit zugleich die Schalter der Erweiterungen gegen das Ausschalten.
+    private func completeSetupIfReady() async {
+        guard var next = state, next.policy.adminInitialized, !next.policy.setupCompleted, appAccess, safariEnabled == true else { return }
+        next.policy.setupCompleted = true
+        do {
+            try await commit(next, authenticated: false)
+            log("Die Einrichtung ist abgeschlossen. Apples Filter läuft; die Safari-Erweiterungen lassen sich jetzt nicht mehr ausschalten.")
+        } catch { message = "Die Einrichtung konnte nicht abgeschlossen werden: " + error.localizedDescription }
     }
 
     private func adoptPointer(_ pointer: GenerationPointer?) {
@@ -493,7 +508,7 @@ final class AppModel: ObservableObject {
         ShieldPlan(blockedApps: state.blockedApps, essentialApps: state.essentialApps,
                    filterDomains: Array(state.policy.manualDomains.prefix(ShieldEnforcer.maximumFilterDomains)),
                    preventAppRemoval: state.policy.preventAppRemoval, paused: state.policy.paused,
-                   releasedUntil: state.policy.releasedUntil)
+                   releasedUntil: state.policy.releasedUntil, webFilter: state.policy.setupCompleted)
     }
 
     private func applyShields(_ state: SavedState) {

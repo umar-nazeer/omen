@@ -144,8 +144,8 @@ struct HomeContent: View {
     private var partsCard: some View {
         GraphiteCard {
             Text("Bauteile").font(.headline).foregroundStyle(OmenTheme.ink)
-            ForEach(snapshot.summaryParts) { part in
-                StatusLine(title: part.title, detail: part.detail, tone: part.tone)
+            ForEach(snapshot.parts) { part in
+                StatusLine(title: part.title, detail: part.detail, tone: part.tone, layer: OmenTheme.layer(part.id))
             }
             Rectangle().fill(OmenTheme.line).frame(height: 1).accessibilityHidden(true)
             NavigationLink { ProtectionDetailView() } label: { row("circle.hexagongrid", "Alle Bauteile ansehen", snapshot.openSummary) }

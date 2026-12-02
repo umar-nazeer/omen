@@ -80,19 +80,6 @@ struct ProtectionSnapshot: Equatable {
     var parts: [PartStatus] { safari + [screenTime] }
     var openParts: [PartStatus] { parts.filter { !$0.seated } }
 
-    static let baselineID = "baseline"
-
-    /// Bauteile für die Übersicht: Die Teile der Sperrliste stehen als eine Zeile, solange sie denselben Stand haben.
-    /// Weicht ein Teil ab, steht jeder einzeln da.
-    var summaryParts: [PartStatus] {
-        let lists = Array(safari.dropLast())
-        guard lists.count > 1, let first = lists.first, let personal = safari.last,
-              lists.allSatisfy({ $0.tone == first.tone && $0.seated == first.seated && $0.detail == first.detail }) else { return parts }
-        let merged = PartStatus(id: Self.baselineID, title: "Omen Browsing Blocker", tone: first.tone, seated: first.seated,
-                                detail: first.detail, function: "Sperrt in Safari die Websites der Sperrliste, verteilt auf \(lists.count) Teile.")
-        return [merged, personal, screenTime]
-    }
-
     /// Eine Zeile neben dem Zeichen. Sie widerspricht der Überschrift nie: Während einer Freigabe und nach
     /// Ablauf der Frist steht der Grund da, sonst jedes offene oder unbestätigte Bauteil beim Namen.
     var openSummary: String {

@@ -41,13 +41,17 @@ struct OnboardingView: View {
     var setPassword: (_ password: String, _ confirmation: String) -> Void
     var allowScreenTime: () -> Void
     var recheck: () -> Void
+    /// Öffnet die Safari-Erweiterungen in den Einstellungen, direkt oder über die Seite der App.
+    var openSafariSettings: () -> Void
+    /// true, wenn iOS direkt auf die Seite der Erweiterungen springen kann.
+    var directSafariLink: Bool
     var finish: () -> Void
     /// false zeigt zuerst die Begrüssung.
     @State var started = false
 
     @State private var password = ""
     @State private var confirmation = ""
-    @Environment(\.openURL) private var openURL
+    @State private var checkedAt: Date?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -68,7 +72,7 @@ struct OnboardingView: View {
         .tint(OmenTheme.ice)
         .environment(\.colorScheme, .dark)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { recheck() } else { password = ""; confirmation = "" }
+            if phase == .active { checkedAt = Date(); recheck() } else { password = ""; confirmation = "" }
         }
     }
 
@@ -203,18 +207,27 @@ struct OnboardingView: View {
     private var safariPage: some View {
         VStack(spacing: 22) {
             heading(.safari, "Safari-Erweiterungen einschalten",
-                    "iOS lässt das nur dich selbst tun. Omen erkennt jeden Schalter, sobald du zurückkommst.")
+                    "iOS lässt das nur dich selbst tun. Omen erkennt jeden Schalter, sobald du zurückkommst. Danach sperrt iOS die Schalter gegen das Ausschalten.")
             VStack(alignment: .leading, spacing: 12) {
-                way(1, "Tippe unten auf «Einstellungen öffnen».")
-                way(2, "Gehe zurück zu «Apps», dann «Safari», dann «Erweiterungen».")
-                way(3, "Schalte jeden Omen-Eintrag ein.")
+                if directSafariLink {
+                    way(1, "Tippe unten auf «Safari-Erweiterungen öffnen».")
+                    way(2, "Tippe jeden der vier Einträge «Omen — …» an und schalte ihn ein.")
+                    way(3, "Komm zurück zu Omen.")
+                } else {
+                    way(1, "Tippe unten auf «Einstellungen öffnen».")
+                    way(2, "Tippe oben links auf den Pfeil zurück. Du bist jetzt in der Liste «Apps».")
+                    way(3, "Tippe auf «Safari» und scrolle zu «Erweiterungen». Nicht «Erweitert».")
+                    way(4, "Schalte jeden der vier Omen-Einträge ein und komm zurück.")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(progress.extensions) { item in
                     let tone: PartTone = item.enabled == true ? .confirmed : .idle
                     HStack(spacing: 12) {
-                        Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
+                        Capsule().fill(OmenTheme.layer(item.id)).frame(width: 4, height: 22).accessibilityHidden(true)
+                        Image(systemName: OmenTheme.symbol(tone))
+                            .foregroundStyle(item.enabled == true ? OmenTheme.layer(item.id) : OmenTheme.color(tone)).frame(width: 22)
                         Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(OmenTheme.ink)
                         Spacer(minLength: 8)
                         Text(item.enabled == true ? "Ein" : (item.enabled == nil ? "Unbekannt" : "Aus"))
@@ -225,12 +238,14 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
             .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            primary("Einstellungen öffnen") {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-            }
-            Button("Erneut prüfen", action: recheck).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            Text("\(enabledCount) von \(progress.extensions.count) eingeschaltet" + (checkedAt.map { " · geprüft um " + $0.formatted(date: .omitted, time: .standard) } ?? ""))
+                .font(.footnote).foregroundStyle(OmenTheme.steel)
+            primary(directSafariLink ? "Safari-Erweiterungen öffnen" : "Einstellungen öffnen", action: openSafariSettings)
+            Button("Erneut prüfen") { checkedAt = Date(); recheck() }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
         }
     }
+
+    private var enabledCount: Int { progress.extensions.filter { $0.enabled == true }.count }
 
     private func way(_ number: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {

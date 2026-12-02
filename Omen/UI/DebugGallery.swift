@@ -22,7 +22,9 @@ struct DebugGallery: View {
         case "home": home(.sample(), streak: "12 Tage geschützt")
         case "home-stoerung": home(.sample(disabled: ["2"]), streak: "12 Tage geschützt")
         case "home-freigabe": home(.sample(paused: true, releasedUntil: Date().addingTimeInterval(900)), streak: nil)
+        case "home-neu": home(.sample(disabled: ["1", "2", "3", "personal"], screenTime: false, initialized: false), streak: nil)
         case "intro": IntroView(onDone: {})
+        case "sterne": ZStack { Color.black; GalaxyField(time: 2.2) }.ignoresSafeArea()
         case "start": setup(password: false, screenTime: false, enabled: 0, started: false)
         case "passwort": setup(password: false, screenTime: false, enabled: 0, started: true)
         case "bildschirmzeit": setup(password: true, screenTime: false, enabled: 0, started: true)
@@ -41,7 +43,8 @@ struct DebugGallery: View {
                                      })
         return OnboardingView(progress: progress,
                               snapshot: .sample(disabled: Set(off), screenTime: screenTime, initialized: password),
-                              setPassword: { _, _ in }, allowScreenTime: {}, recheck: {}, finish: {}, started: started)
+                              setPassword: { _, _ in }, allowScreenTime: {}, recheck: {}, openSafariSettings: {},
+                              directSafariLink: true, finish: {}, started: started)
     }
 
     private func home(_ snapshot: ProtectionSnapshot, streak: String?) -> some View {

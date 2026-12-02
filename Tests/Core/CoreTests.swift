@@ -184,7 +184,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.phase, .locked)
         XCTAssertEqual(state.headline, "Schutz bestätigt")
         XCTAssertEqual(state.tone, .confirmed)
-        XCTAssertEqual(state.parts.map({ $0.title }), ["Omen Browsing Blocker 1", "Omen Browsing Blocker 2", "Omen Browsing Blocker 3", "Omen Text Filter Blocker", "Bildschirmzeit-Zugriff"])
+        XCTAssertEqual(state.parts.map({ $0.title }), ["Omen Web Blocker", "Omen Filter Blocker", "Omen Text Blocker", "Omen Individual Blocker", "Bildschirmzeit-Zugriff"])
         XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .confirmed }))
         XCTAssertEqual(state.openSummary, "Kein Bauteil offen")
         XCTAssertFalse(state.canRelock)
@@ -193,7 +193,7 @@ final class CoreTests: XCTestCase {
         let state = snapshot(facts(disabled: ["2"]))
         XCTAssertFalse(state.safari[1].seated)
         XCTAssertEqual(state.safari[1].tone, .fault)
-        XCTAssertEqual(state.openSummary, "Offen: Omen Browsing Blocker 2")
+        XCTAssertEqual(state.openSummary, "Offen: Omen Filter Blocker")
         XCTAssertEqual(state.headline, "Einrichtung prüfen")
         XCTAssertEqual(state.tone, .fault)
         // Die übrigen Bauteile bleiben bestätigt.
@@ -206,7 +206,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(waiting.safari[3].tone, .pending)
         XCTAssertEqual(waiting.headline, "Einrichtung prüfen")
         XCTAssertEqual(waiting.tone, .pending)
-        XCTAssertEqual(waiting.openSummary, "Offen: Omen Text Filter Blocker")
+        XCTAssertEqual(waiting.openSummary, "Offen: Omen Individual Blocker")
         var silent = facts()
         silent.enabled["1"] = nil
         let unknown = snapshot(silent)
@@ -248,14 +248,11 @@ final class CoreTests: XCTestCase {
         // Genau zum Fristende gilt die Freigabe als abgelaufen, wie in AppModel.relockIfReleaseExpired.
         XCTAssertEqual(snapshot(facts(paused: true, releasedUntil: clock)).phase, .expired)
     }
-    func testSummaryPartsMergeTheListWhileItsPartsAgree() {
-        let merged = snapshot(facts()).summaryParts
-        XCTAssertEqual(merged.map({ $0.title }), ["Omen Browsing Blocker", "Omen Text Filter Blocker", "Bildschirmzeit-Zugriff"])
-        XCTAssertEqual(merged[0].tone, .confirmed)
-        // Weicht ein Teil ab, steht jedes Bauteil einzeln da.
-        let split = snapshot(facts(disabled: ["2"])).summaryParts
-        XCTAssertEqual(split.count, 5)
-        XCTAssertEqual(split[1].tone, .fault)
+    func testEveryLayerKeepsItsOwnNameAndRow() {
+        XCTAssertEqual(RulePlanner.slots(shards: 3).map({ RulePlanner.slotTitle($0) }),
+                       ["Omen Web Blocker", "Omen Filter Blocker", "Omen Text Blocker", "Omen Individual Blocker"])
+        XCTAssertEqual(RulePlanner.slotTitle("7"), "Omen Blocker 7")
+        XCTAssertEqual(snapshot(facts()).parts.count, 5)
     }
     func testStreakCountsCalendarDaysOfTheRunningLock() {
         var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -272,6 +269,12 @@ final class CoreTests: XCTestCase {
         let old = try? JSONDecoder().decode(ProtectionPolicy.self, from: Data("{\"adminInitialized\":true}".utf8))
         XCTAssertNotNil(old)
         XCTAssertNil(old?.protectedSince)
+        XCTAssertEqual(old?.setupCompleted, false)
+        // Eine abgeschlossene Einrichtung lässt sich nicht ohne Passwort zurücksetzen.
+        var done = ProtectionPolicy(); done.adminInitialized = true; done.setupCompleted = true
+        var undone = done; undone.setupCompleted = false
+        XCTAssertTrue(undone.requiresPassword(comparedTo: done))
+        XCTAssertFalse(done.requiresPassword(comparedTo: undone))
     }
     func testSnapshotBeforeSetup() {
         let state = snapshot(facts(initialized: false, disabled: ["1", "2", "3"], screenTime: false))

@@ -66,10 +66,10 @@ jobs:
           }
           xcrun simctl ui "$UDID" appearance light
           foto 01-start-echt 12
-          for szene in home home-stoerung home-freigabe; do
+          for szene in home home-neu home-stoerung home-freigabe; do
             foto "uebersicht-$szene" 4 -OmenGalerie "$szene"
           done
-          for szene in intro start passwort bildschirmzeit safari fertig; do
+          for szene in sterne intro start passwort bildschirmzeit safari fertig; do
             foto "einrichtung-$szene" 5 -OmenGalerie "$szene"
           done
           for szene in bestaetigt stoerung systemoffen freigabe abgelaufen neu bauteile bauteile-ok verwaltung; do

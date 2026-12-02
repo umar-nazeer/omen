@@ -235,8 +235,13 @@ class ProjectTests(unittest.TestCase):
         self.assertIn('"Sperrt in Safari Teil \\(index + 1) von \\(shards.count) des Grundbestands."',swift)
         # Die Namen der Erweiterungen stehen einmal im Kern und passen zu den Targets.
         core=(ROOT/'Omen/Core/Blocklist.swift').read_text(encoding='utf8')
-        self.assertIn('slot == personalSlot ? "Omen Text Filter Blocker" : "Omen Browsing Blocker \\(slot)"',core)
-        for title in ['Omen Text Filter Blocker']+[f'Omen Browsing Blocker {i}' for i in range(1,SHARDS+1)]: self.assertIn(f'"OMEN_BLOCKER_DISPLAY_NAME" = "{title}"',self.pbx())
+        names={'1':'Web Blocker','2':'Filter Blocker','3':'Text Blocker','personal':'Individual Blocker'}
+        for slot,title in names.items():
+            key='personalSlot' if slot=='personal' else f'"{slot}"'
+            self.assertIn(f'case {key}: return "Omen {title}"',core)
+            self.assertIn(f"'Omen {title}'",lab)
+        # In den Safari-Einstellungen setzt iOS den App-Namen davor; die Erweiterung trägt deshalb nur den Rest.
+        for title in names.values(): self.assertIn(f'"OMEN_BLOCKER_DISPLAY_NAME" = "{title}"',self.pbx())
     def test_status_object_moves_only_with_confirmed_changes(self):
         # Das Zeichen kennt weder Modell noch Passwort: es liest den Schnappschuss, und seine Bewegung hängt an dessen Wert.
         mark=(ROOT/'Omen/UI/OmenMark.swift').read_text(encoding='utf8')

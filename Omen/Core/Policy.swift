@@ -10,6 +10,9 @@ struct ProtectionPolicy: Codable, Equatable {
     var preventAppRemoval = true
     /// Beginn der laufenden Sperre: gesetzt bei der Einrichtung und bei jedem erneuten Sperren. nil bei älteren Ständen.
     var protectedSince: Date?
+    /// Die geführte Einrichtung wurde einmal vollständig abgeschlossen. Erst danach schaltet Omen Apples Filter ein:
+    /// Solange der Filter läuft, sperrt iOS die Schalter der Safari-Erweiterungen in den Einstellungen.
+    var setupCompleted = false
 
     static let requiredDomains = ["pornhub.com", "xnxx.com", "xhamster.com", "xvideos.com", "youporn.com", "redtube.com", "toppornsites.com"]
 
@@ -24,12 +27,14 @@ struct ProtectionPolicy: Codable, Equatable {
         releasedUntil = try values.decodeIfPresent(Date.self, forKey: .releasedUntil)
         preventAppRemoval = try values.decodeIfPresent(Bool.self, forKey: .preventAppRemoval) ?? true
         protectedSince = try values.decodeIfPresent(Date.self, forKey: .protectedSince)
+        setupCompleted = try values.decodeIfPresent(Bool.self, forKey: .setupCompleted) ?? false
     }
 
     func requiresPassword(comparedTo old: Self) -> Bool {
         if !old.paused && paused { return true }
         if old.adminInitialized && !adminInitialized { return true }
         if old.preventAppRemoval && !preventAppRemoval { return true }
+        if old.setupCompleted && !setupCompleted { return true }
         // Eine laufende Freigabe darf ohne Passwort weder verlängert noch entfristet werden.
         if old.paused && paused {
             switch (old.releasedUntil, releasedUntil) {
