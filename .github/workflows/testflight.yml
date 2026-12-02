@@ -1,0 +1,95 @@
+# Baut Omen für den Vertrieb, signiert mit dem Apple-Konto und lädt den Build zu App Store Connect (TestFlight) hoch.
+# Start nur von Hand: Actions → "TestFlight" → Run workflow. Veröffentlicht nichts im App Store.
+# Braucht die Repository-Secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Build für TestFlight hochladen
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      # Jede Build-Nummer darf bei Apple nur einmal vorkommen.
+      OMEN_BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26 wählen
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$XCODE" ]; then echo "::error::Auf diesem Runner ist kein Xcode 26 installiert. Apple verlangt Xcode 26 für Uploads."; exit 1; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: API-Schlüssel ablegen
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name fehlt (Settings → Secrets and variables → Actions)."; exit 1; fi
+          done
+          mkdir -p "$RUNNER_TEMP/schluessel"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/schluessel/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/schluessel/AuthKey.p8"
+          grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/schluessel/AuthKey.p8" || { echo "::error::ASC_KEY_P8 enthält nicht den vollständigen Inhalt der .p8-Datei."; exit 1; }
+      - name: Archiv bauen
+        run: |
+          set -o pipefail
+          echo "Build-Nummer: $OMEN_BUILD"
+          xcodebuild archive \
+            -project Omen.xcodeproj -scheme Omen -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Omen.xcarchive" \
+            OMEN_BUILD="$OMEN_BUILD" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/schluessel/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee archiv.log | tail -n 60
+      - name: Für den Vertrieb signieren und hochladen
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/export.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>BJMSJQF467</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Omen.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/schluessel/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log
+      - name: Fehler zusammenfassen
+        if: failure()
+        run: grep -h -n -E "error:|Provisioning|No profiles|entitlement|\*\* ARCHIVE FAILED|EXPORT FAILED|Upload failed|ITMS" archiv.log export.log 2>/dev/null | head -n 120 || true
+      - name: Schlüssel löschen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/schluessel"
+      - name: Protokolle sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-protokolle
+          path: |
+            archiv.log
+            export.log
+          if-no-files-found: ignore

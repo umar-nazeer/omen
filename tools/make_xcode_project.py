@@ -32,9 +32,9 @@ def swift(*folders):
 def main():
     project=ROOT/'Omen.xcodeproj';(project/'xcshareddata/xcschemes').mkdir(parents=True,exist_ok=True)
     common={'CFBundleDevelopmentRegion':'de','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)',
-            'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundleShortVersionString':'1.2','CFBundleVersion':'3',
+            'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundleShortVersionString':'1.2','CFBundleVersion':'$(OMEN_BUILD)',
             'OmenAppGroup':'$(APP_GROUP_IDENTIFIER)'}
-    plist(Path('Omen/Info.plist'),common|{'CFBundleDisplayName':'Omen','CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
+    plist(Path('Omen/Info.plist'),common|{'CFBundleDisplayName':'Omen','ITSAppUsesNonExemptEncryption':False,'CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
         'UILaunchScreen':{},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait'],
         'OmenBlockerPrefix':'$(OMEN_BUNDLE_ID).Blocker','OmenBaselineShards':str(SHARDS),
         'OmenRefreshTaskID':'$(OMEN_BUNDLE_ID).refresh','BGTaskSchedulerPermittedIdentifiers':['$(OMEN_BUNDLE_ID).refresh'],

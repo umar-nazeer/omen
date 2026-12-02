@@ -3,3 +3,5 @@
 OMEN_BUNDLE_ID = ch.umarnazeer.omen
 APP_GROUP_IDENTIFIER = group.$(OMEN_BUNDLE_ID)
 DEVELOPMENT_TEAM = BJMSJQF467
+// Build-Nummer. Der TestFlight-Ablauf setzt sie bei jedem Upload höher.
+OMEN_BUILD = 3
