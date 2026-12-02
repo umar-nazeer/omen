@@ -8,6 +8,8 @@ struct ProtectionPolicy: Codable, Equatable {
     var releasedUntil: Date?
     /// Solange Omen sperrt, verhindert iOS das Löschen von Apps (auch von Omen selbst).
     var preventAppRemoval = true
+    /// Beginn der laufenden Sperre: gesetzt bei der Einrichtung und bei jedem erneuten Sperren. nil bei älteren Ständen.
+    var protectedSince: Date?
 
     static let requiredDomains = ["pornhub.com", "xnxx.com", "xhamster.com", "xvideos.com", "youporn.com", "redtube.com", "toppornsites.com"]
 
@@ -21,6 +23,7 @@ struct ProtectionPolicy: Codable, Equatable {
         adminInitialized = try values.decodeIfPresent(Bool.self, forKey: .adminInitialized) ?? false
         releasedUntil = try values.decodeIfPresent(Date.self, forKey: .releasedUntil)
         preventAppRemoval = try values.decodeIfPresent(Bool.self, forKey: .preventAppRemoval) ?? true
+        protectedSince = try values.decodeIfPresent(Date.self, forKey: .protectedSince)
     }
 
     func requiresPassword(comparedTo old: Self) -> Bool {
@@ -77,5 +80,24 @@ enum BaselineMerge {
         var next = incoming
         next.retainedDomains = approveRemovals ? [] : old.allDomains.subtracting(incoming.allDomains)
         return next
+    }
+}
+
+/// Zählt die Tage der laufenden Sperre. Während einer Freigabe gibt es keinen Zähler.
+enum ProtectionStreak {
+    /// Volle Kalendertage seit Beginn der Sperre; 0 am ersten Tag. nil ohne Beginn oder während einer Freigabe.
+    static func days(since: Date?, paused: Bool, now: Date = Date(), calendar: Calendar = .current) -> Int? {
+        guard let since, !paused, since <= now else { return nil }
+        let start = calendar.startOfDay(for: since), today = calendar.startOfDay(for: now)
+        return max(0, calendar.dateComponents([.day], from: start, to: today).day ?? 0)
+    }
+
+    static func label(days: Int?) -> String? {
+        guard let days else { return nil }
+        switch days {
+        case 0: return "Seit heute geschützt"
+        case 1: return "1 Tag geschützt"
+        default: return "\(days) Tage geschützt"
+        }
     }
 }

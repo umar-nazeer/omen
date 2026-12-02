@@ -1,0 +1,251 @@
+import SwiftUI
+
+/// Stand der Einrichtung. Omen lässt sich erst bedienen, wenn alle drei Schritte erledigt sind.
+struct SetupProgress: Equatable {
+    struct Extension: Equatable, Identifiable {
+        var id: String
+        var title: String
+        /// nil, wenn Safari keinen Status gemeldet hat.
+        var enabled: Bool?
+    }
+    enum Step: Int, CaseIterable { case password, screenTime, safari }
+
+    var passwordSet: Bool
+    /// Auf diesem iPhone liegt bereits ein Omen-Passwort (Neuinstallation).
+    var passwordExists: Bool
+    var screenTime: Bool
+    var extensions: [Extension]
+
+    var safariDone: Bool { !extensions.isEmpty && extensions.allSatisfy { $0.enabled == true } }
+    var complete: Bool { passwordSet && screenTime && safariDone }
+    var current: Step? {
+        if !passwordSet { return .password }
+        if !screenTime { return .screenTime }
+        if !safariDone { return .safari }
+        return nil
+    }
+    func done(_ step: Step) -> Bool {
+        switch step {
+        case .password: return passwordSet
+        case .screenTime: return screenTime
+        case .safari: return safariDone
+        }
+    }
+}
+
+/// Geführte Einrichtung: ein Schritt pro Bildschirm. Das O oben zeigt den echten Stand und setzt sich mit jedem
+/// erledigten Schritt weiter zusammen.
+struct OnboardingView: View {
+    var progress: SetupProgress
+    var snapshot: ProtectionSnapshot
+    var setPassword: (_ password: String, _ confirmation: String) -> Void
+    var allowScreenTime: () -> Void
+    var recheck: () -> Void
+    var finish: () -> Void
+    /// false zeigt zuerst die Begrüssung.
+    @State var started = false
+
+    @State private var password = ""
+    @State private var confirmation = ""
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ZStack {
+            OmenTheme.graphite.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 26) {
+                    OmenMark(snapshot: snapshot).frame(width: 168, height: 168).padding(.top, 24)
+                    if !started && !progress.complete && progress.current == .password { welcome }
+                    else if let step = progress.current { stepper(step); page(step) }
+                    else { finished }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 32)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .tint(OmenTheme.ice)
+        .environment(\.colorScheme, .dark)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { recheck() } else { password = ""; confirmation = "" }
+        }
+    }
+
+    // MARK: Begrüssung
+
+    private var welcome: some View {
+        VStack(spacing: 22) {
+            Text("OMEN").font(.title2.weight(.semibold)).tracking(10).foregroundStyle(OmenTheme.ink)
+            Text("Sperrt, was dich zurückwirft.").font(.title.bold()).multilineTextAlignment(.center).foregroundStyle(OmenTheme.ink)
+            Text("Omen sperrt Websites und ausgewählte Apps. Öffnen kann sie nur eine Person, der du vertraust.")
+                .font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
+            VStack(alignment: .leading, spacing: 16) {
+                preview("lock.fill", "Passwort festlegen", "Deine Vertrauensperson verwahrt es.")
+                preview("hourglass", "Bildschirmzeit erlauben", "Für App-Sperren und den Filter in allen Browsern.")
+                preview("safari.fill", "Safari-Erweiterungen einschalten", "Sie sperren die gelisteten Websites.")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+            .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            Text("Omen startet erst, wenn alle drei Schritte erledigt sind.").font(.footnote).foregroundStyle(OmenTheme.steel)
+            primary("Einrichtung starten") { started = true }
+        }
+    }
+
+    private func preview(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(OmenTheme.ice).frame(width: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(OmenTheme.ink)
+                Text(detail).font(.footnote).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Schritte
+
+    private func stepper(_ current: SetupProgress.Step) -> some View {
+        HStack(spacing: 8) {
+            ForEach(SetupProgress.Step.allCases, id: \.rawValue) { step in
+                Capsule()
+                    .fill(progress.done(step) ? OmenTheme.color(.confirmed) : (step == current ? OmenTheme.ice : OmenTheme.line))
+                    .frame(height: 5)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Schritt \(current.rawValue + 1) von \(SetupProgress.Step.allCases.count)")
+    }
+
+    @ViewBuilder private func page(_ step: SetupProgress.Step) -> some View {
+        switch step {
+        case .password: passwordPage
+        case .screenTime: screenTimePage
+        case .safari: safariPage
+        }
+    }
+
+    private func heading(_ step: SetupProgress.Step, _ title: String, _ text: String) -> some View {
+        VStack(spacing: 10) {
+            Text("Schritt \(step.rawValue + 1) von \(SetupProgress.Step.allCases.count)").font(.footnote.weight(.semibold))
+                .foregroundStyle(OmenTheme.ice).accessibilityHidden(true)
+            Text(title).font(.title2.bold()).multilineTextAlignment(.center).foregroundStyle(OmenTheme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(text).font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var passwordPage: some View {
+        VStack(spacing: 22) {
+            heading(.password, "Passwort festlegen",
+                    progress.passwordExists
+                        ? "Auf diesem iPhone liegt bereits ein Omen-Passwort. Deine Vertrauensperson gibt es jetzt ein."
+                        : "Gib das iPhone deiner Vertrauensperson. Sie legt das Passwort fest und verwahrt es.")
+            VStack(spacing: 12) {
+                field("Passwort der Vertrauensperson", text: $password)
+                if !progress.passwordExists { field("Passwort wiederholen", text: $confirmation) }
+            }
+            if !progress.passwordExists {
+                Text(passwordHint).font(.footnote).foregroundStyle(OmenTheme.steel).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            primary(progress.passwordExists ? "Weiter" : "Passwort festlegen", disabled: !passwordReady) {
+                let value = password, repeatValue = confirmation
+                password = ""; confirmation = ""
+                setPassword(value, repeatValue)
+            }
+        }
+    }
+
+    private var passwordReady: Bool {
+        if progress.passwordExists { return !password.isEmpty }
+        return password.trimmingCharacters(in: .whitespacesAndNewlines).count >= 12 && password == confirmation
+    }
+
+    private var passwordHint: String {
+        if password.trimmingCharacters(in: .whitespacesAndNewlines).count < 12 { return "Mindestens 12 Zeichen." }
+        if password != confirmation { return "Wiederhole das Passwort im zweiten Feld." }
+        return "Die Passwörter stimmen überein."
+    }
+
+    private func field(_ title: String, text: Binding<String>) -> some View {
+        SecureField(title, text: text)
+            .textContentType(.newPassword)
+            .padding(.horizontal, 16).frame(minHeight: 52)
+            .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(OmenTheme.line, lineWidth: 1) }
+            .foregroundStyle(OmenTheme.ink)
+    }
+
+    private var screenTimePage: some View {
+        VStack(spacing: 22) {
+            heading(.screenTime, "Bildschirmzeit erlauben",
+                    "Damit sperrt Omen ausgewählte Apps, schaltet Apples Filter in allen Browsern ein und schützt sich vor dem Löschen.")
+            Text("iOS fragt gleich nach deiner Zustimmung. Tippe dort auf «Fortfahren».")
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
+            primary("Bildschirmzeit erlauben", action: allowScreenTime)
+        }
+    }
+
+    private var safariPage: some View {
+        VStack(spacing: 22) {
+            heading(.safari, "Safari-Erweiterungen einschalten",
+                    "iOS lässt das nur dich selbst tun. Omen erkennt jeden Schalter, sobald du zurückkommst.")
+            VStack(alignment: .leading, spacing: 12) {
+                way(1, "Tippe unten auf «Einstellungen öffnen».")
+                way(2, "Gehe zurück zu «Apps», dann «Safari», dann «Erweiterungen».")
+                way(3, "Schalte jeden Omen-Eintrag ein.")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(progress.extensions) { item in
+                    let tone: PartTone = item.enabled == true ? .confirmed : .idle
+                    HStack(spacing: 12) {
+                        Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
+                        Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(OmenTheme.ink)
+                        Spacer(minLength: 8)
+                        Text(item.enabled == true ? "Ein" : (item.enabled == nil ? "Unbekannt" : "Aus"))
+                            .font(.footnote).foregroundStyle(OmenTheme.steel)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+            .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            primary("Einstellungen öffnen") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Erneut prüfen", action: recheck).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+        }
+    }
+
+    private func way(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("\(number)").font(.footnote.weight(.bold)).foregroundStyle(OmenTheme.graphite)
+                .frame(width: 22, height: 22).background(OmenTheme.ice, in: Circle())
+            Text(text).font(.subheadline).foregroundStyle(OmenTheme.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Abschluss
+
+    private var finished: some View {
+        VStack(spacing: 22) {
+            Label("Schutz eingerichtet", systemImage: OmenTheme.symbol(.confirmed))
+                .font(.title2.bold()).foregroundStyle(OmenTheme.color(.confirmed))
+            Text(snapshot.explanation).font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
+                .fixedSize(horizontal: false, vertical: true)
+            primary("Zur Übersicht", action: finish)
+        }
+    }
+
+    private func primary(_ title: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.headline).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 54)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.roundedRectangle(radius: 16))
+        .disabled(disabled)
+    }
+}

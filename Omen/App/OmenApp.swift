@@ -7,7 +7,7 @@ struct OmenApp: App {
     var body: some Scene {
         let appModel = model
         WindowGroup {
-            content.environmentObject(model).tint(OmenTheme.accent)
+            content.environmentObject(model).tint(OmenTheme.accent).preferredColorScheme(.dark)
                 .task { if galleryScene == nil { await model.launch() } }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await model.refresh() } }

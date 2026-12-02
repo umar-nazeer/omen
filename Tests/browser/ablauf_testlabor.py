@@ -76,7 +76,7 @@ async def main():
         slot = await pg.evaluate("slotOf('pornhub.com')")
         await click('#side [data-do="ext"][data-arg="%s"]' % slot); await settle()
         check('Segment aus: Bauteil rot und benannt', await ton('s' + slot) == 'rot' and 'In Safari aus' in await T('.teil-s%s' % slot), await T('.teil-s%s' % slot))
-        check('iPhone nennt die betroffene Erweiterung', ('Offen: Omen Grundschutz ' + slot) in await T('#screen .ring-knopf'), await T('#screen .ring-knopf'))
+        check('iPhone nennt die betroffene Erweiterung', ('Offen: Omen Browsing Blocker ' + slot) in await T('#screen .ring-knopf'), await T('#screen .ring-knopf'))
         r = await pruefe('https://www.pornhub.com/')
         check('Prüfung folgt dem abgeschalteten Segment', 'Erweiterung in Safari deaktiviert' in r and 'Systemfilter: Ergebnis offen' in r, r)
         check('Lichtmarke: Systemfilter: Ergebnis offen', (await T('.lichtmarke')).strip() == 'Systemfilter: Ergebnis offen', await T('.lichtmarke'))

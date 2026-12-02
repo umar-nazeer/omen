@@ -22,7 +22,7 @@ def plist(path, value):
 
 def suffix(slot): return 'Personal' if slot==PERSONAL else slot
 def blocker(slot): return 'OmenBlocker'+suffix(slot)
-def blocker_title(slot): return 'Omen Eigene Sperren' if slot==PERSONAL else 'Omen Grundschutz '+slot
+def blocker_title(slot): return 'Omen Text Filter Blocker' if slot==PERSONAL else 'Omen Browsing Blocker '+slot
 
 APP='com.apple.product-type.application'; EXT='com.apple.product-type.app-extension'; TEST='com.apple.product-type.bundle.unit-test'
 

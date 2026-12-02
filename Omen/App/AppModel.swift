@@ -84,6 +84,13 @@ final class AppModel: ObservableObject {
         return blockerStatus.values.allSatisfy { $0 }
     }
 
+    /// Stand der geführten Einrichtung; nil, solange der gespeicherte Stand noch nicht geladen ist.
+    var setupProgress: SetupProgress? {
+        guard let state else { return nil }
+        return SetupProgress(passwordSet: state.policy.adminInitialized, passwordExists: credentialExists, screenTime: appAccess,
+                             extensions: slots.map { SetupProgress.Extension(id: $0, title: OmenConfiguration.slotTitle($0), enabled: blockerStatus[$0]) })
+    }
+
     /// Lesart des Schutzzustands für Übersicht, Statusobjekt und Bauteil-Ansicht. Es fliessen nur Werte ein, die das
     /// Modell nach einer bestätigten Änderung übernommen hat: eine abgelehnte Passworteingabe ändert die Darstellung nicht.
     func snapshot(now: Date = Date()) -> ProtectionSnapshot? {
@@ -224,6 +231,7 @@ final class AppModel: ObservableObject {
               let until = next.policy.releasedUntil, until <= Date() else { return }
         next.policy.paused = false
         next.policy.releasedUntil = nil
+        next.policy.protectedSince = Date()
         let wasBusy = busy
         busy = true
         defer { busy = wasBusy }
@@ -257,6 +265,7 @@ final class AppModel: ObservableObject {
         next.policy.adminInitialized = true
         next.policy.paused = false
         next.policy.releasedUntil = nil
+        next.policy.protectedSince = Date()
         try await commit(next, authenticated: true)
         log(reinstalled ? "Omen wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert."
                         : "Omen wurde eingerichtet. Alle Sperren sind aktiv.", level: reinstalled ? .warning : .info)
@@ -275,6 +284,7 @@ final class AppModel: ObservableObject {
         } else {
             next.policy.paused = false
             next.policy.releasedUntil = nil
+            next.policy.protectedSince = Date()
         }
         try await commit(next, authenticated: released)
         if released, let until = next.policy.releasedUntil {

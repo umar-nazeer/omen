@@ -19,7 +19,39 @@ struct DebugGallery: View {
         case "bauteile": parts(.sample(disabled: ["2"]))
         case "bauteile-ok": parts(.sample())
         case "verwaltung": rows
+        case "home": home(.sample(), streak: "12 Tage geschützt")
+        case "home-stoerung": home(.sample(disabled: ["2"]), streak: "12 Tage geschützt")
+        case "home-freigabe": home(.sample(paused: true, releasedUntil: Date().addingTimeInterval(900)), streak: nil)
+        case "intro": IntroView(onDone: {})
+        case "start": setup(password: false, screenTime: false, enabled: 0, started: false)
+        case "passwort": setup(password: false, screenTime: false, enabled: 0, started: true)
+        case "bildschirmzeit": setup(password: true, screenTime: false, enabled: 0, started: true)
+        case "safari": setup(password: true, screenTime: true, enabled: 2, started: true)
+        case "fertig": setup(password: true, screenTime: true, enabled: 4, started: true)
         default: card(.sample())
+        }
+    }
+
+    private func setup(password: Bool, screenTime: Bool, enabled: Int, started: Bool) -> some View {
+        let slots = OmenConfiguration.slots
+        let off = Array(slots.dropFirst(enabled))
+        let progress = SetupProgress(passwordSet: password, passwordExists: false, screenTime: screenTime,
+                                     extensions: slots.enumerated().map { index, slot in
+                                         SetupProgress.Extension(id: slot, title: OmenConfiguration.slotTitle(slot), enabled: index < enabled)
+                                     })
+        return OnboardingView(progress: progress,
+                              snapshot: .sample(disabled: Set(off), screenTime: screenTime, initialized: password),
+                              setPassword: { _, _ in }, allowScreenTime: {}, recheck: {}, finish: {}, started: started)
+    }
+
+    private func home(_ snapshot: ProtectionSnapshot, streak: String?) -> some View {
+        NavigationStack {
+            HomeContent(snapshot: snapshot,
+                        figures: HomeFigures(domains: 92_278, manualDomains: 4, apps: 6, streak: streak, warnings: 1,
+                                             listRetrieved: Date().addingTimeInterval(-86_400 * 3), lastReload: Date().addingTimeInterval(-3_600), lastCheck: nil),
+                        relock: {}, updateList: {}, reloadSafari: {})
+                .navigationTitle("Übersicht").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .principal) { Text("OMEN").font(.headline).tracking(5) } }
         }
     }
 

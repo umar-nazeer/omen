@@ -2,7 +2,18 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var intro = true
+    /// Die Einrichtung war in dieser Sitzung sichtbar; der Abschluss wird dann einmal gezeigt.
+    @State private var setupSeen = false
+    @State private var setupAcknowledged = false
     var body: some View {
+        ZStack {
+            main
+            if intro { IntroView { withAnimation(.easeOut(duration: 0.35)) { intro = false } }.transition(.opacity).zIndex(1) }
+        }
+    }
+
+    private var main: some View {
         Group {
             if let error = model.startupError {
                 VStack(alignment: .leading, spacing: 20) {
@@ -10,6 +21,18 @@ struct RootView: View {
                     Text(error)
                     Text("Die lokalen Safari-Regeln konnten nicht geladen werden. Ein aktiver Website-Schutz ist nicht bestätigt.")
                 }.padding(28)
+            } else if let progress = model.setupProgress, let snapshot = model.snapshot(),
+                      !progress.complete || (setupSeen && !setupAcknowledged) {
+                // Ohne Passwort, Bildschirmzeit und alle Safari-Erweiterungen bleibt Omen bei der Einrichtung.
+                OnboardingView(progress: progress, snapshot: snapshot,
+                               setPassword: { password, confirmation in model.run { try await model.setup(password: password, confirmation: confirmation) } },
+                               allowScreenTime: { model.run { try await model.authorizeApps() } },
+                               recheck: { Task { await model.refresh() } },
+                               finish: { setupAcknowledged = true },
+                               started: progress.passwordSet)
+                    .onAppear { setupSeen = true }
+            } else if model.state == nil {
+                OmenTheme.graphite.ignoresSafeArea()
             } else {
                 TabView {
                     NavigationStack { HomeView() }.tabItem { Label("Übersicht", systemImage: "atom") }
