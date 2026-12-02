@@ -4,7 +4,7 @@ Omen kombiniert Safari-Sperren mit Apples Bildschirmzeit. Eine Vertrauensperson 
 
 - **Safari:** 92’278 vorinstallierte Pornografie-Domains und 870 Suchregeln, verteilt auf vier Safari-Erweiterungen (drei Teile Grundbestand, eine für eigene Sperren und Suchregeln). Erfasst sind Google, Bing, DuckDuckGo, Yahoo, Brave, Ecosia, Startpage, Qwant und Yandex bei unterstützten Suchadressen. Unbekannte Inhalte können durchkommen.
 - **Alle Browser:** Mit Bildschirmzeit-Zugriff schaltet Omen Apples Filter für nicht jugendfreie Websites ein. Er wirkt auch in anderen Browsern und in Browsern innerhalb von Apps. Die ersten 30 eigenen Domains gelten dort ebenfalls.
-- **Apps:** Einzelne von iOS angebotene Apps sperren. Die Sperrliste umfasst höchstens 50 App-Tokens.
+- **Apps:** Einzelne von iOS angebotene Apps sperren, Pflicht-Apps freihalten. Die Sperrliste umfasst höchstens 50 App-Tokens.
 - **Härtung:** Solange Omen sperrt, verhindert der Löschschutz das Löschen von Apps und iOS verlangt die automatische Uhrzeit. Ein Protokoll hält Freigaben, Passwortereignisse und abgeschaltete Schutzbausteine fest.
 - **Verwaltung:** Einträge entfernen und den Löschschutz ausschalten braucht das Passwort. Das Passwort lässt sich ändern; ohne altes Passwort gilt eine Wartefrist von 7 Tagen.
 - **Aktualität:** Omen prüft die Sperrliste etwa wöchentlich bei GitHub. Bisherige Einträge bleiben erhalten.
