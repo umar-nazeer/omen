@@ -30,6 +30,31 @@ enum MarkGeometry {
     }
 
     /// Punkt auf der gedrehten Bahn, relativ zur Mitte. Winkel in Grad: 0 = rechts, 90 = vorne unten, 270 = hinten oben.
+    /// Bauteil unter einem Punkt (relativ zur Mitte, in Einheiten des Zeichens): Index eines Ringsegments,
+    /// -1 für die Umlaufbahn, nil für alles andere. `count` ist die Zahl der Segmente.
+    static func hit(_ point: CGPoint, count: Int) -> Int? {
+        let distance = Double(sqrt(point.x * point.x + point.y * point.y))
+        if count > 0, distance >= Double(ringInner) - 8, distance <= Double(ringOuter + openShift) + 8 {
+            var degrees = atan2(Double(-point.y), Double(point.x)) * 180 / Double.pi
+            if degrees < 0 { degrees += 360 }
+            var best = 0
+            var bestGap = 360.0
+            for index in 0..<count {
+                var gap = abs(degrees - centre(index, of: count)).truncatingRemainder(dividingBy: 360)
+                if gap > 180 { gap = 360 - gap }
+                if gap < bestGap { bestGap = gap; best = index }
+            }
+            return best
+        }
+        // Zurück in das Koordinatensystem der ungedrehten Ellipse.
+        let turn = -orbitTurn * Double.pi / 180
+        let x = Double(point.x) * cos(turn) - Double(point.y) * sin(turn)
+        let y = Double(point.x) * sin(turn) + Double(point.y) * cos(turn)
+        let ellipse = (x / orbitX) * (x / orbitX) + (y / orbitY) * (y / orbitY)
+        if distance > Double(ringOuter), ellipse > 0.45, ellipse < 1.9 { return -1 }
+        return nil
+    }
+
     static func orbitPoint(_ degrees: Double) -> CGPoint {
         let angle = degrees * Double.pi / 180
         let turn = orbitTurn * Double.pi / 180
@@ -198,22 +223,87 @@ struct OmenMark: View {
     var snapshot: ProtectionSnapshot
     /// Kennung eines Bauteils (`PartStatus.id`), das hervorgehoben wird; die übrigen treten zurück.
     var highlight: String? = nil
+    /// Mit einer Auswahl wird das Zeichen anfassbar: Ziehen kippt es, Tippen auf ein Bauteil meldet dessen Kennung
+    /// (nil neben den Bauteilen). Reine Darstellung, kein Zustand des Schutzes.
+    var onSelect: ((String?) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var tilt: CGSize = .zero
+    @State private var pressed = false
 
     var body: some View {
-        Group {
-            if reduceMotion {
-                drawing(time: 0, moving: false)
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-                    drawing(time: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600), moving: true)
-                }
-            }
+        GeometryReader { proxy in
+            touchable(size: proxy.size)
         }
         .aspectRatio(1, contentMode: .fit)
         .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.8), value: snapshot.parts)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: highlight)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var animated: some View {
+        if reduceMotion {
+            drawing(time: 0, moving: false)
+        } else {
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                drawing(time: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600), moving: true)
+            }
+        }
+    }
+
+    @ViewBuilder private func touchable(size: CGSize) -> some View {
+        if let onSelect {
+            animated
+                .scaleEffect(pressed ? 0.95 : 1)
+                .rotation3DEffect(.degrees(Double(tilt.width) / 5), axis: (x: 0, y: 1, z: 0))
+                .rotation3DEffect(.degrees(Double(-tilt.height) / 5), axis: (x: 1, y: 0, z: 0))
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            pressed = true
+                            tilt = CGSize(width: max(-90, min(90, value.translation.width)),
+                                          height: max(-90, min(90, value.translation.height)))
+                        }
+                        .onEnded { value in
+                            let moved = abs(value.translation.width) + abs(value.translation.height)
+                            if moved < 12 { onSelect(part(at: value.location, in: size)) }
+                            withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) {
+                                tilt = .zero
+                                pressed = false
+                            }
+                        }
+                )
+        } else {
+            animated
+        }
+    }
+
+    /// Kennung des Bauteils unter einem Punkt der Ansicht.
+    private func part(at location: CGPoint, in size: CGSize) -> String? {
+        let unit = min(size.width, size.height) / MarkGeometry.box
+        guard unit > 0 else { return nil }
+        let point = CGPoint(x: (location.x - size.width / 2) / unit, y: (location.y - size.height / 2) / unit)
+        guard let index = MarkGeometry.hit(point, count: snapshot.safari.count) else { return nil }
+        return index < 0 ? snapshot.screenTime.id : snapshot.safari[index].id
+    }
+
+    /// Kleine Lichter, die um das Zeichen kreisen: jedes auf eigener Bahn, in den Farben der Kategorien.
+    private func sparks(unit: CGFloat, time: Double) -> some View {
+        let colours: [Color] = [OmenTheme.porn, OmenTheme.casino, OmenTheme.words, OmenTheme.screenTime, OmenTheme.ink, OmenTheme.ice]
+        return ForEach(0..<9, id: \.self) { index in
+            let seed = Double(index)
+            let radius: Double = 86 + 5.5 * Double(index % 4)
+            let direction: Double = index % 2 == 0 ? 1 : -1
+            let angle: Double = time * (0.22 + 0.05 * seed) * direction + seed * 0.9
+            let glow: Double = 0.35 + 0.65 * LayerMotion.wave(time + seed, period: 1.6 + 0.3 * seed)
+            let size: CGFloat = (1.6 + CGFloat(index % 3)) * unit
+            Circle()
+                .fill(colours[index % colours.count])
+                .frame(width: size, height: size)
+                .shadow(color: colours[index % colours.count], radius: 3 * unit)
+                .opacity(glow * (highlight == nil ? 0.9 : 0.35))
+                .offset(x: CGFloat(cos(angle) * radius) * unit, y: CGFloat(sin(angle) * radius * 0.92) * unit)
+        }
     }
 
     private func drawing(time: Double, moving: Bool) -> some View {
@@ -225,10 +315,13 @@ struct OmenMark: View {
             let orbitColour: Color = OmenTheme.layerColor(orbit)
             let bead: Double = moving ? LayerMotion.phase(time, period: 9) * 360 : MarkGeometry.bead
             let beadShown: Double = orbit.seated ? emphasis(orbit.id) : 0
+            let orbitGlow: CGFloat = highlight == orbit.id ? 9 * unit : 0
             ZStack {
+                if moving { sparks(unit: unit, time: time) }
                 // Der hintere Teil der Bahn zuerst: Ring und Kern verdecken ihn.
                 OrbitArc(from: 180, to: orbit.seated ? 360 : MarkGeometry.openBackEnd)
                     .stroke(orbitColour, style: wire)
+                    .shadow(color: orbitColour.opacity(orbitGlow > 0 ? 0.9 : 0), radius: orbitGlow)
                     .opacity(0.8 * emphasis(orbit.id))
                 OrbitBead(angle: bead)
                     .fill(OmenTheme.ink)
@@ -236,11 +329,14 @@ struct OmenMark: View {
                 ForEach(Array(snapshot.safari.enumerated()), id: \.element.id) { index, part in
                     segment(part, motion: LayerMotion(index: index, time: time, moving: moving),
                             centre: MarkGeometry.centre(index, of: count), span: MarkGeometry.span(of: count), unit: unit)
+                        .scaleEffect(highlight == part.id ? 1.07 : 1)
+                        .shadow(color: OmenTheme.layer(part.id).opacity(highlight == part.id ? 0.85 : 0), radius: 10 * unit)
                         .opacity(emphasis(part.id))
                 }
-                core(unit: unit, breath: moving ? LayerMotion.wave(time, period: 4.8) : 0.5)
+                core(unit: unit, breath: moving ? LayerMotion.wave(time, period: 4.8) : 0.5, turn: moving ? time : 0)
                 OrbitArc(from: 0, to: 180)
                     .stroke(orbitColour, style: wire)
+                    .shadow(color: orbitColour.opacity(orbitGlow > 0 ? 0.9 : 0), radius: orbitGlow)
                     .opacity(emphasis(orbit.id))
                 OrbitBead(angle: bead)
                     .fill(OmenTheme.ink)
@@ -290,20 +386,28 @@ struct OmenMark: View {
         }
     }
 
-    private func core(unit: CGFloat, breath: Double) -> some View {
+    /// Die Kugel in der Mitte steht nie still: ihr Licht wandert, ein Farbkranz der vier Kategorien dreht sich um sie.
+    private func core(unit: CGFloat, breath: Double, turn: Double) -> some View {
         let size: CGFloat = MarkGeometry.core * 2 * unit
         let reach: CGFloat = size * (0.6 + 0.16 * CGFloat(breath))
+        let lightX: CGFloat = CGFloat(0.5 + 0.16 * cos(turn * 0.9))
+        let lightY: CGFloat = CGFloat(0.42 + 0.14 * sin(turn * 0.9))
+        let light = UnitPoint(x: lightX, y: lightY)
         let glow = RadialGradient(gradient: Gradient(stops: [
-            Gradient.Stop(color: OmenTheme.ice, location: 0),
-            Gradient.Stop(color: OmenTheme.ice.opacity(0.3), location: 0.35),
+            Gradient.Stop(color: OmenTheme.ink, location: 0),
+            Gradient.Stop(color: OmenTheme.ice.opacity(0.55), location: 0.3),
             Gradient.Stop(color: OmenTheme.graphite, location: 1)
-        ]), center: UnitPoint(x: 0.42, y: 0.38), startRadius: 0, endRadius: reach)
+        ]), center: light, startRadius: 0, endRadius: reach)
+        let wheel = AngularGradient(colors: [OmenTheme.porn, OmenTheme.casino, OmenTheme.words, OmenTheme.screenTime, OmenTheme.porn],
+                                    center: .center, angle: .degrees(turn * 40))
         return ZStack {
             Circle().fill(OmenTheme.graphite)
             Circle().fill(glow)
-            Circle().strokeBorder(OmenTheme.steel.opacity(0.7), lineWidth: 1.2 * unit)
+            Circle().strokeBorder(wheel, lineWidth: 2.4 * unit)
+                .shadow(color: OmenTheme.ice.opacity(0.35 + 0.4 * breath), radius: (3 + 5 * CGFloat(breath)) * unit)
         }
         .frame(width: size, height: size)
+        .scaleEffect(1 + 0.04 * CGFloat(breath))
         .opacity(highlight == nil ? 1 : 0.5)
     }
 }

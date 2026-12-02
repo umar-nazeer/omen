@@ -46,26 +46,18 @@ struct RootView: View {
                     NavigationStack { HomeView() }.tabItem { Label("Übersicht", systemImage: "atom") }
                     NavigationStack { WebsitesView() }.tabItem { Label("Websites", systemImage: "globe") }
                     NavigationStack { AppsView() }.tabItem { Label("Apps", systemImage: "square.grid.2x2") }
-                    NavigationStack { AdministrationView() }.tabItem { Label("Verwaltung", systemImage: "lock") }
                 }
             }
         }
-        // Die App bleibt bedienbar, während Omen arbeitet. Weitere Änderungen warten in der Reihe, statt verloren zu gehen.
+        // Die Oberfläche bleibt bedienbar, während Omen arbeitet: weitere Änderungen stellen sich hinten an.
         .overlay(alignment: .top) {
             if model.busy {
-                HStack(spacing: 8) {
-                    GlowSymbol(name: "arrow.triangle.2.circlepath", color: OmenTheme.ice, size: 13, motion: .rotate, halo: false)
-                    Text(model.busyText).font(.footnote).contentTransition(.opacity)
-                }
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.top, 6)
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .accessibilityElement(children: .combine)
+                HStack { ProgressView(); Text("Omen arbeitet …").font(.footnote) }
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .background(.regularMaterial, in: Capsule()).padding(.top)
+                    .allowsHitTesting(false)
             }
         }
-        .animation(.snappy, value: model.busy)
-        .animation(.easeInOut(duration: 0.25), value: model.busyText)
         .alert("Omen", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("Verstanden", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }

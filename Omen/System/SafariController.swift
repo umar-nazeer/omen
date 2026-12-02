@@ -1,52 +1,24 @@
 import Foundation
+import UIKit
 import SafariServices
 
 /// Jede Safari-Erweiterung von Omen wird über ihren Regelplatz (Slot) angesprochen.
 enum SafariController {
-    /// Lädt die Regeln einer Erweiterung neu. true: Safari hat sie übernommen. false: Safari hat innerhalb von `timeout`
-    /// Sekunden nicht geantwortet. Bei grossen Listen kann das Übersetzen der Regeln lange dauern oder ganz ausbleiben;
-    /// ohne Frist bliebe Omen dann endlos beim Laden stehen.
-    static func reload(_ slot: String, timeout: TimeInterval) async throws -> Bool {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Bool, Error>) in
-            let gate = OnceGate()
+    static func reload(_ slot: String) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             SFContentBlockerManager.reloadContentBlocker(withIdentifier: OmenConfiguration.blockerID(slot)) { error in
-                guard gate.claim() else { return }
-                if let error = error { continuation.resume(throwing: error) } else { continuation.resume(returning: true) }
-            }
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
-                guard gate.claim() else { return }
-                continuation.resume(returning: false)
+                if let error = error { continuation.resume(throwing: error) } else { continuation.resume() }
             }
         }
     }
-
-    /// Fragt Safari, ob die Erweiterung eingeschaltet ist. Antwortet Safari nicht innerhalb von fünf Sekunden, gilt der Status als unbekannt.
     static func isEnabled(_ slot: String) async throws -> Bool {
         try await withCheckedThrowingContinuation { continuation in
-            let gate = OnceGate()
             SFContentBlockerManager.getStateOfContentBlocker(withIdentifier: OmenConfiguration.blockerID(slot)) { state, error in
-                guard gate.claim() else { return }
                 if let error = error { continuation.resume(throwing: error) }
                 else if let state = state { continuation.resume(returning: state.isEnabled) }
                 else { continuation.resume(throwing: OmenError.message("Safari meldet keinen Inhaltsblocker-Status.")) }
             }
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) {
-                guard gate.claim() else { return }
-                continuation.resume(throwing: OmenError.message("Safari hat den Status nicht rechtzeitig gemeldet."))
-            }
         }
-    }
-}
-
-/// Lässt genau einen von mehreren Rückrufen durch: entweder Safaris Antwort oder den Ablauf der Frist.
-final class OnceGate: @unchecked Sendable {
-    private let lock = NSLock()
-    private var done = false
-    func claim() -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        if done { return false }
-        done = true
-        return true
     }
 }
 
@@ -58,6 +30,14 @@ enum SafariSettingsLink {
         if #available(iOS 26.2, *) { return true }
         #endif
         return false
+    }
+
+    /// Öffnet die Seite der Erweiterungen; kann iOS das nicht, die Einstellungen von Omen.
+    static func openOrSettings() {
+        Task { @MainActor in
+            if await open() { return }
+            if let url = URL(string: UIApplication.openSettingsURLString) { _ = await UIApplication.shared.open(url) }
+        }
     }
 
     /// Öffnet die Seite mit allen Omen-Erweiterungen. false, wenn iOS das nicht kann oder ablehnt.

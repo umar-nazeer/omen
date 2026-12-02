@@ -22,8 +22,8 @@ def plist(path, value):
 
 def suffix(slot): return 'Personal' if slot==PERSONAL else slot
 def blocker(slot): return 'OmenBlocker'+suffix(slot)
-# iOS setzt den App-Namen selbst davor («Omen — Web Blocker»).
-BLOCKER_TITLES={'1':'Web Blocker','2':'Filter Blocker','3':'Text Blocker',PERSONAL:'Individual Blocker'}
+# iOS setzt den App-Namen selbst davor («Omen — Casino Blocker»).
+BLOCKER_TITLES={'1':'Pornografie Blocker 1','2':'Pornografie Blocker 2','3':'Casino Blocker',PERSONAL:'Wort Filter'}
 def blocker_title(slot): return BLOCKER_TITLES.get(slot,'Blocker '+slot)
 
 APP='com.apple.product-type.application'; EXT='com.apple.product-type.app-extension'; TEST='com.apple.product-type.bundle.unit-test'
@@ -52,7 +52,7 @@ def main():
     plist(Path('ContentBlocker/ContentBlocker.entitlements'),{'com.apple.security.application-groups':groups})
     plist(Path('ActivityMonitor/ActivityMonitor.entitlements'),{'com.apple.developer.family-controls':True,'com.apple.security.application-groups':groups})
     plist(Path('Omen/Resources/PrivacyInfo.xcprivacy'),{'NSPrivacyTracking':False,'NSPrivacyTrackingDomains':[],
-        'NSPrivacyCollectedDataTypes':[],'NSPrivacyAccessedAPITypes':[{'NSPrivacyAccessedAPIType':'NSPrivacyAccessedAPICategoryFileTimestamp','NSPrivacyAccessedAPITypeReasons':['C617.1']}]})
+        'NSPrivacyCollectedDataTypes':[],'NSPrivacyAccessedAPITypes':[{'NSPrivacyAccessedAPIType':'NSPrivacyAccessedAPICategoryFileTimestamp','NSPrivacyAccessedAPITypeReasons':['C617.1']},{'NSPrivacyAccessedAPIType':'NSPrivacyAccessedAPICategoryUserDefaults','NSPrivacyAccessedAPITypeReasons':['CA92.1']}]})
     assets=ROOT/'Omen/Resources/Assets.xcassets';(assets/'AppIcon.appiconset').mkdir(parents=True,exist_ok=True)
     info={'author':'xcode','version':1}
     (assets/'Contents.json').write_text(json.dumps({'info':info}))

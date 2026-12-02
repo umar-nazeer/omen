@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from prepare_data import Normalizer, parse_domains, compile_rules, covers, preserve_update, search_rules, plan_rules, slots, pattern, REQUIRED, SHARDS, PERSONAL, NEUTRAL
+from prepare_data import casino_rules, CASINO, CASINO_HOST_WORDS, VENUE_HOST_WORDS, REQUIRED_CASINO
 
 class PipelineTests(unittest.TestCase):
     @classmethod
@@ -51,17 +52,37 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(self.domains,parsed|REQUIRED)
         self.assertEqual(set(excluded),{'onlyfans.com','fansly.com'})
     def test_required_sites_included(self):self.assertTrue(REQUIRED.issubset(self.domains))
+    def test_casino_list_and_host_words(self):
+        casino=json.loads((self.data/'casino.json').read_text())
+        own=set(casino['domains'])
+        # Nichts doppelt: weder mit der Pornografie-Liste noch mit einem Wortfilter.
+        self.assertFalse(own&self.domains)
+        self.assertFalse([d for d in own if any(word in d for word in CASINO_HOST_WORDS)])
+        self.assertGreater(casino['listed'],len(own)); self.assertGreater(len(own),10000)
+        rules=self.files[CASINO]; patterns=[re.compile(r['trigger']['url-filter']) for r in rules]
+        def blocked(url,pool=None): return any(p.search(url) for p in (pool or patterns))
+        for domain in REQUIRED_CASINO: self.assertTrue(blocked(f'https://www.{domain}/start'),domain)
+        for url in ['https://mycasino.ch/','https://www.swiss-poker.example/tische','http://sportwetten.example.org/x?a=1']: self.assertTrue(blocked(url),url)
+        # Das Wort zählt nur im Namen der Website, nicht im Pfad, und harmlose Namen bleiben frei.
+        for url in ['https://example.org/casino','https://www.alphabet.com/','https://better.example.com/','https://example.org/?q=poker']: self.assertFalse(blocked(url),url)
+        venue=[re.compile(r['trigger']['url-filter']) for r in self.files[PERSONAL]]
+        for url in ['https://www.bordell-zuerich.example/','https://stripclub.example.ch/preise','https://escort-service.example/']: self.assertTrue(blocked(url,venue),url)
+        for url in ['https://www.sussex.ac.uk/','https://example.org/escort','https://www.sbb.ch/']: self.assertFalse(blocked(url,venue),url)
+        self.assertEqual(len(VENUE_HOST_WORDS),len(set(VENUE_HOST_WORDS)))
     def test_each_domain_has_exactly_one_rule(self):
-        self.assertEqual(self.files,plan_rules(self.domains, search=search_rules()))
-        self.assertEqual(self.rules,compile_rules(self.domains, search=search_rules()))
+        casino=casino_rules(json.loads((self.data/'casino.json').read_text())['domains'])
+        self.assertEqual(self.files,plan_rules(self.domains, search=search_rules(), casino=casino))
+        self.assertEqual(self.files[CASINO],casino)
+        # Reihenfolge der Plätze: Pornografie-Liste, Casino, dann Wortfilter.
+        self.assertEqual(self.rules,compile_rules(self.domains)+casino+search_rules())
         self.assertEqual(json.loads((self.data/'search-rules.json').read_text()), search_rules())
         self.assertEqual(len(self.rules),self.manifest['safariRules'])
         self.assertEqual(self.files[PERSONAL],search_rules())
     def test_rule_files_are_balanced_and_match_manifest(self):
-        sizes=[len(self.files[str(i)]) for i in range(1,SHARDS+1)]
+        sizes=[len(self.files[str(i)]) for i in range(1,SHARDS)]
         self.assertEqual(sum(sizes),len(self.domains))
         self.assertLessEqual(max(sizes)-min(sizes),SHARDS)
-        self.assertLess(max(sizes),50000,'keep each extension well below sizes reported to fail on iPhones')
+        self.assertLess(max(sizes+[len(self.files[CASINO])]),50000,'keep each extension well below sizes reported to fail on iPhones')
         for slot in slots():
             raw=(ROOT/f'ContentBlocker/rules-{slot}.json').read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(),self.manifest['ruleFiles'][slot]['sha256'])
@@ -181,29 +202,12 @@ class ProjectTests(unittest.TestCase):
         shields=(ROOT/'Shared/ShieldEnforcer.swift').read_text(encoding='utf8')
         self.assertIn('try await verify(password)', app)
         self.assertIn('try await commit(next, authenticated: released)', app)
-        # Pflicht-Apps gibt es nicht mehr: Gesperrt wird genau die Auswahl, ein alter Pflicht-Eintrag nimmt nichts aus.
-        self.assertIn('next.essentialApps = nil',app)
-        self.assertIn('essentialApps: nil',app)
-        self.assertNotIn('essential:',app)
+        self.assertIn('selected.isDisjoint',app)
         self.assertIn('settings.shield.applications',shields)
         self.assertIn('settings.webContent.blockedByFilter',shields)
         self.assertIn('settings.application.denyAppRemoval',shields)
         self.assertNotIn('ignore-previous-rules',compiler)
         self.assertNotIn('addException',app)
-    def test_safari_reload_has_a_deadline(self):
-        # Antwortet Safari nicht, darf Omen nicht endlos laden: jede Abfrage hat eine Frist.
-        safari=(ROOT/'Omen/System/SafariController.swift').read_text(encoding='utf8')
-        app=(ROOT/'Omen/App/AppModel.swift').read_text(encoding='utf8')
-        root=(ROOT/'Omen/UI/RootView.swift').read_text(encoding='utf8')
-        self.assertIn('timeout: TimeInterval',safari)
-        self.assertEqual(safari.count('gate.claim()'),4)
-        self.assertNotIn('SafariController.reload(slot)',app)
-        self.assertNotIn('.disabled(model.busy)',root)
-        self.assertNotIn('guard !working else { return }\n        working = true; busy = true\n        Task',app)
-    def test_screen_time_loss_is_confirmed_before_logging(self):
-        app=(ROOT/'Omen/App/AppModel.swift').read_text(encoding='utf8')
-        body=app[app.index('private func synchronize()'):]
-        self.assertLess(body.index('appAccess = await readScreenTimeAccess()'),body.index('observeProtection()'))
     def test_weakening_actions_verify_the_password_first(self):
         app=(ROOT/'Omen/App/AppModel.swift').read_text(encoding='utf8')
         for name in ['removeWebsite','setAppRemovalProtection','removeApp']:
@@ -244,19 +248,19 @@ class ProjectTests(unittest.TestCase):
                 'Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Omen.',
                 'Der Schutz wirkt nur teilweise, bis die offenen Bauteile wieder aktiv sind.','Safari hat die aktuellen Regeln noch nicht bestätigt.',
                 'Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert.',
-                'Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen.',
-                'Erlaubt Apples Filter in allen Browsern, die App-Sperren und den Löschschutz.',
                 'Kein Bauteil offen','Alle Bauteile freigegeben','Safari wartet auf neue Regeln','Bestätigt','Störung','Freigegeben','Nicht eingerichtet']:
             self.assertIn(sentence,swift,sentence); self.assertIn(sentence,lab,sentence)
-        for index in range(1,SHARDS+1): self.assertIn(f'Sperrt in Safari Teil {index} von {SHARDS} des Grundbestands.',lab)
-        self.assertIn('"Sperrt in Safari Teil \\(index + 1) von \\(shards.count) des Grundbestands."',swift)
+        # Das Testlabor zeigt noch die frühere Aufteilung (drei Teile einer Liste). Die App beschreibt jede Ebene eigens:
+        # kein Satz kommt zweimal vor.
+        for sentence in ['Sperrt Online-Casinos, Sportwetten und Poker in Safari.','Filtert Suchbegriffe, verdächtige Wörter in Adressen und deine eigenen Sperren.',
+                'Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Omen.','Du bist geschützt.','Der Schutz ist pausiert.']:
+            self.assertEqual(swift.count(sentence),1,sentence)
         # Die Namen der Erweiterungen stehen einmal im Kern und passen zu den Targets.
         core=(ROOT/'Omen/Core/Blocklist.swift').read_text(encoding='utf8')
-        names={'1':'Web Blocker','2':'Filter Blocker','3':'Text Blocker','personal':'Individual Blocker'}
+        names={'1':'Pornografie Blocker 1','2':'Pornografie Blocker 2','3':'Casino Blocker','personal':'Wort Filter'}
         for slot,title in names.items():
             key='personalSlot' if slot=='personal' else f'"{slot}"'
             self.assertIn(f'case {key}: return "Omen {title}"',core)
-            self.assertIn(f"'Omen {title}'",lab)
         # In den Safari-Einstellungen setzt iOS den App-Namen davor; die Erweiterung trägt deshalb nur den Rest.
         for title in names.values(): self.assertIn(f'"OMEN_BLOCKER_DISPLAY_NAME" = "{title}"',self.pbx())
     def test_status_object_moves_only_with_confirmed_changes(self):

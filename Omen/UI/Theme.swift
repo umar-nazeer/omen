@@ -18,33 +18,48 @@ enum OmenTheme {
     static let ink = Color(red: 0.914, green: 0.933, blue: 0.949)
     static let ice = Color(red: 0.663, green: 0.863, blue: 1.0)
 
-    /// Farbe eines Tons auf der Graphitfläche. Mint: vom Modell bestätigt. Rot: Störung. Sand: gewollte Freigabe.
+    /// Farbe eines Tons auf der Graphitfläche. Mint: vom Modell bestätigt. Orange: Störung. Silber: gewollte Freigabe.
     /// Eis: noch nicht bestätigt. Jeder Ton steht zusätzlich als Symbol und als Satz daneben.
     static func color(_ tone: PartTone) -> Color {
         switch tone {
         case .confirmed: return Color(red: 0.498, green: 0.910, blue: 0.741)
-        case .fault: return Color(red: 1.0, green: 0.482, blue: 0.533)
-        case .released: return Color(red: 0.910, green: 0.769, blue: 0.514)
+        case .fault: return Color(red: 1.0, green: 0.600, blue: 0.180)
+        case .released: return Color(red: 0.800, green: 0.835, blue: 0.870)
         case .pending: return ice
         case .idle: return Color(red: 0.561, green: 0.604, blue: 0.651)
         }
     }
 
-    /// Eigene Farbe jeder Ebene, überall in der App dieselbe: Web blau, Filter violett, Text mint,
-    /// Individual limette, Bildschirmzeit silbern. Rot und Sand bleiben Störung und Freigabe vorbehalten.
+    /// Eigene Farbe jeder Kategorie, überall in der App dieselbe: Pornografie rot, Casino grün,
+    /// Wort-Filter blau, Bildschirmzeit violett. Orange bleibt der Störung vorbehalten, Silber der Freigabe.
+    static let porn = Color(red: 1.0, green: 0.290, blue: 0.345)
+    static let casino = Color(red: 0.255, green: 0.875, blue: 0.455)
+    static let words = Color(red: 0.310, green: 0.640, blue: 1.0)
+    static let screenTime = Color(red: 0.690, green: 0.490, blue: 1.0)
+
     static func layer(_ id: String) -> Color {
         switch id {
-        case "1": return Color(red: 0.376, green: 0.741, blue: 1.0)
-        case "2": return Color(red: 0.702, green: 0.580, blue: 1.0)
-        case "3": return Color(red: 0.376, green: 0.902, blue: 0.761)
-        case RulePlanner.personalSlot: return Color(red: 0.839, green: 0.922, blue: 0.420)
-        case PartStatus.screenTimeID: return ink
+        case "1", "2": return porn
+        case "3": return casino
+        case RulePlanner.personalSlot: return words
+        case PartStatus.screenTimeID: return screenTime
         default: return ice
         }
     }
 
+    /// Kategorie eines Bauteils als Wort.
+    static func category(_ id: String) -> String {
+        switch id {
+        case "1", "2": return "Pornografie"
+        case "3": return "Casino"
+        case RulePlanner.personalSlot: return "Wort-Filter"
+        case PartStatus.screenTimeID: return "Bildschirmzeit"
+        default: return "Schutz"
+        }
+    }
+
     /// Farbe eines Bauteils im Zeichen: bestätigt in voller Ebenenfarbe, offen oder noch nicht eingerichtet
-    /// gedämpft, Störung rot, Freigabe sand.
+    /// gedämpft, Störung orange, Freigabe silbern.
     static func layerColor(_ part: PartStatus) -> Color {
         switch part.tone {
         case .confirmed: return layer(part.id)
@@ -57,8 +72,8 @@ enum OmenTheme {
     static func listColor(_ tone: PartTone) -> Color {
         switch tone {
         case .confirmed: return .green
-        case .fault: return .red
-        case .released: return .orange
+        case .fault: return .orange
+        case .released: return .gray
         case .pending: return accent
         case .idle: return .secondary
         }
@@ -105,28 +120,15 @@ struct StatusLine: View {
     var tone: PartTone
     /// Farbe der Ebene als schmaler Balken am Zeilenanfang. nil: kein Balken.
     var layer: Color? = nil
-    /// Bauteil, dessen leuchtendes Symbol statt des Balkens erscheint. Es bewegt sich nur, solange das Bauteil bestätigt ist.
-    var partID: String? = nil
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            if let partID {
-                let symbol = OmenSymbols.part(partID)
-                GlowSymbol(name: symbol.name, color: tone == .confirmed ? (layer ?? OmenTheme.ice) : OmenTheme.color(tone),
-                           size: 15, motion: tone == .confirmed ? symbol.motion : .still)
-            } else if let layer {
+        HStack(alignment: .top, spacing: 12) {
+            if let layer {
                 Capsule().fill(layer).frame(width: 4, height: 34)
                     .shadow(color: layer.opacity(0.6), radius: 4).accessibilityHidden(true)
             }
-            if partID == nil {
-                Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
-            }
+            Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    if partID != nil {
-                        Image(systemName: OmenTheme.symbol(tone)).font(.caption).foregroundStyle(OmenTheme.color(tone))
-                    }
-                }
+                Text(title).font(.subheadline.weight(.semibold))
                 Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }

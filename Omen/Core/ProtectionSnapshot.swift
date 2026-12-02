@@ -55,6 +55,8 @@ struct PartStatus: Equatable, Identifiable {
     var detail: String
     /// Was das Bauteil leistet, in einem Satz.
     var function: String
+    /// Wozu es dient, warum es ein eigenes Bauteil ist und was es bewirkt.
+    var purpose: String = ""
 }
 
 /// Eine einzige Lesart des Schutzzustands für Übersicht, Statusobjekt und Bauteil-Ansicht.
@@ -92,6 +94,22 @@ struct ProtectionSnapshot: Equatable {
         if names.isEmpty { return "Kein Bauteil offen" }
         if names.count == parts.count { return "Alle \(names.count) Bauteile offen" }
         return "Offen: " + names.joined(separator: ", ")
+    }
+
+    /// Ein kurzer Satz für die grosse Zeile der Übersicht: was jetzt zu tun ist, oder dass nichts zu tun ist.
+    var callToAction: String {
+        switch phase {
+        case .setup: return "Richte Omen ein."
+        case .released: return "Der Schutz ist pausiert."
+        case .expired: return "Der Schutz startet neu."
+        case .locked: break
+        }
+        let missing = safari.filter { !$0.seated }.count
+        if missing == 1 { return "Schalte 1 Erweiterung in Safari ein." }
+        if missing > 1 { return "Schalte \(missing) Erweiterungen in Safari ein." }
+        if !screenTime.seated { return "Erlaube die Bildschirmzeit." }
+        if tone == .confirmed { return "Du bist geschützt." }
+        return "Safari lädt die Regeln."
     }
 
     /// true, solange eine Freigabe im gespeicherten Stand steht: laufend oder abgelaufen und noch nicht umgeschrieben.
@@ -141,7 +159,7 @@ struct ProtectionSnapshot: Equatable {
                     ? "Freigegeben bis \(format(until)). Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Omen."
                     : "Freigegeben bis \(format(until)). Danach sperrt Safari wieder, sobald du Omen öffnest."
             } else {
-                explanation = "Unbegrenzt freigegeben. Der Schutz ist aus, bis jemand in der Verwaltung wieder sperrt."
+                explanation = "Unbegrenzt freigegeben. Der Schutz ist aus, bis du ihn in der Übersicht wieder aktivierst."
             }
         case .locked:
             if safariConfirmed && facts.screenTime {
@@ -167,7 +185,7 @@ struct ProtectionSnapshot: Equatable {
     private static func safariPart(_ slot: String, facts: ProtectionFacts, phase: Phase, release: String) -> PartStatus {
         func part(_ tone: PartTone, _ seated: Bool, _ detail: String) -> PartStatus {
             PartStatus(id: slot, title: RulePlanner.slotTitle(slot), tone: tone, seated: seated, detail: detail,
-                       function: function(of: slot, slots: facts.slots))
+                       function: function(of: slot, slots: facts.slots), purpose: purpose(of: slot, slots: facts.slots))
         }
         guard let enabled = facts.enabled[slot] else {
             return part(facts.initialized ? .pending : .idle, false, "Safari-Status ist nicht verfügbar.")
@@ -198,7 +216,8 @@ struct ProtectionSnapshot: Equatable {
     private static func screenTimePart(facts: ProtectionFacts, phase: Phase, release: String) -> PartStatus {
         func part(_ tone: PartTone, _ seated: Bool, _ detail: String) -> PartStatus {
             PartStatus(id: PartStatus.screenTimeID, title: "Bildschirmzeit-Zugriff", tone: tone, seated: seated, detail: detail,
-                       function: "Erlaubt Apples Filter in allen Browsern, die App-Sperren und den Löschschutz.")
+                       function: "Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Omen.",
+                       purpose: "Die vier Erweiterungen wirken nur in Safari. Mit diesem Zugriff greift Apples Filter auch in Chrome, Firefox und In-App-Browsern, gesperrte Apps bleiben zu, und solange Omen sperrt, lässt sich auf diesem iPhone keine App löschen.")
         }
         guard facts.screenTime else {
             return facts.initialized
@@ -223,9 +242,29 @@ struct ProtectionSnapshot: Equatable {
 
     /// Die Aufgabe einer Safari-Erweiterung in einem Satz.
     static func function(of slot: String, slots: [String]) -> String {
-        if slot == RulePlanner.personalSlot { return "Sperrt in Safari deine eigenen Domains und filtert ausgewählte Suchanfragen." }
-        let shards = slots.filter { $0 != RulePlanner.personalSlot }
-        guard shards.count > 1, let index = shards.firstIndex(of: slot) else { return "Sperrt in Safari die Domains des Grundbestands." }
-        return "Sperrt in Safari Teil \(index + 1) von \(shards.count) des Grundbestands."
+        if slot == RulePlanner.personalSlot { return "Filtert Suchbegriffe, verdächtige Wörter in Adressen und deine eigenen Sperren." }
+        let lists = slots.filter { $0 != RulePlanner.personalSlot }
+        guard lists.count > 1, let index = lists.firstIndex(of: slot) else { return "Sperrt in Safari die Websites der Sperrliste." }
+        if index == lists.count - 1 { return "Sperrt Online-Casinos, Sportwetten und Poker in Safari." }
+        if lists.count == 2 { return "Sperrt in Safari die Websites der Pornografie-Liste." }
+        return "Sperrt in Safari Teil \(index + 1) von \(lists.count - 1) der Pornografie-Liste."
+    }
+
+    /// Wozu eine Safari-Erweiterung dient, warum sie ein eigenes Bauteil ist und was sie bewirkt.
+    static func purpose(of slot: String, slots: [String]) -> String {
+        if slot == RulePlanner.personalSlot {
+            return "Fängt ab, was in keiner Liste steht: Suchanfragen nach Pornografie, Glücksspiel, Bordellen, Stripclubs und Escort, dazu Websites mit solchen Wörtern im Namen. Hier liegen auch die Websites, die du selbst sperrst."
+        }
+        let lists = slots.filter { $0 != RulePlanner.personalSlot }
+        guard lists.count > 1, let index = lists.firstIndex(of: slot) else {
+            return "Bekannte Websites laden gar nicht erst, auch nicht über Links oder Unterseiten."
+        }
+        if index == lists.count - 1 {
+            return "Eine eigene Liste mit Zehntausenden Glücksspiel-Seiten, getrennt von der Pornografie, damit jede Kategorie für sich geprüft werden kann. Zusätzlich bleibt jede Adresse leer, die Wörter wie «casino» oder «poker» im Namen trägt."
+        }
+        if index == 0 {
+            return "Bekannte Porno-Seiten laden gar nicht erst, auch nicht über Links oder Unterseiten. Die Liste ist sehr gross; in Teilen lädt Safari sie schnell und zuverlässig. Dieser Teil trägt den Anfang der Liste."
+        }
+        return "Setzt die Pornografie-Liste fort. Fehlt ein Teil, bleibt dieser Abschnitt der Liste offen: nur zusammen sind die Teile vollständig."
     }
 }

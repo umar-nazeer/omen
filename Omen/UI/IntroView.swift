@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// Auftakt beim Kaltstart. Gut drei Sekunden dreht sich ein Sternsystem ein und verdichtet sich zum O.
-/// Danach leuchtet «OMEN» auf, direkt darunter, zentriert, «by Umar Qureshi Nazeer».
+/// Auftakt beim Kaltstart. Drei Sekunden zieht ein Wirbel alle Lichter auf einer Umlaufbahn in die Mitte,
+/// dann blitzt es auf und das O steht da. Danach leuchtet «OMEN» auf, direkt darunter «by Umar Qureshi Nazeer».
 /// Mit «Bewegung reduzieren» steht das fertige Bild ohne Bewegung kurz da.
 struct IntroView: View {
     var onDone: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
 
-    /// So lange gehört die Fläche dem Sternsystem allein.
-    static let galaxy: Double = 3.2
+    /// So lange saugt der Wirbel: danach ist alles in der Mitte.
+    static let galaxy: Double = 3.0
     /// Gesamtdauer des Auftakts in Sekunden.
-    static let total: Double = 6.4
+    static let total: Double = 6.2
 
     var body: some View {
         ZStack {
@@ -38,16 +38,16 @@ struct IntroView: View {
     }
 
     private func scene(time: Double) -> some View {
-        let mark: Double = IntroView.ramp(time, from: 2.0, to: IntroView.galaxy)
-        let name: Double = IntroView.ramp(time, from: IntroView.galaxy, to: IntroView.galaxy + 1.0)
-        let author: Double = IntroView.ramp(time, from: IntroView.galaxy + 0.7, to: IntroView.galaxy + 1.7)
-        let nameFlare: Double = IntroView.flare(time, at: IntroView.galaxy + 0.9)
-        let authorFlare: Double = IntroView.flare(time, at: IntroView.galaxy + 1.6)
+        let mark: Double = IntroView.ramp(time, from: IntroView.galaxy, to: IntroView.galaxy + 0.6)
+        let name: Double = IntroView.ramp(time, from: IntroView.galaxy + 0.5, to: IntroView.galaxy + 1.3)
+        let author: Double = IntroView.ramp(time, from: IntroView.galaxy + 1.1, to: IntroView.galaxy + 1.9)
+        let nameFlare: Double = IntroView.flare(time, at: IntroView.galaxy + 1.2)
+        let authorFlare: Double = IntroView.flare(time, at: IntroView.galaxy + 1.8)
         return ZStack {
-            GalaxyField(time: time).ignoresSafeArea()
+            VortexField(time: time).ignoresSafeArea()
             OmenMark(snapshot: IntroView.snapshot)
-                .frame(width: 150, height: 150)
-                .scaleEffect(0.8 + 0.2 * mark)
+                .frame(width: 170, height: 170)
+                .scaleEffect(0.45 + 0.55 * mark)
                 .opacity(mark)
             VStack(spacing: 10) {
                 Text("OMEN")
@@ -66,7 +66,7 @@ struct IntroView: View {
                     .opacity(author)
             }
             .multilineTextAlignment(.center)
-            .offset(y: 150)
+            .offset(y: 160)
         }
     }
 
@@ -93,109 +93,122 @@ struct IntroView: View {
     }()
 }
 
-/// Das Sternsystem des Auftakts: ein ruhiger Hintergrund aus fernen Sternen und zwei Spiralarme, die sich
-/// eindrehen und zur Mitte verdichten. Die Sterne tragen die Farben der Ebenen.
-struct GalaxyField: View {
+/// Der Wirbel des Auftakts: Hunderte Lichter in den Farben der Kategorien kreisen auf einer geneigten Bahn,
+/// werden immer schneller nach innen gezogen und verschwinden in der Mitte. Dort wächst ein Ring aus Licht,
+/// am Ende blitzt es auf. Gezeichnet mit addierendem Licht, damit dichte Stellen heller werden.
+struct VortexField: View {
     /// Sekunden seit Beginn des Auftakts.
     var time: Double
 
-    struct Star {
-        var far: Bool
-        var x: Double
-        var y: Double
-        var arm: Double
+    struct Spark {
+        var angle: Double
         var radius: Double
         var size: Double
         var tint: Int
         var seed: Double
     }
 
-    /// Feste Sterne: derselbe Himmel bei jedem Start.
-    static let stars: [Star] = {
+    /// Feste Lichter: derselbe Wirbel bei jedem Start.
+    static let sparks: [Spark] = {
         var state: UInt64 = 0x4F4D_454E
         func next() -> Double {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
             return Double((state >> 33) & 0xFF_FFFF) / Double(0x100_0000)
         }
-        var all: [Star] = []
-        for _ in 0..<120 {
-            let x = next()
-            let y = next()
-            let size = 0.7 + 1.3 * next()
-            all.append(Star(far: true, x: x, y: y, arm: 0, radius: 0, size: size, tint: Int(next() * 5), seed: next()))
-        }
-        // Zwei Spiralarme, nach aussen breiter.
-        for index in 0..<640 {
-            let radius = 0.03 + 0.97 * pow(next(), 0.7)
-            let arm = Double(index % 2) * Double.pi + (next() + next() - 1) * (0.28 + 0.5 * radius)
-            let size = 0.9 + 2.4 * next() * next()
-            all.append(Star(far: false, x: 0, y: 0, arm: arm, radius: radius, size: size, tint: Int(next() * 5), seed: next()))
-        }
-        // Eine dünne Scheibe dazwischen.
-        for _ in 0..<180 {
-            let radius = 0.05 + 0.9 * next()
-            let arm = next() * 2 * Double.pi
-            let size = 0.6 + 0.9 * next()
-            all.append(Star(far: false, x: 0, y: 0, arm: arm, radius: radius, size: size, tint: Int(next() * 5), seed: next()))
+        var all: [Spark] = []
+        for _ in 0..<520 {
+            let angle = next() * 2 * Double.pi
+            let radius = 0.12 + pow(next(), 0.6)
+            let size = 1.4 + 3.0 * next() * next()
+            all.append(Spark(angle: angle, radius: radius, size: size, tint: Int(next() * 5), seed: next()))
         }
         return all
     }()
 
-    static let tints: [Color] = [OmenTheme.ink, OmenTheme.layer("1"), OmenTheme.layer("2"), OmenTheme.layer("3"),
-                                 OmenTheme.layer(RulePlanner.personalSlot)]
+    static let tints: [Color] = [OmenTheme.ink, OmenTheme.porn, OmenTheme.casino, OmenTheme.words, OmenTheme.screenTime]
+
+    /// Ort eines Lichts zu einem Zeitpunkt und wie weit es schon gefallen ist (0 bis 1).
+    static func place(_ spark: Spark, time: Double, centre: CGPoint, reach: Double) -> (point: CGPoint, fall: Double) {
+        let progress: Double = min(1, max(0, time / IntroView.galaxy))
+        let delay: Double = 0.15 * spark.seed
+        let own: Double = min(1, max(0, (progress - delay) / (1 - delay)))
+        let fall: Double = own * own * (3 - 2 * own)
+        let distance: Double = spark.radius * reach * pow(1 - fall, 1.5)
+        let angle: Double = spark.angle + (2.0 + 5.5 * (1 - spark.radius * 0.4)) * fall * fall * 1.6 + 0.35 * time
+        let flatX: Double = distance * cos(angle)
+        let flatY: Double = distance * sin(angle) * 0.62
+        let turn: Double = MarkGeometry.orbitTurn * Double.pi / 180
+        let point = CGPoint(x: Double(centre.x) + flatX * cos(turn) - flatY * sin(turn),
+                            y: Double(centre.y) + flatX * sin(turn) + flatY * cos(turn))
+        return (point, fall)
+    }
+
+    static func disc(_ centre: CGPoint, radius: CGFloat, squash: CGFloat = 1) -> Path {
+        Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius * squash, width: radius * 2, height: radius * 2 * squash))
+    }
 
     var body: some View {
         Canvas { context, size in
+            context.blendMode = .plusLighter
             let centre = CGPoint(x: size.width / 2, y: size.height / 2)
-            let reach: Double = Double(max(size.width, size.height)) * 0.5
-            let arrive: Double = IntroView.ramp(time, from: 0, to: IntroView.galaxy)
-            let settle: Double = IntroView.ramp(time, from: 2.0, to: IntroView.galaxy + 0.4)
-            let zoom: Double = (1.7 - 0.7 * arrive) * (1 - 0.3 * settle)
-            let dim: Double = 1 - 0.5 * settle
-            let spin: Double = 0.18 * time + 2.4 * arrive
-            let turn: Double = MarkGeometry.orbitTurn * Double.pi / 180
+            let reach: Double = Double(max(size.width, size.height)) * 0.62
+            let appear: Double = min(1, max(0, time / 0.4))
+            let after: Double = max(0, time - IntroView.galaxy)
 
-            let coreAlpha: Double = IntroView.ramp(time, from: 0.2, to: 1.6) * (1 - 0.7 * settle)
-            let coreRadius: CGFloat = CGFloat(reach * 0.2 * zoom)
-            let coreRect = CGRect(x: centre.x - coreRadius, y: centre.y - coreRadius * 0.6, width: coreRadius * 2, height: coreRadius * 1.2)
-            let coreColours: [Color] = [OmenTheme.ink.opacity(0.75 * coreAlpha), OmenTheme.ice.opacity(0.32 * coreAlpha),
-                                        OmenTheme.layer("2").opacity(0.12 * coreAlpha), Color.clear]
-            context.fill(Path(ellipseIn: coreRect),
-                         with: .radialGradient(Gradient(colors: coreColours), center: centre, startRadius: 0, endRadius: coreRadius))
+            if time < IntroView.galaxy + 0.2 {
+                for spark in VortexField.sparks {
+                    let now = VortexField.place(spark, time: time, centre: centre, reach: reach)
+                    let twinkle: Double = 0.55 + 0.45 * pow(sin(time * 3 + spark.seed * 40), 2)
+                    let vanish: Double = 1 - min(1, max(0, (now.fall - 0.92) / 0.08))
+                    let alpha: Double = appear * twinkle * vanish
+                    if alpha <= 0.01 { continue }
+                    let colour: Color = VortexField.tints[min(VortexField.tints.count - 1, max(0, spark.tint))]
+                    // Schweif: vier frühere Orte, jeder kleiner und schwächer.
+                    for step in 1...4 {
+                        let before = VortexField.place(spark, time: time - 0.03 * Double(step), centre: centre, reach: reach)
+                        let radius: CGFloat = CGFloat(spark.size * (1 - 0.14 * Double(step))) / 2
+                        context.fill(VortexField.disc(before.point, radius: radius),
+                                     with: .color(colour.opacity(alpha * (0.6 - 0.13 * Double(step)))))
+                    }
+                    context.fill(VortexField.disc(now.point, radius: CGFloat(spark.size) * 1.6), with: .color(colour.opacity(alpha * 0.14)))
+                    context.fill(VortexField.disc(now.point, radius: CGFloat(spark.size) / 2), with: .color(colour.opacity(alpha)))
+                }
+            }
 
-            for star in GalaxyField.stars {
-                let twinkle: Double = 0.5 + 0.5 * sin(time * (1.2 + 2.4 * star.seed) + star.seed * 40)
-                var point = CGPoint.zero
-                var alpha: Double = 0
-                if star.far {
-                    point = CGPoint(x: star.x * Double(size.width), y: star.y * Double(size.height))
-                    alpha = IntroView.ramp(time, from: 0, to: 0.9) * (0.3 + 0.5 * twinkle)
-                } else {
-                    let angle: Double = star.arm + star.radius * 5.6 - spin * (1.3 - 0.6 * star.radius)
-                    let distance: Double = star.radius * reach * zoom
-                    let flatX: Double = distance * cos(angle)
-                    let flatY: Double = distance * sin(angle) * 0.5
-                    point = CGPoint(x: Double(centre.x) + flatX * cos(turn) - flatY * sin(turn),
-                                    y: Double(centre.y) + flatX * sin(turn) + flatY * cos(turn))
-                    let arrived: Double = min(1, max(0, time * 1.5 - star.radius * 1.3))
-                    alpha = arrived * dim * (0.5 + 0.5 * twinkle)
+            // Der Ring aus Licht um die Mitte: er wird heller und enger, je mehr hineinfällt.
+            let fed: Double = min(1, max(0, (time - 0.4) / 2.4)) * (1 - min(1, after / 0.5))
+            if fed > 0.01 {
+                let ring: CGFloat = CGFloat(46 + 30 * (1 - fed))
+                context.stroke(VortexField.disc(centre, radius: ring, squash: 0.62),
+                               with: .color(OmenTheme.ice.opacity(0.22 * fed)), lineWidth: 18)
+                context.stroke(VortexField.disc(centre, radius: ring, squash: 0.62),
+                               with: .color(OmenTheme.ink.opacity(0.55 * fed)), lineWidth: 5)
+                let heart: CGFloat = CGFloat(18 + 30 * fed)
+                let glow = Gradient(colors: [OmenTheme.ink.opacity(0.95 * fed), OmenTheme.ice.opacity(0.35 * fed), Color.clear])
+                context.fill(VortexField.disc(centre, radius: heart),
+                             with: .radialGradient(glow, center: centre, startRadius: 0, endRadius: heart))
+            }
+
+            // Der Blitz, wenn alles in der Mitte ist.
+            let distance: Double = (time - IntroView.galaxy - 0.12) / 0.24
+            let flash: Double = exp(-distance * distance)
+            if flash > 0.01 {
+                let burst: CGFloat = CGFloat(90 + 900 * after)
+                let light = Gradient(colors: [Color.white.opacity(flash), OmenTheme.ice.opacity(0.5 * flash), Color.clear])
+                context.fill(VortexField.disc(centre, radius: burst),
+                             with: .radialGradient(light, center: centre, startRadius: 0, endRadius: burst))
+            }
+
+            // Danach bleibt ein ruhiger Himmel hinter Zeichen und Namen.
+            let calm: Double = min(1, after / 1.2)
+            if calm > 0.01 {
+                for spark in VortexField.sparks.prefix(140) {
+                    let spot = CGPoint(x: CGFloat(spark.seed) * size.width,
+                                       y: CGFloat((spark.angle / (2 * Double.pi))) * size.height)
+                    let twinkle: Double = 0.3 + 0.7 * pow(sin(time * (0.8 + spark.seed) + spark.seed * 40), 2)
+                    let colour: Color = VortexField.tints[min(VortexField.tints.count - 1, max(0, spark.tint))]
+                    context.fill(VortexField.disc(spot, radius: CGFloat(spark.size) / 3), with: .color(colour.opacity(0.5 * calm * twinkle)))
                 }
-                if alpha <= 0.01 { continue }
-                let colour: Color = GalaxyField.tints[min(GalaxyField.tints.count - 1, max(0, star.tint))]
-                let side: CGFloat = CGFloat(star.size)
-                if !star.far {
-                    // Ein weiter, schwacher Hof: zusammen ergeben die Höfe den Nebel der Arme.
-                    let mist: CGFloat = side * 7
-                    context.fill(Path(ellipseIn: CGRect(x: point.x - mist / 2, y: point.y - mist / 2, width: mist, height: mist)),
-                                 with: .color(colour.opacity(alpha * 0.05)))
-                }
-                if star.size > 1.6 {
-                    let halo: CGFloat = side * 3.2
-                    context.fill(Path(ellipseIn: CGRect(x: point.x - halo / 2, y: point.y - halo / 2, width: halo, height: halo)),
-                                 with: .color(colour.opacity(alpha * 0.18)))
-                }
-                context.fill(Path(ellipseIn: CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)),
-                             with: .color(colour.opacity(alpha)))
             }
         }
         .accessibilityHidden(true)

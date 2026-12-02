@@ -113,6 +113,37 @@ final class CoreTests: XCTestCase {
         // Personal extension: only domains the baseline lacks, plus the search rules.
         XCTAssertEqual(plan["personal"], [SafariRuleCompiler.block("personal.com"), search])
     }
+    func testCasinoListTakesTheLastListSlot() throws {
+        let domains = Set((0..<10).map { "site\($0).com" })
+        let casino = CasinoList(domains: ["zocken.com", "abc-bets.com"],
+                                rules: [ContentRule(trigger: .init(urlFilter: "^https?://[^/?#]*casino"), action: .init(type: "block"))])
+        XCTAssertEqual(casino.contentRules.count, 3)
+        XCTAssertEqual(casino.contentRules.first, SafariRuleCompiler.block("abc-bets.com"))
+        let plan = try RulePlanner.plan(baseline: baseline(domains), policy: ProtectionPolicy(), searchRules: [], shards: 3,
+                                        casino: casino.contentRules)
+        XCTAssertEqual(Set(plan.keys), ["1", "2", "3", "personal"])
+        XCTAssertEqual(RulePlanner.casinoSlot(shards: 3), "3")
+        XCTAssertEqual(plan["3"], casino.contentRules)
+        // Die Liste verteilt sich vollständig auf die Plätze davor.
+        let listed = (plan["1"] ?? []) + (plan["2"] ?? [])
+        XCTAssertEqual(Set(listed.map(\.trigger.urlFilter)), Set(baseline(domains).allDomains.map { SafariRuleCompiler.pattern($0) }))
+        // Eine leere Casino-Liste lässt die Erweiterung gültig, aber wirkungslos.
+        let empty = try RulePlanner.plan(baseline: baseline(domains), policy: ProtectionPolicy(), searchRules: [], shards: 3, casino: [])
+        XCTAssertEqual(empty["3"], [SafariRuleCompiler.neutralRule])
+        var paused = ProtectionPolicy(); paused.paused = true
+        let released = try RulePlanner.plan(baseline: baseline(domains), policy: paused, searchRules: [], shards: 3, casino: casino.contentRules)
+        XCTAssertTrue(released.values.allSatisfy { $0 == [SafariRuleCompiler.neutralRule] })
+    }
+    func testCallToActionSaysWhatToDo() {
+        XCTAssertEqual(snapshot(facts()).callToAction, "Du bist geschützt.")
+        XCTAssertEqual(snapshot(facts(disabled: ["2"])).callToAction, "Schalte 1 Erweiterung in Safari ein.")
+        XCTAssertEqual(snapshot(facts(disabled: ["1", "3"])).callToAction, "Schalte 2 Erweiterungen in Safari ein.")
+        XCTAssertEqual(snapshot(facts(screenTime: false)).callToAction, "Erlaube die Bildschirmzeit.")
+        XCTAssertEqual(snapshot(facts(unconfirmed: ["personal"])).callToAction, "Safari lädt die Regeln.")
+        XCTAssertEqual(snapshot(facts(paused: true)).callToAction, "Der Schutz ist pausiert.")
+        XCTAssertEqual(snapshot(facts(paused: true, releasedUntil: clock.addingTimeInterval(-1))).callToAction, "Der Schutz startet neu.")
+        XCTAssertEqual(snapshot(facts(initialized: false)).callToAction, "Richte Omen ein.")
+    }
     func testReleaseNeutralisesEveryExtension() throws {
         var policy = ProtectionPolicy(); policy.paused = true; policy.manualDomains = ["personal.com"]
         let plan = try RulePlanner.plan(baseline: baseline(["example.com"]), policy: policy, searchRules: [], shards: 2)
@@ -184,7 +215,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.phase, .locked)
         XCTAssertEqual(state.headline, "Schutz bestätigt")
         XCTAssertEqual(state.tone, .confirmed)
-        XCTAssertEqual(state.parts.map({ $0.title }), ["Omen Web Blocker", "Omen Filter Blocker", "Omen Text Blocker", "Omen Individual Blocker", "Bildschirmzeit-Zugriff"])
+        XCTAssertEqual(state.parts.map({ $0.title }), ["Omen Pornografie Blocker 1", "Omen Pornografie Blocker 2", "Omen Casino Blocker", "Omen Wort Filter", "Bildschirmzeit-Zugriff"])
         XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .confirmed }))
         XCTAssertEqual(state.openSummary, "Kein Bauteil offen")
         XCTAssertFalse(state.canRelock)
@@ -193,7 +224,7 @@ final class CoreTests: XCTestCase {
         let state = snapshot(facts(disabled: ["2"]))
         XCTAssertFalse(state.safari[1].seated)
         XCTAssertEqual(state.safari[1].tone, .fault)
-        XCTAssertEqual(state.openSummary, "Offen: Omen Filter Blocker")
+        XCTAssertEqual(state.openSummary, "Offen: Omen Pornografie Blocker 2")
         XCTAssertEqual(state.headline, "Einrichtung prüfen")
         XCTAssertEqual(state.tone, .fault)
         // Die übrigen Bauteile bleiben bestätigt.
@@ -206,7 +237,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(waiting.safari[3].tone, .pending)
         XCTAssertEqual(waiting.headline, "Einrichtung prüfen")
         XCTAssertEqual(waiting.tone, .pending)
-        XCTAssertEqual(waiting.openSummary, "Offen: Omen Individual Blocker")
+        XCTAssertEqual(waiting.openSummary, "Offen: Omen Wort Filter")
         var silent = facts()
         silent.enabled["1"] = nil
         let unknown = snapshot(silent)
@@ -250,7 +281,7 @@ final class CoreTests: XCTestCase {
     }
     func testEveryLayerKeepsItsOwnNameAndRow() {
         XCTAssertEqual(RulePlanner.slots(shards: 3).map({ RulePlanner.slotTitle($0) }),
-                       ["Omen Web Blocker", "Omen Filter Blocker", "Omen Text Blocker", "Omen Individual Blocker"])
+                       ["Omen Pornografie Blocker 1", "Omen Pornografie Blocker 2", "Omen Casino Blocker", "Omen Wort Filter"])
         XCTAssertEqual(RulePlanner.slotTitle("7"), "Omen Blocker 7")
         XCTAssertEqual(snapshot(facts()).parts.count, 5)
     }
@@ -295,8 +326,14 @@ final class CoreTests: XCTestCase {
     }
     func testSnapshotRemovalProtectionAndFunctionSentences() {
         XCTAssertTrue(snapshot(facts(preventAppRemoval: false)).screenTime.detail.hasSuffix("Der Löschschutz ist aus."))
-        XCTAssertEqual(ProtectionSnapshot.function(of: "2", slots: slots), "Sperrt in Safari Teil 2 von 3 des Grundbestands.")
-        XCTAssertTrue(ProtectionSnapshot.function(of: RulePlanner.personalSlot, slots: slots).contains("eigenen Domains"))
+        XCTAssertEqual(ProtectionSnapshot.function(of: "2", slots: slots), "Sperrt in Safari Teil 2 von 2 der Pornografie-Liste.")
+        XCTAssertEqual(ProtectionSnapshot.function(of: "3", slots: slots), "Sperrt Online-Casinos, Sportwetten und Poker in Safari.")
+        XCTAssertTrue(ProtectionSnapshot.function(of: RulePlanner.personalSlot, slots: slots).contains("eigenen Sperren"))
+        // Jedes Bauteil erklärt sich mit eigenen Worten: kein Satz steht zweimal da.
+        let parts = snapshot(facts()).parts
+        XCTAssertEqual(Set(parts.map({ $0.function })).count, parts.count)
+        XCTAssertEqual(Set(parts.map({ $0.purpose })).count, parts.count)
+        XCTAssertTrue(parts.allSatisfy({ !$0.purpose.isEmpty }))
         XCTAssertEqual(PartTone.allCases.map({ $0.word }), ["Bestätigt", "Störung", "Freigegeben", "Offen", "Nicht eingerichtet"])
     }
 }

@@ -65,10 +65,24 @@ enum SafariRuleCompiler {
     }
 }
 
-/// Verteilt die Regeln auf mehrere Safari-Erweiterungen: der Grundbestand in gleich grosse Teile,
-/// persönliche Domains und Suchregeln in eine eigene, kleine Erweiterung.
+/// Mitgelieferte Casino-Liste: die Domains und dazu Regeln für Wörter im Namen einer Website.
+struct CasinoList: Codable, Equatable {
+    var domains: [String]
+    var rules: [ContentRule]
+    /// Grösse der Quelle. Domains, die schon ein Wortfilter trifft, stehen nicht einzeln in `domains`.
+    var listed: Int? = nil
+
+    /// Alle Regeln der Casino-Erweiterung, wie tools/prepare_data.py (casino_rules) sie schreibt.
+    var contentRules: [ContentRule] { domains.sorted().map { SafariRuleCompiler.block($0) } + rules }
+}
+
+/// Verteilt die Regeln auf mehrere Safari-Erweiterungen: die Pornografie-Liste in gleich grosse Teile,
+/// die Casino-Liste in den letzten Listenplatz, persönliche Domains und Wortfilter in eine eigene Erweiterung.
 enum RulePlanner {
     static let personalSlot = "personal"
+
+    /// Regelplatz der Casino-Liste bei `shards` Listenplätzen: der letzte.
+    static func casinoSlot(shards: Int) -> String { String(max(1, shards)) }
 
     static func slots(shards: Int) -> [String] {
         (1...max(1, shards)).map { String($0) } + [personalSlot]
@@ -77,26 +91,31 @@ enum RulePlanner {
     /// Anzeigename der Safari-Erweiterung eines Regelplatzes. Muss zu den Targets im Xcode-Projekt passen.
     static func slotTitle(_ slot: String) -> String {
         switch slot {
-        case "1": return "Omen Web Blocker"
-        case "2": return "Omen Filter Blocker"
-        case "3": return "Omen Text Blocker"
-        case personalSlot: return "Omen Individual Blocker"
+        case "1": return "Omen Pornografie Blocker 1"
+        case "2": return "Omen Pornografie Blocker 2"
+        case "3": return "Omen Casino Blocker"
+        case personalSlot: return "Omen Wort Filter"
         default: return "Omen Blocker \(slot)"
         }
     }
 
-    static func plan(baseline: Baseline, policy: ProtectionPolicy, searchRules: [ContentRule], shards: Int) throws -> [String: [ContentRule]] {
-        let count = max(1, shards)
+    /// Ohne `casino` belegt die Liste alle `shards` Plätze. Mit `casino` trägt der letzte Listenplatz die
+    /// Casino-Regeln, die Liste verteilt sich auf die Plätze davor.
+    static func plan(baseline: Baseline, policy: ProtectionPolicy, searchRules: [ContentRule], shards: Int,
+                     casino: [ContentRule]? = nil) throws -> [String: [ContentRule]] {
+        let total = max(1, shards)
         if policy.paused {
-            return Dictionary(uniqueKeysWithValues: slots(shards: count).map { ($0, [SafariRuleCompiler.neutralRule]) })
+            return Dictionary(uniqueKeysWithValues: slots(shards: total).map { ($0, [SafariRuleCompiler.neutralRule]) })
         }
+        let count = casino == nil ? total : max(1, total - 1)
         let base = baseline.allDomains
         let sorted = base.sorted()
         let size = max(1, (sorted.count + count - 1) / count)
-        guard size <= SafariRuleCompiler.maximumRules else {
+        guard size <= SafariRuleCompiler.maximumRules, (casino?.count ?? 0) <= SafariRuleCompiler.maximumRules else {
             throw OmenError.message("Ein Teil der Liste überschreitet Safaris Limit von 150 000 Regeln. Nichts wurde gekürzt; der letzte gültige Bestand bleibt erhalten.")
         }
         var result: [String: [ContentRule]] = [:]
+        if let casino { result[casinoSlot(shards: total)] = casino.isEmpty ? [SafariRuleCompiler.neutralRule] : casino }
         for index in 0..<count {
             let start = min(index * size, sorted.count)
             let end = min(start + size, sorted.count)
@@ -113,9 +132,11 @@ enum RulePlanner {
     }
 
     /// Fertig kodierte Regeldateien je Erweiterung. Schrägstriche bleiben unmaskiert, das spart rund 3 Bytes je Regel.
-    static func encodedPlan(baseline: Baseline, policy: ProtectionPolicy, searchRules: [ContentRule], shards: Int) throws -> [String: Data] {
+    static func encodedPlan(baseline: Baseline, policy: ProtectionPolicy, searchRules: [ContentRule], shards: Int,
+                            casino: [ContentRule]? = nil) throws -> [String: Data] {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
-        return try plan(baseline: baseline, policy: policy, searchRules: searchRules, shards: shards).mapValues { try encoder.encode($0) }
+        return try plan(baseline: baseline, policy: policy, searchRules: searchRules, shards: shards, casino: casino)
+            .mapValues { try encoder.encode($0) }
     }
 }

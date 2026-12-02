@@ -8,7 +8,7 @@
   "rawDomainLines": 92280,
   "uniqueSourceDomainsAfterExclusions": 92278,
   "baselineUniqueDomains": 92278,
-  "safariRules": 93148,
+  "safariRules": 122636,
   "excludedSharedPlatformDomains": [
     "fansly.com",
     "onlyfans.com"
@@ -33,27 +33,81 @@
     "redirect_unresolved": 3,
     "shared_platform_or_redirect_excluded": 5
   },
-  "searchRules": 870,
+  "searchRules": 1318,
   "ruleFiles": {
     "1": {
-      "rules": 30760,
-      "bytes": 3470357,
-      "sha256": "0869cdaf169a60ff810a78edf59ee481414f983c3c8779ad9af676cee75dba12"
+      "rules": 46139,
+      "bytes": 5200524,
+      "sha256": "3d38f7a7a47f2e09c140c9d20b8e66f86ce0a8ae3db3c69b66035e173b2f206f"
     },
     "2": {
-      "rules": 30760,
-      "bytes": 3462221,
-      "sha256": "f6ecea6d363106fdffc12f1c15c8fa7192f4c7162a2fde2e7bdf8b40d29ba246"
+      "rules": 46139,
+      "bytes": 5182092,
+      "sha256": "d8d807860d78f816f7da7a9901a2689cd0815da7b92f5070a43fa5055bb6509a"
     },
     "3": {
-      "rules": 30758,
-      "bytes": 3450039,
-      "sha256": "5e5f5c36fb536ba0e4919d40742432a310b00dd6c8678fc2679cca8213883e77"
+      "rules": 29040,
+      "bytes": 3287698,
+      "sha256": "b57f395cb101d8635e68001f46cdd7d100b23d0c5c9d082ab764cd3f3b16f050"
     },
     "personal": {
-      "rules": 870,
-      "bytes": 145791,
-      "sha256": "b5d8c54a24ede4dbefa8a470b32801a03523283ccf8c9ad5a4740b872afd6389"
+      "rules": 1318,
+      "bytes": 218567,
+      "sha256": "86ab9532f555c76e9efd0084863b9bb4e9fea14f74fa5fd0e512afec41ffb284"
     }
+  },
+  "casino": {
+    "source": "https://github.com/hagezi/dns-blocklists",
+    "file": "wildcard/gambling.mini-onlydomains.txt",
+    "licence": "GPL-3.0",
+    "rawSHA256": "dae05c6bbd9b1b5ef5c9386a5ce0bb184db8278b46791e61a8ee1e07247ad237",
+    "domains": 53241,
+    "rules": 29040,
+    "hostWords": [
+      "casino",
+      "kasino",
+      "onlinecasino",
+      "sportwetten",
+      "roulette",
+      "blackjack",
+      "jackpot",
+      "poker",
+      "bookmaker",
+      "betting",
+      "gambling",
+      "gluecksspiel",
+      "spielautomat",
+      "slotmachine"
+    ],
+    "venueHostWords": [
+      "bordell",
+      "stripclub",
+      "strip-club",
+      "striptease",
+      "tabledance",
+      "lapdance",
+      "laufhaus",
+      "saunaclub",
+      "sauna-club",
+      "fkkclub",
+      "fkk-club",
+      "sexclub",
+      "sex-club",
+      "swingerclub",
+      "sexkino",
+      "sexshop",
+      "sexkontakt",
+      "sexkontakte",
+      "sextreff",
+      "sexdate",
+      "sexanzeigen",
+      "erotikstudio",
+      "erotikmassage",
+      "escort",
+      "escorts",
+      "callgirl",
+      "callgirls",
+      "porn"
+    ]
   }
 }

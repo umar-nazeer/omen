@@ -59,6 +59,18 @@ def pattern(domain): return '^https?://([^/?#]*[.@])?'+domain.replace('.','\\.')
 
 SHARDS = 3
 PERSONAL = 'personal'
+# The last list slot carries the casino list; the pornography list uses the slots before it.
+CASINO = str(SHARDS)
+REQUIRED_CASINO = {'bet365.com','pokerstars.com','bwin.com','stake.com','tipico.de'}
+# Words inside a host name. Chosen to be unambiguous: no "bet", "slot" or "wett", which sit inside ordinary words.
+CASINO_HOST_WORDS = ('casino kasino onlinecasino sportwetten roulette blackjack jackpot poker bookmaker '
+                     'betting gambling gluecksspiel spielautomat slotmachine').split()
+VENUE_HOST_WORDS = ('bordell stripclub strip-club striptease tabledance lapdance laufhaus saunaclub sauna-club '
+                    'fkkclub fkk-club sexclub sex-club swingerclub sexkino sexshop sexkontakt sexkontakte sextreff '
+                    'sexdate sexanzeigen erotikstudio erotikmassage escort escorts callgirl callgirls porn').split()
+def host_word_rule(word):
+    # Any http(s) address whose host contains the word. The host ends at the first slash, question mark or hash.
+    return {'trigger': {'url-filter': '^https?://[^/?#]*' + word}, 'action': {'type': 'block'}}
 NEUTRAL = {'trigger': {'url-filter': '^https?://omen-disabled\\.invalid/'}, 'action': {'type': 'block'}}
 def slots(shards=SHARDS): return [str(i) for i in range(1, shards+1)] + [PERSONAL]
 
@@ -82,11 +94,17 @@ SEARCH_WORDS = ('porn porno pornos pornography pornografie pornographie pornogra
                 'xnxx xhamster youporn redtube '
                 # Unambiguous additions. Plain "sex" stays out: it would also block education and health searches.
                 'xxx hentai nudes milf milfs blowjob camgirl camgirls rule34 pornstar pornstars '
-                'nacktbilder nacktfotos nacktvideos sexfotos onlyfans').split()
+                'nacktbilder nacktfotos nacktvideos sexfotos onlyfans '
+                # Casino and venues: the same filter covers gambling, brothels, strip clubs and escort offers.
+                'casino kasino onlinecasino casinos sportwetten roulette blackjack poker gambling gluecksspiel '
+                'bordell bordelle stripclub stripclubs striptease tabledance laufhaus saunaclub sexclub '
+                'swingerclub escort escorts callgirl callgirls erotikmassage sexkino').split()
 SEARCH_PHRASES = ['adult webcam', 'adult webcams', 'adult livecam', 'adult cams',
                   'sex cam', 'sex cams', 'sex videos', 'sex bilder', 'sex fotos',
                   'nude webcam', 'nude livecam', 'nackt cam', 'nackt webcam',
-                  'nackte frauen', 'nackte girls', 'naked girls', 'naked women', 'nude girls', 'nude women']
+                  'nackte frauen', 'nackte girls', 'naked girls', 'naked women', 'nude girls', 'nude women',
+                  'online casino', 'sport wetten', 'strip club', 'sauna club', 'fkk club', 'sex club',
+                  'erotische massage', 'erotik massage']
 
 def search_rules():
     # Match the query parameter of search endpoints, never arbitrary pages or URL fragments.
@@ -99,7 +117,11 @@ def search_rules():
             # Two optional prefixes handle both form encodings without regex alternation.
             expression = query + r'([^&#]*[+._-])?([^&#]*%20)?' + term + r'([^a-z0-9].*)?$'
             rules.append({'trigger': {'url-filter': expression}, 'action': {'type': 'block'}})
-    return rules
+    return rules + [host_word_rule(word) for word in VENUE_HOST_WORDS]
+
+def casino_rules(domains):
+    """Rules of the casino slot: one per listed domain, then the host words."""
+    return [block(d) for d in sorted(set(domains))] + [host_word_rule(word) for word in CASINO_HOST_WORDS]
 
 def compile_rules(domains, limit=150000, search=()):
     domains=set(domains)
@@ -108,25 +130,52 @@ def compile_rules(domains, limit=150000, search=()):
 
 def block(domain): return {'trigger':{'url-filter':pattern(domain)},'action':{'type':'block'}}
 
-def plan_rules(domains, personal=(), search=(), shards=SHARDS, limit=150000):
-    """Mirror of RulePlanner.plan: the baseline in equal contiguous parts, personal domains and search rules apart."""
-    base=set(domains); ordered=sorted(base); size=max(1,-(-len(ordered)//shards))
-    if size>limit: raise ValueError('Safari capacity exceeded; no truncation')
+def plan_rules(domains, personal=(), search=(), shards=SHARDS, limit=150000, casino=None):
+    """Mirror of RulePlanner.plan: the baseline in equal contiguous parts, personal domains and search rules apart.
+    With casino rules the last list slot carries them and the baseline uses the slots before it."""
+    parts=shards if casino is None else max(1,shards-1)
+    base=set(domains); ordered=sorted(base); size=max(1,-(-len(ordered)//parts))
+    if size>limit or (casino is not None and len(casino)>limit): raise ValueError('Safari capacity exceeded; no truncation')
     result={}
-    for index in range(shards):
+    for index in range(parts):
         part=[block(d) for d in ordered[index*size:(index+1)*size]]
         result[str(index+1)]=part or [NEUTRAL]
+    if casino is not None: result[str(shards)]=list(casino) or [NEUTRAL]
     own=[block(d) for d in sorted(set(personal)-base)]+list(search)
     if len(own)>limit: raise ValueError('Safari capacity exceeded; no truncation')
     result[PERSONAL]=own or [NEUTRAL]
     return result
 
-def write_rule_files(project, baseline, search):
+def casino_domains(project, normalizer):
+    """Casino list bundled with the project: parsed like the baseline, shared platforms left out."""
+    source=(Path(project)/'Omen/Resources/Data/hagezi-gambling-source.txt').read_bytes()
+    domains=set()
+    for line in source.decode('utf8').splitlines():
+        line=line.strip()
+        if not line or line.startswith('#') or any(c in line for c in '/:@?#'): continue
+        # The source also lists whole public suffixes and a few malformed names; those are left out, never widened.
+        try: domain=normalizer.normalize(line)
+        except (ValueError, UnicodeError): continue
+        if any(covers(p,domain) for p in SHARED): continue
+        domains.add(domain)
+    if len(domains)<1000: raise ValueError('empty or implausibly small casino list')
+    if not REQUIRED_CASINO.issubset(domains): raise ValueError('required casino domains missing')
+    return domains,source
+
+def write_casino(project, domains, baseline):
+    """casino.json for the app: the domains (without those the baseline already blocks) and the host-word rules."""
+    # A domain that carries one of the host words is already blocked by that word's rule: no second rule for it.
+    own=sorted(d for d in set(domains)-set(baseline) if not any(word in d for word in CASINO_HOST_WORDS))
+    record={'domains':own,'rules':[host_word_rule(word) for word in CASINO_HOST_WORDS],'listed':len(set(domains))}
+    (Path(project)/'Omen/Resources/Data/casino.json').write_text(json.dumps(record,separators=(',',':')),encoding='utf8')
+    return casino_rules(own)
+
+def write_rule_files(project, baseline, search, casino=None):
     """One bundled fallback file per Safari extension. Returns manifest details."""
     folder=Path(project)/'ContentBlocker'; details={}
     old=folder/'baseline-rules.json'
     if old.exists(): old.unlink()
-    for slot,rules in plan_rules(baseline, search=search).items():
+    for slot,rules in plan_rules(baseline, search=search, casino=casino).items():
         data=json.dumps(rules,separators=(',',':')).encode('utf8')
         (folder/f'rules-{slot}.json').write_bytes(data)
         details[slot]={'rules':len(rules),'bytes':len(data),'sha256':sha(data)}
@@ -162,7 +211,8 @@ def build(work, project):
     search=search_rules()
     (data/'search-rules.json').write_text(json.dumps(search,separators=(',',':')),encoding='utf8')
     rules=compile_rules(baseline, search=search)
-    rule_files=write_rule_files(project, baseline, search)
+    gambling,_=casino_domains(project,normalizer)
+    rule_files=write_rule_files(project, baseline, search, write_casino(project,gambling,baseline))
     manifest={'retrievedAt':record['retrievedAt'],'source':'https://github.com/hagezi/dns-blocklists',
               'sourceURL':f'https://raw.githubusercontent.com/hagezi/dns-blocklists/{revision}/wildcard/nsfw-onlydomains.txt',
               'revision':revision,'licence':'GPL-3.0','rawSHA256':sha(source),'rawDomainLines':sum(bool(x.strip()) and not x.lstrip().startswith('#') for x in source.decode().splitlines()),
@@ -214,9 +264,14 @@ def regenerate(project):
     if old.exists(): old.unlink()
     search=search_rules()
     (data/'search-rules.json').write_text(json.dumps(search,separators=(',',':')),encoding='utf8')
-    manifest['safariRules']=len(baseline)+len(search)
+    gambling,gambling_source=casino_domains(project,normalizer)
+    casino=write_casino(project,gambling,baseline)
+    manifest['casino']={'source':'https://github.com/hagezi/dns-blocklists','file':'wildcard/gambling.mini-onlydomains.txt',
+                        'licence':'GPL-3.0','rawSHA256':sha(gambling_source),'domains':len(gambling),'rules':len(casino),
+                        'hostWords':CASINO_HOST_WORDS,'venueHostWords':VENUE_HOST_WORDS}
+    manifest['safariRules']=len(baseline)+len(search)+len(casino)
     manifest['searchRules']=len(search)
-    manifest['ruleFiles']=write_rule_files(project, baseline, search)
+    manifest['ruleFiles']=write_rule_files(project, baseline, search, casino)
     manifest['scope']='Safari website rules in several extensions; Screen Time adds Apple\'s web filter and app shields; no iPhone verification'
     (data/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
     print(json.dumps({k:manifest[k] for k in ('baselineUniqueDomains','safariRules','searchRules','ruleFiles')},indent=2))
