@@ -37,7 +37,7 @@ struct HomeView: View {
     private func figures(_ state: SavedState) -> HomeFigures {
         let days = ProtectionStreak.days(since: state.policy.protectedSince, paused: state.policy.paused)
         return HomeFigures(domains: model.domainCount, manualDomains: state.policy.manualDomains.count,
-                           apps: (try? model.selectedApps(essential: false).count) ?? 0,
+                           apps: (try? model.blockedApps().count) ?? 0,
                            streak: ProtectionStreak.label(days: days),
                            warnings: model.events.filter { $0.level == .warning }.count,
                            listRetrieved: state.baseline.retrievedAt, lastReload: model.lastSafariReload, lastCheck: model.lastListCheck)
@@ -60,8 +60,12 @@ struct HomeContent: View {
                 hero
                 if snapshot.canRelock {
                     Button(action: relock) {
-                        Label("Alle Omen-Sperren aktivieren", systemImage: "lock.fill").font(.headline)
-                            .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
+                        HStack(spacing: 8) {
+                            Image(systemName: "lock.fill").symbolEffect(.bounce, value: snapshot.canRelock)
+                            Text("Alle Omen-Sperren aktivieren")
+                        }
+                        .font(.headline)
+                        .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
                     }
                     .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16))
                 }
@@ -97,12 +101,13 @@ struct HomeContent: View {
             .accessibilityLabel("Bauteile ansehen")
             .accessibilityValue(snapshot.openSummary)
 
-            Label {
-                Text(snapshot.headline).foregroundStyle(OmenTheme.ink)
-            } icon: {
-                Image(systemName: OmenTheme.symbol(snapshot.tone)).foregroundStyle(colour)
+            HStack(spacing: 6) {
+                GlowSymbol(name: headlineSymbol, color: colour, size: 18, motion: headlineMotion, halo: false)
+                Text(snapshot.headline).font(.title2.bold()).foregroundStyle(OmenTheme.ink)
+                    .contentTransition(.opacity)
             }
-            .font(.title2.bold())
+            .animation(.easeInOut(duration: 0.4), value: snapshot.headline)
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
@@ -116,26 +121,56 @@ struct HomeContent: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Symbol des Zustands: offenes Schloss bei einer Freigabe, Schild bei bestätigtem Schutz, Warnung bei einer Störung.
+    private var headlineSymbol: String {
+        switch snapshot.tone {
+        case .confirmed: return "checkmark.shield.fill"
+        case .released: return "lock.open.fill"
+        case .fault: return "exclamationmark.triangle.fill"
+        case .pending: return "clock.fill"
+        case .idle: return "circle.dashed"
+        }
+    }
+
+    private var headlineMotion: GlowSymbol.Motion {
+        switch snapshot.tone {
+        case .confirmed: return .breathe
+        case .released: return .wiggle
+        case .fault: return .pulse
+        case .pending: return .rotate
+        case .idle: return .still
+        }
+    }
+
     // MARK: Zahlen
 
     private var tiles: some View {
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
-            tile(figures.domains.formatted(.number), "Websites in der Sperrliste")
-            tile(figures.manualDomains.formatted(.number), figures.manualDomains == 1 ? "eigene Website" : "eigene Websites")
-            tile(figures.apps.formatted(.number), figures.apps == 1 ? "gesperrte App" : "gesperrte Apps")
+            tile(figures.domains, "Websites in der Sperrliste", symbol: "shield.lefthalf.filled", color: OmenTheme.layer("1"), motion: .breathe)
+            tile(figures.manualDomains, figures.manualDomains == 1 ? "eigene Website" : "eigene Websites",
+                 symbol: "hand.raised.fill", color: OmenTheme.layer(RulePlanner.personalSlot), motion: .wiggle)
+            tile(figures.apps, figures.apps == 1 ? "gesperrte App" : "gesperrte Apps",
+                 symbol: "lock.app.dashed", color: OmenSymbols.appsColor, motion: .bounce)
         }
     }
 
-    private func tile(_ value: String, _ label: String) -> some View {
+    private func tile(_ value: Int, _ label: String, symbol: String, color: Color, motion: GlowSymbol.Motion) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(OmenTheme.ink)
+            GlowSymbol(name: symbol, color: color, size: 15, motion: motion)
+                .padding(.leading, -6).padding(.top, -6)
+            Text(value.formatted(.number)).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(OmenTheme.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
+                .contentTransition(.numericText(value: Double(value)))
+                .animation(.snappy, value: value)
             Text(label).font(.caption).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading).padding(14)
         .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(OmenTheme.line, lineWidth: 1) }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [color.opacity(0.55), OmenTheme.line], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+        }
         .accessibilityElement(children: .combine)
     }
 
@@ -145,7 +180,7 @@ struct HomeContent: View {
         GraphiteCard {
             Text("Bauteile").font(.headline).foregroundStyle(OmenTheme.ink)
             ForEach(snapshot.parts) { part in
-                StatusLine(title: part.title, detail: part.detail, tone: part.tone, layer: OmenTheme.layer(part.id))
+                StatusLine(title: part.title, detail: part.detail, tone: part.tone, layer: OmenTheme.layer(part.id), partID: part.id)
             }
             Rectangle().fill(OmenTheme.line).frame(height: 1).accessibilityHidden(true)
             NavigationLink { ProtectionDetailView() } label: { row("circle.hexagongrid", "Alle Bauteile ansehen", snapshot.openSummary) }
@@ -176,7 +211,7 @@ struct HomeContent: View {
 
     private func row(_ symbol: String, _ title: String, _ detail: String?, chevron: Bool = true) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(OmenTheme.ice).frame(width: 22)
+            GlowSymbol(name: symbol, color: OmenTheme.ice, size: 14, motion: .still)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(OmenTheme.ink)
                 if let detail {

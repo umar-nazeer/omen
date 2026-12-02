@@ -11,6 +11,12 @@ struct AdministrationView: View {
 
     var body: some View {
         Form {
+            Section {
+                GlowHeader(symbol: "key.fill", color: OmenSymbols.adminColor, motion: .breathe,
+                           title: "Verwaltung",
+                           text: "Freigeben, Löschschutz und Passwort. Alles, was den Schutz schwächt, braucht das Passwort der Vertrauensperson.")
+            }
+            .listRowBackground(Color.clear)
             // Der Zustand steht über den Eingaben. Er ändert sich erst, wenn das Modell die Änderung bestätigt hat.
             if let snapshot = model.snapshot() {
                 Section { ProtectionStatusRow(snapshot: snapshot) }

@@ -181,12 +181,29 @@ class ProjectTests(unittest.TestCase):
         shields=(ROOT/'Shared/ShieldEnforcer.swift').read_text(encoding='utf8')
         self.assertIn('try await verify(password)', app)
         self.assertIn('try await commit(next, authenticated: released)', app)
-        self.assertIn('selected.isDisjoint',app)
+        # Pflicht-Apps gibt es nicht mehr: Gesperrt wird genau die Auswahl, ein alter Pflicht-Eintrag nimmt nichts aus.
+        self.assertIn('next.essentialApps = nil',app)
+        self.assertIn('essentialApps: nil',app)
+        self.assertNotIn('essential:',app)
         self.assertIn('settings.shield.applications',shields)
         self.assertIn('settings.webContent.blockedByFilter',shields)
         self.assertIn('settings.application.denyAppRemoval',shields)
         self.assertNotIn('ignore-previous-rules',compiler)
         self.assertNotIn('addException',app)
+    def test_safari_reload_has_a_deadline(self):
+        # Antwortet Safari nicht, darf Omen nicht endlos laden: jede Abfrage hat eine Frist.
+        safari=(ROOT/'Omen/System/SafariController.swift').read_text(encoding='utf8')
+        app=(ROOT/'Omen/App/AppModel.swift').read_text(encoding='utf8')
+        root=(ROOT/'Omen/UI/RootView.swift').read_text(encoding='utf8')
+        self.assertIn('timeout: TimeInterval',safari)
+        self.assertEqual(safari.count('gate.claim()'),4)
+        self.assertNotIn('SafariController.reload(slot)',app)
+        self.assertNotIn('.disabled(model.busy)',root)
+        self.assertNotIn('guard !working else { return }\n        working = true; busy = true\n        Task',app)
+    def test_screen_time_loss_is_confirmed_before_logging(self):
+        app=(ROOT/'Omen/App/AppModel.swift').read_text(encoding='utf8')
+        body=app[app.index('private func synchronize()'):]
+        self.assertLess(body.index('appAccess = await readScreenTimeAccess()'),body.index('observeProtection()'))
     def test_weakening_actions_verify_the_password_first(self):
         app=(ROOT/'Omen/App/AppModel.swift').read_text(encoding='utf8')
         for name in ['removeWebsite','setAppRemovalProtection','removeApp']:

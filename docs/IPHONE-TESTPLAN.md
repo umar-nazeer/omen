@@ -1,7 +1,7 @@
 # Offene iPhone-Prüfungen
 
 1. App und alle Erweiterungen signieren und bauen. Alle vier Omen-Einträge in Safari aktivieren. Die Übersicht muss jede Erweiterung einzeln als aktiviert und bestätigt zeigen.
-2. Pflicht-Apps, eine entbehrliche Test-App und example.org vormerken. Test-App und Website müssen gesperrt sein, Pflicht-Apps und example.com erreichbar.
+2. Eine entbehrliche Test-App und example.org vormerken. Test-App und Website müssen gesperrt sein.
 3. Je eine Domain aus jedem Teil des Grundbestands in Safari öffnen (Anfang, Mitte, Ende der sortierten Liste). Dauer des ersten Ladens der Regeln notieren.
 4. Eine Erweiterung in Safari deaktivieren, Omen öffnen: Warnung im Protokoll. Wieder aktivieren: Omen lädt die Regeln nach.
 5. Apples Filter: eine gelistete Seite und example.org in einem zweiten Browser und in einem In-App-Browser öffnen. Prüfen, ob Safari kein privates Surfen mehr anbietet. Verhalten auf jeder unterstützten iOS-Version notieren.
@@ -9,7 +9,7 @@
 7. Befristet freigeben (15 Minuten), Omen schliessen. Nach Ablauf müssen App-Sperren und Apples Filter ohne Öffnen von Omen wieder gelten. Omen öffnen: Safari-Regeln wieder aktiv, Eintrag im Protokoll.
 8. Unbegrenzt freigeben, erneut sperren, mehrfach umschalten, iPhone neu starten.
 9. Löschschutz: bei aktiver Sperre versuchen, Omen und eine andere App zu löschen. Während einer Freigabe muss das Löschen möglich sein. Datum und Uhrzeit dürfen sich bei aktiver Sperre nicht manuell ändern lassen.
-10. Eigene Website und gesperrte App entfernen: nur mit Passwort. Pflicht-App streichen: ohne Passwort.
+10. Eigene Website und gesperrte App entfernen: nur mit Passwort.
 11. Passwort ändern. Zurücksetzen anfragen: vor Ablauf von 7 Tagen kein neues Passwort; die richtige Passworteingabe löscht die Anfrage.
 12. Bildschirmzeit-Zugriff in den Einstellungen entziehen, Omen öffnen: Warnung im Protokoll, Übersicht meldet die Lücke. Zugriff wieder erteilen: Sperren gelten wieder.
 13. Omen löschen (während einer Freigabe) und neu installieren: Einrichtung verlangt das bisherige Passwort, Protokoll vermerkt die Neuinstallation.

@@ -50,10 +50,22 @@ struct RootView: View {
                 }
             }
         }
-        .disabled(model.busy)
+        // Die App bleibt bedienbar, während Omen arbeitet. Weitere Änderungen warten in der Reihe, statt verloren zu gehen.
         .overlay(alignment: .top) {
-            if model.busy { HStack { ProgressView(); Text("Änderung wird geprüft …").font(.footnote) }.padding().background(.regularMaterial, in: Capsule()).padding(.top) }
+            if model.busy {
+                HStack(spacing: 8) {
+                    GlowSymbol(name: "arrow.triangle.2.circlepath", color: OmenTheme.ice, size: 13, motion: .rotate, halo: false)
+                    Text(model.busyText).font(.footnote).contentTransition(.opacity)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+            }
         }
+        .animation(.snappy, value: model.busy)
+        .animation(.easeInOut(duration: 0.25), value: model.busyText)
         .alert("Omen", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("Verstanden", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }

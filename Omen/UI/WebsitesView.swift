@@ -8,6 +8,12 @@ struct WebsitesView: View {
     var body: some View {
         List {
             Section {
+                GlowHeader(symbol: "globe", color: OmenTheme.layer("1"), motion: .rotate,
+                           title: "Websites sperren",
+                           text: "\((model.domainCount).formatted()) Websites sind bereits gesperrt. Hier ergänzt du eigene.")
+            }
+            .listRowBackground(Color.clear)
+            Section {
                 TextField("Website oder vollständige URL", text: $input).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityLabel("Zusätzlich zu sperrende Website")
                 Button("Website sperren", systemImage: "plus.circle.fill") {
@@ -20,10 +26,13 @@ struct WebsitesView: View {
             Section {
                 if model.state?.policy.manualDomains.isEmpty != false { Text("Noch keine persönlichen Ergänzungen.").foregroundStyle(.secondary) }
                 ForEach(model.state?.policy.manualDomains ?? [], id: \.self) { domain in
+                    HStack(spacing: 12) {
+                    GlowSymbol(name: "hand.raised.fill", color: OmenTheme.layer(RulePlanner.personalSlot), size: 12, motion: .still)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(domain).font(.body.weight(.medium)).textSelection(.enabled)
                         Text("Für den Safari-Inhaltsblocker gespeichert")
                             .font(.caption).foregroundStyle(.secondary)
+                    }
                     }
                     .swipeActions {
                         Button("Entfernen") { removing = domain }.tint(.red)

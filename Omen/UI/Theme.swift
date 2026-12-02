@@ -105,15 +105,28 @@ struct StatusLine: View {
     var tone: PartTone
     /// Farbe der Ebene als schmaler Balken am Zeilenanfang. nil: kein Balken.
     var layer: Color? = nil
+    /// Bauteil, dessen leuchtendes Symbol statt des Balkens erscheint. Es bewegt sich nur, solange das Bauteil bestätigt ist.
+    var partID: String? = nil
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            if let layer {
+        HStack(alignment: .center, spacing: 12) {
+            if let partID {
+                let symbol = OmenSymbols.part(partID)
+                GlowSymbol(name: symbol.name, color: tone == .confirmed ? (layer ?? OmenTheme.ice) : OmenTheme.color(tone),
+                           size: 15, motion: tone == .confirmed ? symbol.motion : .still)
+            } else if let layer {
                 Capsule().fill(layer).frame(width: 4, height: 34)
                     .shadow(color: layer.opacity(0.6), radius: 4).accessibilityHidden(true)
             }
-            Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
+            if partID == nil {
+                Image(systemName: OmenTheme.symbol(tone)).foregroundStyle(OmenTheme.color(tone)).frame(width: 22)
+            }
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.subheadline.weight(.semibold))
+                HStack(spacing: 6) {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    if partID != nil {
+                        Image(systemName: OmenTheme.symbol(tone)).font(.caption).foregroundStyle(OmenTheme.color(tone))
+                    }
+                }
                 Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }

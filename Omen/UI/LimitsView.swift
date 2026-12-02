@@ -9,7 +9,7 @@ struct LimitsView: View {
                 Text("Ohne Bildschirmzeit-Zugriff übernehmen andere Browser keine Omen-Regeln. Du kannst einen auswählbaren Browser als ganze App sperren.")
             }
             Section("Apps") {
-                Text("Omen verwendet Apples Bildschirmzeit-Auswahl. Du wählst einzelne Apps selbst; iOS zeigt ihr Symbol und ihren Namen. Omen erhält nur nicht lesbare Kennungen. Deine festgelegten Pflicht-Apps bleiben frei.")
+                Text("Omen verwendet Apples Bildschirmzeit-Auswahl. Du wählst einzelne Apps selbst; iOS zeigt ihr Symbol und ihren Namen. Omen erhält nur nicht lesbare Kennungen. Gesperrt wird nur, was du auswählst.")
                 Text("Solange Omen sperrt, verhindert der Löschschutz das Löschen von Apps und iOS verlangt die automatische Uhrzeit.")
                 Text("iOS entscheidet, welche Apps auswählbar sind. Auf deinem eigenen Gerät kannst du den Bildschirmzeit-Zugriff in den Einstellungen widerrufen. Omen bemerkt das beim nächsten Öffnen und vermerkt es im Protokoll.")
             }
