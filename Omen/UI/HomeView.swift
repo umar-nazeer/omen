@@ -46,7 +46,7 @@ struct HomeView: View {
         let days = ProtectionStreak.days(since: state.policy.protectedSince, paused: state.policy.paused)
         return HomeFigures(domains: model.domainCount, casinoDomains: model.casinoCount,
                            manualDomains: state.policy.manualDomains.count,
-                           apps: (try? model.selectedApps(essential: false).count) ?? 0,
+                           apps: ((try? model.selectedApps(essential: false).count) ?? 0) + state.policy.blockedBundles.count,
                            streak: ProtectionStreak.label(days: days), days: days,
                            warnings: model.events.filter { $0.level == .warning }.count,
                            listRetrieved: state.baseline.retrievedAt, lastReload: model.lastSafariReload, lastCheck: model.lastListCheck)
@@ -79,7 +79,8 @@ struct HomeContent: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                headline.staggered(0, shown: appeared)
+                about.staggered(0, shown: appeared)
+                headline.staggered(1, shown: appeared)
                 hero.staggered(1, shown: appeared)
                 if let part = snapshot.parts.first(where: { $0.id == selected }) {
                     PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
@@ -133,13 +134,55 @@ struct HomeContent: View {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selected = selected == id ? nil : id }
     }
 
+    // MARK: Was Poleward ist
+
+    /// Zuoberst steht, wozu die App da ist: ein Titel und je ein grosser Satz pro Kategorie in ihrer Farbe.
+    private var about: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Poleward hält dich auf Kurs.")
+                    .font(.system(.largeTitle, design: .rounded).weight(.heavy)).foregroundStyle(Color.white)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text("Vier Ebenen sperren, was dich zurückwirft. Öffnen kann sie nur deine Vertrauensperson.")
+                    .font(.title3.weight(.medium)).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            }
+            mission("1", "Pornografie", "Über \(figures.domains.formatted(.number)) Porno-Seiten bleiben leer.")
+            mission("3", "Casino", "Online-Casinos, Wetten und Poker sind gesperrt.")
+            mission(RulePlanner.personalSlot, "Wort-Filter", "Suchbegriffe und verdächtige Adressen werden abgefangen.")
+            mission(PartStatus.screenTimeID, "Bildschirmzeit", "Der Schutz gilt auch in anderen Browsern und in Apps.")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+    }
+
+    private func mission(_ id: String, _ name: String, _ sentence: String) -> some View {
+        let colour = OmenTheme.layer(id)
+        return HStack(alignment: .top, spacing: 14) {
+            Image(systemName: OmenTheme.glyph(id))
+                .font(.title3.weight(.bold)).foregroundStyle(OmenTheme.graphite)
+                .frame(width: 46, height: 46)
+                .background(colour, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: colour.opacity(0.6), radius: 8)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name.uppercased()).font(.caption.weight(.bold)).tracking(1.6).foregroundStyle(colour)
+                Text(sentence).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { select(snapshot.parts.first(where: { OmenTheme.category($0.id) == OmenTheme.category(id) })?.id) }
+        .accessibilityElement(children: .combine)
+    }
+
     // MARK: Der grosse Satz
 
     private var headline: some View {
         let colour = OmenTheme.color(snapshot.tone)
         return VStack(spacing: 10) {
             Text(snapshot.callToAction)
-                .font(.system(.largeTitle, design: .rounded).weight(.heavy))
+                .font(.system(.title, design: .rounded).weight(.heavy))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -153,6 +196,16 @@ struct HomeContent: View {
             .foregroundStyle(colour)
             .padding(.horizontal, 14).padding(.vertical, 7)
             .background(colour.opacity(0.14), in: Capsule())
+            // Was zu tun ist, lässt sich gleich hier erledigen.
+            if let part = snapshot.openParts.first,
+               let step = PartPanel.suggestion(for: part, openSafari: openSafari, allowScreenTime: allowScreenTime, reloadSafari: reloadSafari) {
+                Button(action: step.run) {
+                    Label(step.title, systemImage: step.symbol).font(.headline)
+                        .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).tint(OmenTheme.layer(part.id))
+                .padding(.top, 4)
+            }
         }
         .frame(maxWidth: .infinity)
     }

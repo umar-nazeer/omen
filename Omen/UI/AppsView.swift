@@ -2,6 +2,8 @@ import FamilyControls
 import ManagedSettings
 import SwiftUI
 
+/// Apps sperren: zuoberst drei Gruppen bekannter Apps (Social Media, Games, Browser), die sich beim Namen
+/// anwählen und sperren lassen. Darunter das Auswahlfenster von iOS für jede andere App und die Pflicht-Apps.
 struct AppsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var selection = FamilyActivitySelection()
@@ -9,29 +11,61 @@ struct AppsView: View {
     @State private var showPicker = false
     @State private var hasDraft = false
     @State private var removing: ApplicationToken?
+    /// Katalog-App, deren Sperre gerade mit Passwort entfernt wird.
+    @State private var unblocking: String?
     @State private var password = ""
+    /// Im Katalog angewählte, noch nicht gesperrte Apps.
+    @State private var picked: Set<String> = []
     /// Kurze Bestätigung nach einer neuen Sperre.
     @State private var toast = false
+    @State private var appeared = false
 
-    private var blockedCount: Int { (try? model.selectedApps(essential: false).count) ?? 0 }
+    private var blockedBundles: Set<String> { Set(model.state?.policy.blockedBundles ?? []) }
+    private var blockedCount: Int { ((try? model.selectedApps(essential: false).count) ?? 0) + blockedBundles.count }
+    private var ready: Bool { model.appAccess && model.state?.policy.adminInitialized == true }
+
+    static func colour(_ group: String) -> Color {
+        switch group {
+        case "social": return OmenTheme.porn
+        case "games": return OmenTheme.casino
+        default: return OmenTheme.words
+        }
+    }
+
+    static func symbol(_ group: String) -> String {
+        switch group {
+        case "social": return "bubble.left.and.bubble.right.fill"
+        case "games": return "gamecontroller.fill"
+        default: return "globe"
+        }
+    }
 
     var body: some View {
         List {
             Section {
-                ScreenHeader(title: "Apps sperren.", text: "Manche Apps zeigen dieselben Inhalte wie die gesperrten Websites. Wähle sie hier aus.")
-                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
-            }
-            suggestions
-            Section {
-                Text("Wähle zuerst die Pflicht-Apps, die erreichbar bleiben müssen. Danach wählst du einzelne Apps zum Sperren.")
-                if !model.appAccess {
-                    Button("Bildschirmzeit erlauben") { model.run { try await model.authorizeApps() } }
+                ScreenHeader(title: "Apps sperren.", text: "Wähle in den Gruppen an, was gesperrt werden soll. Freigeben kann es nur deine Vertrauensperson.")
+                    .staggered(0, shown: appeared)
+                if !model.appAccess { accessCard.staggered(1, shown: appeared) }
+                ForEach(Array(AppCatalog.groups.enumerated()), id: \.element.id) { index, group in
+                    CatalogCard(group: group, colour: AppsView.colour(group.id), symbol: AppsView.symbol(group.id),
+                                blocked: blockedBundles, picked: $picked, enabled: ready,
+                                block: { bundles in
+                                    model.run {
+                                        try await model.blockBundles(bundles)
+                                        picked.subtract(bundles)
+                                    }
+                                },
+                                unblock: { bundle in unblocking = bundle })
+                        .staggered(index + 2, shown: appeared)
                 }
-            } footer: {
-                Text("Jede App wählst du selbst im Auswahlfenster von iOS. iOS zeigt Symbol und Namen; Poleward erhält nur eine nicht lesbare Kennung und weiss nicht, welche App dahintersteht.")
+                Text("iOS sperrt diese Apps und blendet sie aus. Prüfe nach dem Sperren den Home-Bildschirm: Ist eine App noch da und lässt sich öffnen, wähle sie unten im Auswahlfenster von iOS.")
+                    .font(.footnote).foregroundStyle(OmenTheme.steel)
             }
-            appSection(essential: true)
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+
             appSection(essential: false)
+            appSection(essential: true)
             if hasDraft {
                 Section("Auswahl prüfen") {
                     Text("\(selection.applicationTokens.count) Apps ausgewählt")
@@ -46,6 +80,10 @@ struct AppsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(ZStack { OmenTheme.graphite; StarBackdrop() }.ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+        .onAppear { appeared = true }
         .navigationTitle("Apps").navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) {
             if toast { BlockToast(text: "Gesperrt.", colour: OmenTheme.screenTime).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -63,58 +101,39 @@ struct AppsView: View {
         .onChange(of: showPicker) { _, visible in
             if !visible { hasDraft = !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
         }
-        .alert("App freigeben", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil; password = "" } })) {
+        .alert("App freigeben", isPresented: Binding(get: { removing != nil || unblocking != nil },
+                                                     set: { if !$0 { removing = nil; unblocking = nil; password = "" } })) {
             SecureField("Passwort der Vertrauensperson", text: $password)
-            Button("Aus Sperrliste entfernen", role: .destructive) {
-                let token = removing, value = password
-                removing = nil; password = ""
+            Button("Sperre entfernen", role: .destructive) {
+                let token = removing, bundle = unblocking, value = password
+                removing = nil; unblocking = nil; password = ""
                 if let token { model.run { try await model.removeApp(token, essential: false, password: value) } }
+                if let bundle { model.run { try await model.unblockBundle(bundle, password: value) } }
             }
-            Button("Abbrechen", role: .cancel) { removing = nil; password = "" }
-        } message: { Text("Die App wird wieder nutzbar.") }
+            Button("Abbrechen", role: .cancel) { removing = nil; unblocking = nil; password = "" }
+        } message: {
+            Text(unblocking.map { AppCatalog.name(of: $0) + " wird wieder nutzbar." } ?? "Die App wird wieder nutzbar.")
+        }
     }
 
-    /// Apps, in denen die gesperrten Inhalte trotzdem auftauchen. Poleward nennt sie nur beim Namen:
-    /// auswählen muss sie der Nutzer im Fenster von iOS, weil iOS keine Vorauswahl erlaubt.
-    private static let suggested: [(name: String, symbol: String, reason: String, colour: Color)] = [
-        ("Reddit", "bubble.left.and.bubble.right.fill", "Foren mit frei zugänglichen Inhalten für Erwachsene.", OmenTheme.porn),
-        ("X", "at", "Erlaubt Pornografie ausdrücklich.", OmenTheme.porn),
-        ("Telegram", "paperplane.fill", "Kanäle und Gruppen ohne Filter.", OmenTheme.words),
-        ("Discord", "headphones", "Server mit Kanälen für Erwachsene.", OmenTheme.words),
-        ("Snapchat", "camera.fill", "Private Bilder und bezahlte Inhalte.", OmenTheme.screenTime),
-        ("Chrome, Firefox, Edge", "globe", "Dort greift nur Apples Filter, nicht deine Listen. Ohne diese Browser bleibt Safari der einzige Weg.", OmenTheme.casino)
-    ]
-
-    private var suggestions: some View {
-        Section {
-            ForEach(AppsView.suggested, id: \.name) { item in
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: item.symbol)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(item.colour)
-                        .symbolEffect(.pulse, options: .repeating)
-                        .frame(width: 40, height: 40)
-                        .background(item.colour.opacity(0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.name).font(.body.weight(.semibold))
-                        Text(item.reason).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(.vertical, 2)
-                .accessibilityElement(children: .combine)
+    /// Ohne Bildschirmzeit-Zugriff lässt sich keine App sperren: der Knopf holt ihn.
+    private var accessCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Zuerst die Bildschirmzeit erlauben", systemImage: "hourglass")
+                .font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+            Text("Ohne diesen Zugriff kann Poleward keine App sperren. iOS fragt einmal nach.")
+                .font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            Button {
+                model.run { try await model.authorizeApps() }
+            } label: {
+                Text("Bildschirmzeit erlauben").font(.headline).foregroundStyle(OmenTheme.graphite)
+                    .frame(maxWidth: .infinity, minHeight: 50)
             }
-            Button("Diese Apps jetzt auswählen", systemImage: "hand.tap.fill") {
-                choosingEssential = false
-                selection = FamilyActivitySelection()
-                hasDraft = false
-                showPicker = true
-            }
-            .font(.body.weight(.semibold))
-            .disabled(!model.appAccess || model.state?.policy.adminInitialized != true)
-        } header: { Text("Oft betroffen") } footer: {
-            Text("Tippe im Auswahlfenster von iOS die genannten Apps an. Poleward kann sie nicht selbst auswählen: iOS lässt das nur dich tun.")
+            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14)).tint(OmenTheme.screenTime)
         }
+        .padding(18)
+        .background(OmenTheme.screenTime.opacity(0.16), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(OmenTheme.screenTime.opacity(0.7), lineWidth: 1.2) }
     }
 
     @ViewBuilder private func appSection(essential: Bool) -> some View {
@@ -130,14 +149,113 @@ struct AppsView: View {
                         }
                 }
             }
-            Button(essential ? "Pflicht-Apps auswählen" : "Weitere Apps auswählen") {
+            Button(essential ? "Pflicht-Apps auswählen" : "Andere App im Fenster von iOS auswählen") {
                 choosingEssential = essential
                 selection = FamilyActivitySelection()
                 hasDraft = false
-                showPicker = true
-            }.disabled(!model.appAccess || model.state?.policy.adminInitialized != true)
-        } header: { Text(essential ? "1 · Pflicht-Apps" : "2 · Gemeinsame Sperrliste") } footer: {
-            Text(essential ? "Zum Streichen nach links wischen." : "Zum Freigeben einer App nach links wischen. Das braucht das Passwort der Vertrauensperson.")
+                if model.appAccess { showPicker = true }
+                else { model.run { try await model.authorizeApps() } }
+            }.disabled(model.state?.policy.adminInitialized != true)
+        } header: { Text(essential ? "Pflicht-Apps" : "Jede andere App") } footer: {
+            Text(essential ? "Apps, die immer erreichbar bleiben müssen. Zum Streichen nach links wischen."
+                           : "iOS zeigt hier alle installierten Apps. Zum Freigeben nach links wischen; das braucht das Passwort der Vertrauensperson.")
         }
+    }
+}
+
+/// Eine Gruppe des Katalogs als farbige Karte: Symbol, Titel, Zweck, die Apps als Felder zum Anwählen,
+/// und ein Knopf, der die Auswahl sperrt. Gesperrte Apps tragen ein Schloss; Antippen fragt nach dem Passwort.
+struct CatalogCard: View {
+    var group: CatalogGroup
+    var colour: Color
+    var symbol: String
+    var blocked: Set<String>
+    @Binding var picked: Set<String>
+    var enabled: Bool
+    var block: ([String]) -> Void
+    var unblock: (String) -> Void
+
+    private var free: [String] { group.apps.map { $0.bundle }.filter { !blocked.contains($0) } }
+    private var chosen: [String] { free.filter { picked.contains($0) } }
+    private var blockedHere: Int { group.apps.count - free.count }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.title2.weight(.semibold)).foregroundStyle(colour)
+                    .symbolEffect(.pulse, options: .repeating)
+                    .frame(width: 54, height: 54)
+                    .background(colour.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(group.title).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    Text("\(blockedHere) von \(group.apps.count) gesperrt").font(.footnote.weight(.semibold)).foregroundStyle(colour)
+                }
+                Spacer(minLength: 0)
+            }
+            Text(group.subtitle).font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
+                ForEach(group.apps) { app in
+                    chip(app)
+                }
+            }
+            HStack(spacing: 10) {
+                Button(chosen.count == free.count && !free.isEmpty ? "Auswahl aufheben" : "Alle wählen") {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                        if chosen.count == free.count { picked.subtract(free) } else { picked.formUnion(free) }
+                    }
+                }
+                .buttonStyle(.bordered).tint(colour)
+                .disabled(free.isEmpty || !enabled)
+                Button {
+                    block(chosen)
+                } label: {
+                    Label(chosen.isEmpty ? "Sperren" : "\(chosen.count) sperren", systemImage: "lock.fill")
+                        .font(.subheadline.weight(.bold)).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).tint(colour)
+                .disabled(chosen.isEmpty || !enabled)
+            }
+        }
+        .padding(18)
+        .background(
+            LinearGradient(colors: [colour.opacity(0.24), OmenTheme.graphiteRaised], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(colour.opacity(0.5), lineWidth: 1.2) }
+        .shadow(color: colour.opacity(0.22), radius: 14)
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: blocked)
+    }
+
+    private func chip(_ app: CatalogApp) -> some View {
+        let locked = blocked.contains(app.bundle)
+        let marked = picked.contains(app.bundle)
+        return Button {
+            if locked { unblock(app.bundle) }
+            else {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                    if marked { picked.remove(app.bundle) } else { picked.insert(app.bundle) }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: locked ? "lock.fill" : (marked ? "checkmark.circle.fill" : "plus.circle"))
+                    .font(.footnote.weight(.bold))
+                Text(app.name).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(locked ? OmenTheme.graphite : (marked ? Color.white : OmenTheme.ink.opacity(0.85)))
+            .padding(.horizontal, 10).frame(minHeight: 44)
+            .background(locked ? colour : colour.opacity(marked ? 0.34 : 0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(colour.opacity(marked || locked ? 1 : 0.35), lineWidth: marked ? 1.6 : 1) }
+            .shadow(color: colour.opacity(locked || marked ? 0.45 : 0), radius: 7)
+            .scaleEffect(marked ? 1.04 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled && !locked)
+        .accessibilityLabel(app.name)
+        .accessibilityValue(locked ? "Gesperrt" : (marked ? "Angewählt" : "Nicht gesperrt"))
+        .accessibilityHint(locked ? "Freigeben braucht das Passwort der Vertrauensperson." : "Wählt die App zum Sperren an.")
     }
 }

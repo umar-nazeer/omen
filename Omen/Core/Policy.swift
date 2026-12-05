@@ -13,6 +13,8 @@ struct ProtectionPolicy: Codable, Equatable {
     /// Die geführte Einrichtung wurde einmal vollständig abgeschlossen. Erst danach schaltet Poleward Apples Filter ein:
     /// Solange der Filter läuft, sperrt iOS die Schalter der Safari-Erweiterungen in den Einstellungen.
     var setupCompleted = false
+    /// Beim Namen gesperrte Apps aus dem Katalog (Bundle-IDs). Entfernen braucht das Passwort.
+    var blockedBundles: [String] = []
 
     static let requiredDomains = ["pornhub.com", "xnxx.com", "xhamster.com", "xvideos.com", "youporn.com", "redtube.com", "toppornsites.com"]
 
@@ -28,6 +30,7 @@ struct ProtectionPolicy: Codable, Equatable {
         preventAppRemoval = try values.decodeIfPresent(Bool.self, forKey: .preventAppRemoval) ?? true
         protectedSince = try values.decodeIfPresent(Date.self, forKey: .protectedSince)
         setupCompleted = try values.decodeIfPresent(Bool.self, forKey: .setupCompleted) ?? false
+        blockedBundles = try values.decodeIfPresent([String].self, forKey: .blockedBundles) ?? []
     }
 
     func requiresPassword(comparedTo old: Self) -> Bool {
@@ -45,11 +48,14 @@ struct ProtectionPolicy: Codable, Equatable {
         }
         // A child cannot replace a blocked parent without authentication.
         for domain in old.manualDomains where !manualDomains.contains(where: { DomainNormalizer.covers($0, domain) }) { return true }
+        // Eine beim Namen gesperrte App wird nur mit Passwort wieder frei.
+        for bundle in old.blockedBundles where !blockedBundles.contains(bundle) { return true }
         return false
     }
 
     func validated() throws -> Self {
         guard Set(manualDomains).count == manualDomains.count else { throw OmenError.message("Doppelte Website-Einträge.") }
+        guard Set(blockedBundles).count == blockedBundles.count else { throw OmenError.message("Doppelte App-Einträge.") }
         guard paused || releasedUntil == nil else { throw OmenError.message("Eine Freigabefrist ohne Freigabe ist ungültig.") }
         return self
     }

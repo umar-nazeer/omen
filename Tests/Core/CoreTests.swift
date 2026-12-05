@@ -285,6 +285,25 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(RulePlanner.slotTitle("7"), "Poleward Blocker 7")
         XCTAssertEqual(snapshot(facts()).parts.count, 5)
     }
+    func testNamedAppsAreBlockedFreelyAndReleasedOnlyWithPassword() throws {
+        var old = ProtectionPolicy(); old.adminInitialized = true
+        var blocked = old; blocked.blockedBundles = ["com.burbn.instagram", "com.google.chrome.ios"]
+        XCTAssertNoThrow(try MutationGuard.check(old: old, new: blocked, authenticated: false))
+        var fewer = blocked; fewer.blockedBundles = ["com.burbn.instagram"]
+        XCTAssertThrowsError(try MutationGuard.check(old: blocked, new: fewer, authenticated: false))
+        XCTAssertNoThrow(try MutationGuard.check(old: blocked, new: fewer, authenticated: true))
+        var doubled = blocked; doubled.blockedBundles.append("com.burbn.instagram")
+        XCTAssertThrowsError(try doubled.validated())
+        // Ältere Speicherstände kennen das Feld nicht.
+        let legacy = try JSONDecoder().decode(ProtectionPolicy.self, from: Data(#"{"adminInitialized":true}"#.utf8))
+        XCTAssertEqual(legacy.blockedBundles, [])
+        // Der Katalog nennt jede Kennung genau einmal.
+        let all = AppCatalog.groups.flatMap { $0.apps.map { $0.bundle } }
+        XCTAssertEqual(Set(all).count, all.count)
+        XCTAssertEqual(AppCatalog.groups.map({ $0.id }), ["social", "games", "browser"])
+        XCTAssertEqual(AppCatalog.name(of: "com.reddit.Reddit"), "Reddit")
+        XCTAssertEqual(AppCatalog.name(of: "unbekannt"), "unbekannt")
+    }
     func testMilestonesMarkTheWay() {
         XCTAssertNil(Milestone.reached(days: 6)); XCTAssertEqual(Milestone.next(days: 6), 7)
         XCTAssertEqual(Milestone.reached(days: 7), 7); XCTAssertEqual(Milestone.next(days: 7), 30)

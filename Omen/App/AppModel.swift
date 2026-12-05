@@ -453,6 +453,28 @@ final class AppModel: ObservableObject {
             : "Website gespeichert. Die Erweiterung «\(OmenConfiguration.slotTitle(RulePlanner.personalSlot))» ist in Safari nicht aktiv; dort wirkt die Sperre erst nach dem Aktivieren."
     }
 
+    /// Sperrt Apps aus dem Katalog beim Namen. Braucht den Bildschirmzeit-Zugriff, aber kein Passwort.
+    func blockBundles(_ bundles: [String]) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        guard AuthorizationCenter.shared.authorizationStatus == .approved else {
+            throw OmenError.message("App-Zugriff fehlt. Bitte Bildschirmzeit für Poleward erlauben.")
+        }
+        let fresh = bundles.filter { AppCatalog.known.contains($0) && !next.policy.blockedBundles.contains($0) }
+        guard !fresh.isEmpty else { return }
+        next.policy.blockedBundles.append(contentsOf: fresh)
+        try await commit(next, authenticated: false)
+        log("Beim Namen gesperrt: " + fresh.map { AppCatalog.name(of: $0) }.joined(separator: ", ") + ".", level: .info)
+    }
+
+    /// Gibt eine beim Namen gesperrte App wieder frei. Braucht das Passwort der Vertrauensperson.
+    func unblockBundle(_ bundle: String, password: String) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
+        try await verify(password)
+        next.policy.blockedBundles.removeAll { $0 == bundle }
+        try await commit(next, authenticated: true)
+        log("Die Sperre für \(AppCatalog.name(of: bundle)) wurde entfernt.", level: .warning)
+    }
+
     func removeWebsite(_ domain: String, password: String) async throws {
         guard var next = state, next.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
         try await verify(password)
@@ -540,7 +562,8 @@ final class AppModel: ObservableObject {
         ShieldPlan(blockedApps: state.blockedApps, essentialApps: state.essentialApps,
                    filterDomains: Array(state.policy.manualDomains.prefix(ShieldEnforcer.maximumFilterDomains)),
                    preventAppRemoval: state.policy.preventAppRemoval, paused: state.policy.paused,
-                   releasedUntil: state.policy.releasedUntil, webFilter: state.policy.setupCompleted)
+                   releasedUntil: state.policy.releasedUntil, webFilter: state.policy.setupCompleted,
+                   blockedBundles: state.policy.blockedBundles)
     }
 
     private func applyShields(_ state: SavedState) {

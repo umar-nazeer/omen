@@ -14,6 +14,8 @@ struct ShieldPlan: Codable, Equatable {
     /// false lässt Apples Filter für Websites aus, solange die Einrichtung läuft: Mit eingeschaltetem Filter sperrt iOS
     /// die Schalter der Safari-Erweiterungen. nil (ältere Dateien) bedeutet eingeschaltet.
     var webFilter: Bool? = nil
+    /// Beim Namen gesperrte Apps (Bundle-IDs). nil bei älteren Dateien.
+    var blockedBundles: [String]? = nil
 }
 
 enum ShieldEnforcer {
@@ -34,6 +36,9 @@ enum ShieldEnforcer {
         let selected = try tokens(plan.blockedApps).subtracting(tokens(plan.essentialApps))
         let settings = store
         settings.shield.applications = selected.isEmpty ? nil : selected
+        // Apps aus dem Katalog kennt Poleward nur über ihre Kennung: iOS sperrt sie und blendet sie aus.
+        let named = Set((plan.blockedBundles ?? []).map { Application(bundleIdentifier: $0) })
+        settings.application.blockedApplications = named.isEmpty ? nil : named
         let extra = Set(plan.filterDomains.prefix(maximumFilterDomains).map { WebDomain(domain: $0) })
         settings.webContent.blockedByFilter = plan.webFilter == false ? nil : WebContentSettings.FilterPolicy.auto(extra, except: [])
         settings.application.denyAppRemoval = plan.preventAppRemoval ? true : nil
@@ -45,6 +50,7 @@ enum ShieldEnforcer {
     static func release() {
         let settings = store
         settings.shield.applications = nil
+        settings.application.blockedApplications = nil
         settings.webContent.blockedByFilter = nil
         settings.application.denyAppRemoval = nil
         settings.dateAndTime.requireAutomaticDateAndTime = nil
