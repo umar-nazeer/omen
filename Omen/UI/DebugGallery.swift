@@ -56,7 +56,7 @@ struct DebugGallery: View {
     private func home(_ snapshot: ProtectionSnapshot, streak: String?) -> some View {
         NavigationStack {
             HomeContent(snapshot: snapshot,
-                        figures: HomeFigures(domains: 92_278, casinoDomains: 53_232, manualDomains: 4, apps: 6, streak: streak, days: streak == nil ? nil : 30, warnings: 1,
+                        figures: HomeFigures(domains: 92_278, casinoDomains: 53_232, manualDomains: 4, apps: 6, streak: streak, days: streak == nil ? nil : 12, warnings: 1,
                                              listRetrieved: Date().addingTimeInterval(-86_400 * 3), lastReload: Date().addingTimeInterval(-3_600), lastCheck: nil),
                         relock: {}, updateList: {}, reloadSafari: {})
                 .navigationTitle(L("Overview", "Übersicht")).navigationBarTitleDisplayMode(.inline)

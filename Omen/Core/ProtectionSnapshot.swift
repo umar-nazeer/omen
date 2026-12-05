@@ -146,7 +146,7 @@ struct ProtectionSnapshot: Equatable {
             tone = .idle
             explanation = L("First your trusted person sets their password.", "Zuerst legt deine Vertrauensperson ihr Passwort fest.")
         case .expired:
-            headline = "Frist abgelaufen"
+            headline = L("Time limit expired", "Frist abgelaufen")
             tone = .pending
             explanation = facts.screenTime
                 ? L("Screen Time is already blocking again. Safari follows as soon as Poleward has reloaded the rules.", "Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Poleward die Regeln neu geladen hat.")
@@ -163,7 +163,7 @@ struct ProtectionSnapshot: Equatable {
             }
         case .locked:
             if safariConfirmed && facts.screenTime {
-                headline = "Schutz bestätigt"
+                headline = L("Protection confirmed", "Schutz bestätigt")
                 tone = .confirmed
                 explanation = L("Poleward filters listed websites and selected search terms in Safari. Apple's filter also applies in all browsers. Check the effect on this iPhone.", "Poleward filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone.")
             } else if safariConfirmed {
