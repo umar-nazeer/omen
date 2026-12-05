@@ -76,6 +76,8 @@ final class AppModel: ObservableObject {
     private var casino = CasinoList(domains: [], rules: [])
     /// Anzahl Websites der mitgelieferten Casino-Liste.
     @Published private(set) var casinoCount = 0
+    /// Anzahl Regeln des Wort-Filters (Suchbegriffe und Wörter in Adressen).
+    @Published private(set) var wordRuleCount = 0
     private var excludedPlatforms: Set<String> = []
     private var activePointer: GenerationPointer?
     private var launched = false
@@ -84,6 +86,8 @@ final class AppModel: ObservableObject {
     /// Die zuletzt angenommene Änderung und die Zahl der noch offenen.
     private var queue: Task<Void, Never>?
     private var queued = 0
+    /// true, sobald Poleward in diesem Lauf einmal von selbst nach dem Bildschirmzeit-Zugriff gefragt hat.
+    private var askedForAccess = false
     private var listTask: Task<Void, Never>?
     private var listRetryAfter: Date?
 
@@ -132,6 +136,7 @@ final class AppModel: ObservableObject {
         searchRules = boot.searchRules
         casino = boot.casino
         casinoCount = boot.casino.listed ?? boot.casino.domains.count
+        wordRuleCount = boot.searchRules.count
         normalizer = boot.normalizer
         excludedPlatforms = boot.excludedPlatforms
         repository = boot.repository
@@ -193,7 +198,16 @@ final class AppModel: ObservableObject {
     }
 
     private func synchronize() async {
-        appAccess = AuthorizationCenter.shared.authorizationStatus == .approved
+        var approved = AuthorizationCenter.shared.authorizationStatus == .approved
+        // Der Bildschirmzeit-Zugriff gehört fest zu Poleward. Fehlt er nach der Einrichtung, oder meldet iOS ihn direkt
+        // nach dem Start noch nicht, fragt Poleward einmal pro Start von selbst nach. Mit bestehendem Zugriff
+        // kehrt die Anfrage ohne Dialog zurück.
+        if !approved, !askedForAccess, state?.policy.adminInitialized == true {
+            askedForAccess = true
+            try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+            approved = AuthorizationCenter.shared.authorizationStatus == .approved
+        }
+        appAccess = approved
         var status: [String: Bool] = [:]
         for slot in slots {
             if let enabled = try? await SafariController.isEnabled(slot) { status[slot] = enabled }

@@ -3,7 +3,7 @@ import ManagedSettings
 import SwiftUI
 
 /// Apps sperren: zuoberst drei Gruppen bekannter Apps (Social Media, Games, Browser), die sich beim Namen
-/// anwählen und sperren lassen. Darunter das Auswahlfenster von iOS für jede andere App und die Pflicht-Apps.
+/// anwählen und sperren lassen. Darunter eine Karte für jede andere App über das Auswahlfenster von iOS.
 struct AppsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var selection = FamilyActivitySelection()
@@ -28,6 +28,7 @@ struct AppsView: View {
         switch group {
         case "social": return OmenTheme.porn
         case "games": return OmenTheme.casino
+        case "entertainment": return Color(red: 0.2, green: 0.84, blue: 0.86)
         default: return OmenTheme.words
         }
     }
@@ -36,6 +37,7 @@ struct AppsView: View {
         switch group {
         case "social": return "bubble.left.and.bubble.right.fill"
         case "games": return "gamecontroller.fill"
+        case "entertainment": return "play.tv.fill"
         default: return "globe"
         }
     }
@@ -55,27 +57,28 @@ struct AppsView: View {
                                         picked.subtract(bundles)
                                     }
                                 },
-                                unblock: { bundle in unblocking = bundle })
+                                unblock: { bundle in unblocking = bundle },
+                                more: openPicker)
                         .staggered(index + 2, shown: appeared)
                 }
-                Text("iOS sperrt diese Apps und blendet sie aus. Prüfe nach dem Sperren den Home-Bildschirm: Ist eine App noch da und lässt sich öffnen, wähle sie unten im Auswahlfenster von iOS.")
+                othersCard.staggered(AppCatalog.groups.count + 2, shown: appeared)
+                Text("iOS sperrt die Apps aus den Gruppen und blendet sie aus. Prüfe nach dem Sperren den Home-Bildschirm: Ist eine App noch da und lässt sich öffnen, wähle sie über «Weitere Apps».")
                     .font(.footnote).foregroundStyle(OmenTheme.steel)
             }
             .listRowBackground(Color.clear).listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
 
-            appSection(essential: false)
-            appSection(essential: true)
             if hasDraft {
                 Section("Auswahl prüfen") {
                     Text("\(selection.applicationTokens.count) Apps ausgewählt")
-                    Button(choosingEssential ? "Als Pflicht-Apps merken" : "Zur Sperrliste hinzufügen") {
-                        let draft = selection, essential = choosingEssential
+                    Button("Jetzt sperren") {
+                        let draft = selection
                         model.run {
-                            try await model.addApps(draft, essential: essential)
+                            try await model.addApps(draft, essential: false)
                             hasDraft = false
                         }
                     }
+                    .font(.body.weight(.semibold))
                     Button("Auswahl verwerfen") { hasDraft = false }
                 }
             }
@@ -136,30 +139,66 @@ struct AppsView: View {
         .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(OmenTheme.screenTime.opacity(0.7), lineWidth: 1.2) }
     }
 
-    @ViewBuilder private func appSection(essential: Bool) -> some View {
-        Section {
-            if let apps = try? model.selectedApps(essential: essential) {
-                ForEach(Array(apps), id: \.self) { token in
-                    Label(token)
-                        .swipeActions {
-                            Button("Entfernen") {
-                                if essential { model.run { try await model.removeApp(token, essential: true, password: "") } }
-                                else { removing = token }
-                            }.tint(.red)
-                        }
+    static let othersColour = Color(red: 1.0, green: 0.84, blue: 0.25)
+
+    /// Öffnet das Auswahlfenster von iOS mit allen installierten Apps; ohne Zugriff fragt es zuerst danach.
+    private func openPicker() {
+        choosingEssential = false
+        selection = FamilyActivitySelection()
+        hasDraft = false
+        if model.appAccess { showPicker = true }
+        else { model.run { try await model.authorizeApps() } }
+    }
+
+    /// Jede andere App: eine gelbe Karte mit den im Fenster von iOS gewählten Apps.
+    private var othersCard: some View {
+        let colour = AppsView.othersColour
+        let apps: [ApplicationToken] = Array((try? model.selectedApps(essential: false)) ?? [])
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                Image(systemName: "square.grid.3x3.fill")
+                    .font(.title2.weight(.semibold)).foregroundStyle(colour)
+                    .symbolEffect(.pulse, options: .repeating)
+                    .frame(width: 54, height: 54)
+                    .background(colour.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Alle anderen Apps").font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    Text(apps.count == 1 ? "1 gesperrt" : "\(apps.count) gesperrt").font(.footnote.weight(.semibold)).foregroundStyle(colour)
                 }
+                Spacer(minLength: 0)
             }
-            Button(essential ? "Pflicht-Apps auswählen" : "Andere App im Fenster von iOS auswählen") {
-                choosingEssential = essential
-                selection = FamilyActivitySelection()
-                hasDraft = false
-                if model.appAccess { showPicker = true }
-                else { model.run { try await model.authorizeApps() } }
-            }.disabled(model.state?.policy.adminInitialized != true)
-        } header: { Text(essential ? "Pflicht-Apps" : "Jede andere App") } footer: {
-            Text(essential ? "Apps, die immer erreichbar bleiben müssen. Zum Streichen nach links wischen."
-                           : "iOS zeigt hier alle installierten Apps. Zum Freigeben nach links wischen; das braucht das Passwort der Vertrauensperson.")
+            Text("Nicht in den Gruppen dabei? iOS zeigt dir jede App auf deinem iPhone. Was du dort wählst, ist gesperrt.")
+                .font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            ForEach(apps, id: \.self) { token in
+                HStack(spacing: 10) {
+                    Label(token).foregroundStyle(Color.white)
+                    Spacer(minLength: 0)
+                    Button { removing = token } label: {
+                        Image(systemName: "trash").font(.subheadline).foregroundStyle(OmenTheme.steel)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Sperre entfernen")
+                    .accessibilityHint("Braucht das Passwort der Vertrauensperson.")
+                }
+                .padding(.leading, 12)
+                .background(colour.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            Button(action: openPicker) {
+                Label("App auswählen", systemImage: "plus.circle.fill")
+                    .font(.subheadline.weight(.bold)).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.borderedProminent).tint(colour)
+            .disabled(model.state?.policy.adminInitialized != true)
         }
+        .padding(18)
+        .background(
+            LinearGradient(colors: [colour.opacity(0.22), OmenTheme.graphiteRaised], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(colour.opacity(0.5), lineWidth: 1.2) }
+        .shadow(color: colour.opacity(0.2), radius: 14)
     }
 }
 
@@ -174,6 +213,8 @@ struct CatalogCard: View {
     var enabled: Bool
     var block: ([String]) -> Void
     var unblock: (String) -> Void
+    /// Öffnet das Auswahlfenster von iOS für Apps, die nicht in der Gruppe stehen.
+    var more: () -> Void = {}
 
     private var free: [String] { group.apps.map { $0.bundle }.filter { !blocked.contains($0) } }
     private var chosen: [String] { free.filter { picked.contains($0) } }
@@ -201,13 +242,8 @@ struct CatalogCard: View {
                 }
             }
             HStack(spacing: 10) {
-                Button(chosen.count == free.count && !free.isEmpty ? "Auswahl aufheben" : "Alle wählen") {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                        if chosen.count == free.count { picked.subtract(free) } else { picked.formUnion(free) }
-                    }
-                }
-                .buttonStyle(.bordered).tint(colour)
-                .disabled(free.isEmpty || !enabled)
+                Button("Weitere Apps", action: more)
+                    .buttonStyle(.bordered).tint(colour)
                 Button {
                     block(chosen)
                 } label: {

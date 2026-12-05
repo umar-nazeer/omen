@@ -300,7 +300,7 @@ final class CoreTests: XCTestCase {
         // Der Katalog nennt jede Kennung genau einmal.
         let all = AppCatalog.groups.flatMap { $0.apps.map { $0.bundle } }
         XCTAssertEqual(Set(all).count, all.count)
-        XCTAssertEqual(AppCatalog.groups.map({ $0.id }), ["social", "games", "browser"])
+        XCTAssertEqual(AppCatalog.groups.map({ $0.id }), ["social", "games", "entertainment", "browser"])
         XCTAssertEqual(AppCatalog.name(of: "com.reddit.Reddit"), "Reddit")
         XCTAssertEqual(AppCatalog.name(of: "unbekannt"), "unbekannt")
     }

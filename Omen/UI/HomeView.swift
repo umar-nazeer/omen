@@ -6,6 +6,8 @@ struct HomeFigures: Equatable {
     var casinoDomains: Int = 0
     var manualDomains: Int
     var apps: Int
+    /// Anzahl Regeln des Wort-Filters.
+    var wordRules: Int = 0
     /// Zähler der laufenden Sperre als Satz; nil während einer Freigabe oder ohne bekannten Beginn.
     var streak: String?
     /// Volle Tage der laufenden Sperre; nil während einer Pause oder ohne bekannten Beginn.
@@ -47,6 +49,7 @@ struct HomeView: View {
         return HomeFigures(domains: model.domainCount, casinoDomains: model.casinoCount,
                            manualDomains: state.policy.manualDomains.count,
                            apps: ((try? model.selectedApps(essential: false).count) ?? 0) + state.policy.blockedBundles.count,
+                           wordRules: model.wordRuleCount,
                            streak: ProtectionStreak.label(days: days), days: days,
                            warnings: model.events.filter { $0.level == .warning }.count,
                            listRetrieved: state.baseline.retrievedAt, lastReload: model.lastSafariReload, lastCheck: model.lastListCheck)
@@ -79,9 +82,9 @@ struct HomeContent: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                about.staggered(0, shown: appeared)
+                hero.staggered(0, shown: appeared)
                 headline.staggered(1, shown: appeared)
-                hero.staggered(1, shown: appeared)
+                MissionCarousel(domains: figures.domains).staggered(2, shown: appeared)
                 if let part = snapshot.parts.first(where: { $0.id == selected }) {
                     PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
                                                                    allowScreenTime: allowScreenTime, reloadSafari: reloadSafari))
@@ -134,55 +137,13 @@ struct HomeContent: View {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selected = selected == id ? nil : id }
     }
 
-    // MARK: Was Poleward ist
-
-    /// Zuoberst steht, wozu die App da ist: ein Titel und je ein grosser Satz pro Kategorie in ihrer Farbe.
-    private var about: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Poleward hält dich auf Kurs.")
-                    .font(.system(.largeTitle, design: .rounded).weight(.heavy)).foregroundStyle(Color.white)
-                    .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text("Vier Ebenen sperren, was dich zurückwirft. Öffnen kann sie nur deine Vertrauensperson.")
-                    .font(.title3.weight(.medium)).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
-            }
-            mission("1", "Pornografie", "Über \(figures.domains.formatted(.number)) Porno-Seiten bleiben leer.")
-            mission("3", "Casino", "Online-Casinos, Wetten und Poker sind gesperrt.")
-            mission(RulePlanner.personalSlot, "Wort-Filter", "Suchbegriffe und verdächtige Adressen werden abgefangen.")
-            mission(PartStatus.screenTimeID, "Bildschirmzeit", "Der Schutz gilt auch in anderen Browsern und in Apps.")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, 4)
-    }
-
-    private func mission(_ id: String, _ name: String, _ sentence: String) -> some View {
-        let colour = OmenTheme.layer(id)
-        return HStack(alignment: .top, spacing: 14) {
-            Image(systemName: OmenTheme.glyph(id))
-                .font(.title3.weight(.bold)).foregroundStyle(OmenTheme.graphite)
-                .frame(width: 46, height: 46)
-                .background(colour, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: colour.opacity(0.6), radius: 8)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name.uppercased()).font(.caption.weight(.bold)).tracking(1.6).foregroundStyle(colour)
-                Text(sentence).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .onTapGesture { select(snapshot.parts.first(where: { OmenTheme.category($0.id) == OmenTheme.category(id) })?.id) }
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: Der grosse Satz
 
     private var headline: some View {
         let colour = OmenTheme.color(snapshot.tone)
         return VStack(spacing: 10) {
             Text(snapshot.callToAction)
-                .font(.system(.title, design: .rounded).weight(.heavy))
+                .font(.system(.largeTitle, design: .rounded).weight(.heavy))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -257,8 +218,10 @@ struct HomeContent: View {
         return LazyVGrid(columns: columns, spacing: 10) {
             tile(figures.domains, "Pornografie-Websites gesperrt", OmenTheme.porn)
             tile(figures.casinoDomains, "Casino-Websites gesperrt", OmenTheme.casino)
-            tile(figures.manualDomains, figures.manualDomains == 1 ? "eigene Website" : "eigene Websites", OmenTheme.words)
-            tile(figures.apps, figures.apps == 1 ? "gesperrte App" : "gesperrte Apps", OmenTheme.screenTime)
+            tile(figures.wordRules, "Wortfilter-Regeln aktiv", OmenTheme.words)
+            tile(figures.manualDomains + figures.apps,
+                 "eigene Sperren: \(figures.manualDomains) " + (figures.manualDomains == 1 ? "Website" : "Websites")
+                    + ", \(figures.apps) " + (figures.apps == 1 ? "App" : "Apps"), OmenTheme.screenTime)
         }
     }
 
@@ -556,6 +519,81 @@ struct MilestoneCard: View {
         .frame(maxWidth: .infinity, minHeight: 46)
         .background((done ? colour : OmenTheme.line).opacity(done ? 0.2 : 0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(colour.opacity(done ? 0.8 : 0), lineWidth: 1) }
+    }
+}
+
+/// Was Poleward ist, in sechs kurzen Karten zum Wischen. Sie wechseln alle paar Sekunden von selbst.
+struct MissionCarousel: View {
+    var domains: Int
+    @State private var index = 0
+
+    private struct Slide: Identifiable {
+        var id: Int
+        var symbol: String
+        var label: String
+        var sentence: String
+        var colour: Color
+    }
+
+    private var slides: [Slide] {
+        [Slide(id: 0, symbol: "safari.fill", label: "Die Idee", sentence: "Du entscheidest einmal. Poleward hält den Kurs.", colour: OmenTheme.ice),
+         Slide(id: 1, symbol: "key.fill", label: "Der Schlüssel", sentence: "Öffnen kann nur deine Vertrauensperson.", colour: Color(red: 1.0, green: 0.84, blue: 0.3)),
+         Slide(id: 2, symbol: OmenTheme.glyph("1"), label: "Pornografie", sentence: "Über \(domains.formatted(.number)) Seiten bleiben leer.", colour: OmenTheme.porn),
+         Slide(id: 3, symbol: OmenTheme.glyph("3"), label: "Casino", sentence: "Casinos, Wetten und Poker sind gesperrt.", colour: OmenTheme.casino),
+         Slide(id: 4, symbol: OmenTheme.glyph(RulePlanner.personalSlot), label: "Wort-Filter", sentence: "Suchbegriffe und verdächtige Adressen werden abgefangen.", colour: OmenTheme.words),
+         Slide(id: 5, symbol: OmenTheme.glyph(PartStatus.screenTimeID), label: "Bildschirmzeit", sentence: "Der Schutz gilt auch in anderen Browsern und in Apps.", colour: OmenTheme.screenTime)]
+    }
+
+    var body: some View {
+        let all = slides
+        VStack(spacing: 10) {
+            TabView(selection: $index) {
+                ForEach(all) { slide in
+                    card(slide).padding(.horizontal, 2).tag(slide.id)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: 132)
+            HStack(spacing: 7) {
+                ForEach(all) { slide in
+                    Capsule().fill(slide.id == index ? slide.colour : OmenTheme.line)
+                        .frame(width: slide.id == index ? 22 : 7, height: 7)
+                }
+            }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: index)
+            .accessibilityHidden(true)
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 4_500_000_000)
+                if Task.isCancelled { break }
+                withAnimation(.easeInOut(duration: 0.6)) { index = (index + 1) % all.count }
+            }
+        }
+    }
+
+    private func card(_ slide: Slide) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: slide.symbol)
+                .font(.title2.weight(.bold)).foregroundStyle(OmenTheme.graphite)
+                .frame(width: 54, height: 54)
+                .background(slide.colour, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .shadow(color: slide.colour.opacity(0.6), radius: 10)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(slide.label.uppercased()).font(.caption.weight(.bold)).tracking(1.6).foregroundStyle(slide.colour)
+                Text(slide.sentence).font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    .fixedSize(horizontal: false, vertical: true).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            LinearGradient(colors: [slide.colour.opacity(0.22), OmenTheme.graphiteRaised], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(slide.colour.opacity(0.45), lineWidth: 1.2) }
+        .accessibilityElement(children: .combine)
     }
 }
 
