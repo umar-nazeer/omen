@@ -182,7 +182,8 @@ struct LayerChart: View {
 
     /// Ein Knoten: gefüllt und leuchtend, wenn das Bauteil sitzt; leer und gestrichelt, wenn es offen ist.
     private func knot(_ part: PartStatus, unit: CGFloat, glow: Double, march: Double) -> some View {
-        let colour: Color = OmenTheme.layerColor(part)
+        // Der gewählte Knoten leuchtet in der Farbe seiner Kategorie, auch während einer Pause.
+        let colour: Color = highlight == part.id ? OmenTheme.layer(part.id) : OmenTheme.layerColor(part)
         let side: CGFloat = LayerChart.node * 2 * unit
         let filled: Bool = part.seated
         let dashes = StrokeStyle(lineWidth: 2.2 * unit, lineCap: .round, dash: [5 * unit, 5 * unit],

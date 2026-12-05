@@ -63,7 +63,7 @@ struct RootView: View {
         // Die Oberfläche bleibt bedienbar, während Poleward arbeitet: weitere Änderungen stellen sich hinten an.
         .overlay(alignment: .top) {
             if model.busy {
-                HStack { ProgressView(); Text(L("Poleward is working …", "Poleward arbeitet …")).font(.footnote) }
+                HStack { ProgressView(); Text(L("Poleward is working. Can take up to 1 minute.", "Poleward arbeitet. Kann bis zu 1 Minute dauern.")).font(.footnote) }
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(.regularMaterial, in: Capsule()).padding(.top)
                     .allowsHitTesting(false)

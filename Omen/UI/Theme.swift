@@ -34,7 +34,7 @@ enum OmenTheme {
     /// Wort-Filter blau, Bildschirmzeit violett. Orange bleibt der Störung vorbehalten, Silber der Freigabe.
     static let porn = Color(red: 1.0, green: 0.290, blue: 0.345)
     static let casino = Color(red: 0.255, green: 0.875, blue: 0.455)
-    static let words = Color(red: 0.310, green: 0.640, blue: 1.0)
+    static let words = Color(red: 0.537, green: 0.812, blue: 0.980)
     static let screenTime = Color(red: 0.690, green: 0.490, blue: 1.0)
 
     static func layer(_ id: String) -> Color {

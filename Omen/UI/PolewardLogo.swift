@@ -57,7 +57,7 @@ struct PolewardLogo: View {
     var alive: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let colours: [Color] = [OmenTheme.words, OmenTheme.screenTime, OmenTheme.porn, OmenTheme.casino]
+    static let colours: [Color] = [Color(red: 0.310, green: 0.640, blue: 1.0), OmenTheme.screenTime, OmenTheme.porn, OmenTheme.casino]
 
     /// Anteil eines Abschnitts von `progress`, 0 bis 1.
     static func part(_ progress: Double, from: Double, to: Double) -> Double {

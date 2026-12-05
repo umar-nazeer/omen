@@ -88,16 +88,10 @@ struct HomeContent: View {
                 hero.staggered(0, shown: appeared)
                 headline.staggered(1, shown: appeared)
                 MissionCarousel(domains: figures.domains).staggered(2, shown: appeared)
-                if let part = snapshot.parts.first(where: { $0.id == selected }) {
-                    PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
-                                                                   allowScreenTime: allowScreenTime, reloadSafari: reloadSafari))
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                }
                 // Der Zähler steht nur neben einem bestätigten Schutz.
                 if let days = figures.days, snapshot.tone == .confirmed {
                     MilestoneCard(days: days).staggered(2, shown: appeared)
                 }
-                mainAction.staggered(3, shown: appeared)
                 tiles.staggered(4, shown: appeared)
                 partsCard.staggered(5, shown: appeared)
                 toolsCard.staggered(6, shown: appeared)
@@ -160,6 +154,8 @@ struct HomeContent: View {
             .foregroundStyle(colour)
             .padding(.horizontal, 14).padding(.vertical, 7)
             .background(colour.opacity(0.14), in: Capsule())
+            Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
+                .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
             // Was zu tun ist, lässt sich gleich hier erledigen.
             if let part = snapshot.openParts.first,
                let step = PartPanel.suggestion(for: part, openSafari: openSafari, allowScreenTime: allowScreenTime, reloadSafari: reloadSafari) {
@@ -189,13 +185,20 @@ struct HomeContent: View {
             .frame(height: 262)
             .accessibilityHidden(true)
             if busy {
-                Label(L("Poleward is working. You can keep scrolling and tapping.", "Poleward arbeitet. Du kannst weiter scrollen und tippen."), systemImage: "arrow.triangle.2.circlepath")
+                Label(L("Poleward is working. This can take up to 1 minute.", "Poleward arbeitet. Das kann bis zu 1 Minute dauern."), systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.ice)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
+            // Ein- und Ausschalten sitzt direkt unter dem Kompass.
+            mainAction
             CategoryChips(snapshot: snapshot, selected: selected, select: { id in select(id) })
-            Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
-                .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            // Die Erklärung zur gewählten Kategorie steht gleich unter den Feldern.
+            if let part = snapshot.parts.first(where: { $0.id == selected }) {
+                PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
+                                                               allowScreenTime: allowScreenTime, reloadSafari: reloadSafari))
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -545,12 +548,23 @@ struct MissionCarousel: View {
     }
 
     private var slides: [Slide] {
-        [Slide(id: 0, symbol: "safari.fill", label: L("The idea", "Die Idee"), sentence: L("You decide once. Poleward holds the course.", "Du entscheidest einmal. Poleward hält den Kurs."), colour: OmenTheme.ice),
-         Slide(id: 1, symbol: "key.fill", label: L("The key", "Der Schlüssel"), sentence: L("Only your trusted person can open it.", "Öffnen kann nur deine Vertrauensperson."), colour: Color(red: 1.0, green: 0.84, blue: 0.3)),
-         Slide(id: 2, symbol: OmenTheme.glyph("1"), label: L("Pornography", "Pornografie"), sentence: L("More than \(domains.formatted(.number)) sites stay blank.", "Über \(domains.formatted(.number)) Seiten bleiben leer."), colour: OmenTheme.porn),
-         Slide(id: 3, symbol: OmenTheme.glyph("3"), label: "Casino", sentence: L("Casinos, betting and poker are blocked.", "Casinos, Wetten und Poker sind gesperrt."), colour: OmenTheme.casino),
-         Slide(id: 4, symbol: OmenTheme.glyph(RulePlanner.personalSlot), label: L("Word filter", "Wort-Filter"), sentence: L("Search terms and suspicious addresses are caught.", "Suchbegriffe und verdächtige Adressen werden abgefangen."), colour: OmenTheme.words),
-         Slide(id: 5, symbol: OmenTheme.glyph(PartStatus.screenTimeID), label: L("Screen Time", "Bildschirmzeit"), sentence: L("The protection also applies in other browsers and in apps.", "Der Schutz gilt auch in anderen Browsern und in Apps."), colour: OmenTheme.screenTime)]
+        // Die Übersicht erklärt die Absicht hinter Poleward; was jedes Bauteil technisch tut, steht unter «Bauteile».
+        [Slide(id: 0, symbol: "safari.fill", label: L("The idea", "Die Idee"),
+               sentence: L("One day. One decision. Done right once, and the choice is gone.", "Ein Tag. Eine Entscheidung. Einmal richtig gemacht, und du hast keine Wahl mehr."), colour: OmenTheme.ice),
+         Slide(id: 1, symbol: "figure.walk", label: L("Why", "Warum"),
+               sentence: L("Some get there through discipline. Some have to be forced. Both arrive.", "Manche schaffen es mit Disziplin. Manche müssen gezwungen werden. Beide kommen an."), colour: Color(red: 1.0, green: 0.84, blue: 0.3)),
+         Slide(id: 2, symbol: OmenTheme.glyph("1"), label: L("Pornography", "Pornografie"),
+               sentence: L("The pull is strongest when you are alone. So the door stays shut then, too.", "Der Sog ist am stärksten, wenn du allein bist. Darum bleibt die Tür auch dann zu."), colour: OmenTheme.porn),
+         Slide(id: 3, symbol: OmenTheme.glyph("3"), label: "Casino",
+               sentence: L("The next bet never wins the money back. Without a table there is no next bet.", "Der nächste Einsatz holt das Geld nie zurück. Ohne Tisch gibt es keinen nächsten Einsatz."), colour: OmenTheme.casino),
+         Slide(id: 4, symbol: OmenTheme.glyph(RulePlanner.personalSlot), label: L("Word filter", "Wort-Filter"),
+               sentence: L("Temptation starts with one search. It ends before the first result.", "Die Versuchung beginnt mit einer Suche. Sie endet vor dem ersten Treffer."), colour: OmenTheme.words),
+         Slide(id: 5, symbol: OmenTheme.glyph(PartStatus.screenTimeID), label: L("Screen Time", "Bildschirmzeit"),
+               sentence: L("Hours vanish in feeds and games. What is blocked gives them back.", "Stunden verschwinden in Feeds und Spielen. Was gesperrt ist, gibt sie dir zurück."), colour: OmenTheme.screenTime),
+         Slide(id: 6, symbol: "repeat", label: L("Routine", "Routine"),
+               sentence: L("Once it is routine, discipline comes by itself.", "Sobald es Routine ist, kommt die Disziplin von selbst."), colour: OmenTheme.casino),
+         Slide(id: 7, symbol: "door.left.hand.open", label: L("The door", "Die Tür"),
+               sentence: L("A new chapter is waiting. You only have to walk through.", "Ein neues Kapitel wartet. Du musst nur hindurchgehen."), colour: OmenTheme.ice)]
     }
 
     var body: some View {
@@ -562,7 +576,7 @@ struct MissionCarousel: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 132)
+            .frame(height: 168)
             HStack(spacing: 7) {
                 ForEach(all) { slide in
                     Capsule().fill(slide.id == index ? slide.colour : OmenTheme.line)

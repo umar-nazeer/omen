@@ -16,7 +16,7 @@ struct WebsitesView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                ScreenHeader(title: L("Your own blocks.", "Eigene Sperren."), text: L("Block websites that are in no list. Only your trusted person can remove them.", "Sperre Websites, die in keiner Liste stehen. Entfernen kann sie nur deine Vertrauensperson."))
+                ScreenHeader(title: L("Block websites.", "Websites sperren."), text: L("Block websites that are in no list. Only your trusted person can remove them.", "Sperre Websites, die in keiner Liste stehen. Entfernen kann sie nur deine Vertrauensperson."))
                     .staggered(0, shown: appeared)
                 inputCard.staggered(1, shown: appeared)
                 listCard.staggered(2, shown: appeared)

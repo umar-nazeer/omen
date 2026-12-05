@@ -42,30 +42,98 @@ struct StarBackdrop: View {
             return Double((state >> 33) & 0xFF_FFFF) / Double(0x100_0000)
         }
         var all: [(x: Double, y: Double, size: Double, tint: Int, seed: Double)] = []
-        for _ in 0..<70 {
-            all.append((x: next(), y: next(), size: 0.8 + 1.6 * next() * next(), tint: Int(next() * 5), seed: next()))
+        for _ in 0..<130 {
+            all.append((x: next(), y: next(), size: 0.9 + 2.2 * next() * next(), tint: Int(next() * 5), seed: next()))
         }
         return all
     }()
 
     static let tints: [Color] = [OmenTheme.ink, OmenTheme.porn, OmenTheme.casino, OmenTheme.words, OmenTheme.screenTime]
 
+    /// Farbnebel: Ort (0 bis 1), Grösse als Anteil der Breite, Farbe.
+    static let clouds: [(x: Double, y: Double, reach: Double, tint: Int)] = [
+        (x: 0.18, y: 0.16, reach: 0.75, tint: 4), (x: 0.88, y: 0.46, reach: 0.65, tint: 3), (x: 0.3, y: 0.86, reach: 0.7, tint: 1)
+    ]
+
+    /// Gleichmässig verteilte Zahl zwischen 0 und 1 aus einer laufenden Nummer.
+    static func chance(_ number: Double) -> Double {
+        let raw: Double = sin(number * 12.9898) * 43_758.5453
+        return raw - raw.rounded(.down)
+    }
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.1)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
             let time: Double = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
             Canvas { context, size in
+                let width: Double = Double(size.width)
+                let height: Double = Double(size.height)
+                StarBackdrop.drawClouds(&context, time: time, width: width, height: height)
+                StarBackdrop.drawPlanet(&context, time: time, width: width, height: height)
                 for star in StarBackdrop.stars {
-                    let twinkle: Double = 0.25 + 0.75 * pow(sin(time * (0.35 + 0.5 * star.seed) + star.seed * 40), 2)
+                    let twinkle: Double = 0.3 + 0.7 * pow(sin(time * (0.35 + 0.5 * star.seed) + star.seed * 40), 2)
                     let drift: Double = (star.y + time * 0.0008 * (0.5 + star.seed)).truncatingRemainder(dividingBy: 1)
-                    let spot = CGRect(x: star.x * Double(size.width) - star.size / 2, y: drift * Double(size.height) - star.size / 2,
+                    let spot = CGRect(x: star.x * width - star.size / 2, y: drift * height - star.size / 2,
                                       width: star.size, height: star.size)
                     let colour: Color = StarBackdrop.tints[min(StarBackdrop.tints.count - 1, max(0, star.tint))]
-                    context.fill(Path(ellipseIn: spot), with: .color(colour.opacity(0.5 * twinkle)))
+                    context.fill(Path(ellipseIn: spot), with: .color(colour.opacity(0.75 * twinkle)))
                 }
+                StarBackdrop.drawShootingStar(&context, time: time, width: width, height: height)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Drei weiche Farbnebel, die langsam atmen. Sehr durchsichtig, damit der Text davor ruhig bleibt.
+    private static func drawClouds(_ context: inout GraphicsContext, time: Double, width: Double, height: Double) {
+        for (index, cloud) in clouds.enumerated() {
+            let breath: Double = 0.75 + 0.25 * sin(time * 0.12 + Double(index) * 2.1)
+            let radius: Double = cloud.reach * width * (0.9 + 0.1 * breath)
+            let centre = CGPoint(x: cloud.x * width + 14 * sin(time * 0.05 + Double(index)), y: cloud.y * height + 10 * cos(time * 0.04 + Double(index)))
+            let colour: Color = tints[cloud.tint]
+            let paint = Gradient(colors: [colour.opacity(0.13 * breath), colour.opacity(0.04 * breath), colour.opacity(0)])
+            let area = CGRect(x: Double(centre.x) - radius, y: Double(centre.y) - radius, width: radius * 2, height: radius * 2)
+            context.fill(Path(ellipseIn: area), with: .radialGradient(paint, center: centre, startRadius: 0, endRadius: CGFloat(radius)))
+        }
+    }
+
+    /// Ein ferner Planet mit Ring, kaum sichtbar, oben rechts.
+    private static func drawPlanet(_ context: inout GraphicsContext, time: Double, width: Double, height: Double) {
+        let centre = CGPoint(x: width * 0.84, y: height * 0.13 + 4 * sin(time * 0.07))
+        let radius: Double = 15
+        let body = CGRect(x: Double(centre.x) - radius, y: Double(centre.y) - radius, width: radius * 2, height: radius * 2)
+        let paint = Gradient(colors: [OmenTheme.screenTime.opacity(0.26), OmenTheme.words.opacity(0.07)])
+        context.fill(Path(ellipseIn: body), with: .linearGradient(paint, startPoint: CGPoint(x: body.minX, y: body.minY), endPoint: CGPoint(x: body.maxX, y: body.maxY)))
+        var ring = context
+        ring.translateBy(x: centre.x, y: centre.y)
+        ring.rotate(by: .degrees(-22))
+        let oval = CGRect(x: -radius * 2.1, y: -radius * 0.5, width: radius * 4.2, height: radius * 1.0)
+        ring.stroke(Path(ellipseIn: oval), with: .color(OmenTheme.ink.opacity(0.14)), lineWidth: 1.2)
+    }
+
+    /// Sternschnuppe: etwa alle sieben Sekunden zieht eine kurze Spur über den Himmel, jedes Mal an einem anderen Ort.
+    private static func drawShootingStar(_ context: inout GraphicsContext, time: Double, width: Double, height: Double) {
+        let period: Double = 7
+        let round: Double = (time / period).rounded(.down)
+        let progress: Double = (time - round * period) / 0.9
+        guard progress < 1 else { return }
+        let startX: Double = (0.15 + 0.8 * chance(round + 1)) * width
+        let startY: Double = (0.04 + 0.45 * chance(round + 7)) * height
+        let length: Double = 150 + 110 * chance(round + 13)
+        let direction: Double = chance(round + 19) < 0.5 ? -1 : 1
+        let headX: Double = startX + direction * length * 1.5 * progress
+        let headY: Double = startY + length * 0.75 * progress
+        let tailX: Double = headX - direction * length * 0.45
+        let tailY: Double = headY - length * 0.225
+        var trail = Path()
+        trail.move(to: CGPoint(x: tailX, y: tailY))
+        trail.addLine(to: CGPoint(x: headX, y: headY))
+        let fade: Double = sin(progress * Double.pi)
+        let paint = Gradient(colors: [OmenTheme.ink.opacity(0), OmenTheme.ice.opacity(0.5 * fade), OmenTheme.ink.opacity(0.9 * fade)])
+        context.stroke(trail, with: .linearGradient(paint, startPoint: CGPoint(x: tailX, y: tailY), endPoint: CGPoint(x: headX, y: headY)),
+                       style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+        let head = CGRect(x: headX - 1.6, y: headY - 1.6, width: 3.2, height: 3.2)
+        context.fill(Path(ellipseIn: head), with: .color(OmenTheme.ink.opacity(0.9 * fade)))
     }
 }
 
