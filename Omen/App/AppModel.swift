@@ -386,6 +386,24 @@ final class AppModel: ObservableObject {
         log(L("The trusted person's password was changed.", "Das Passwort der Vertrauensperson wurde geändert."), level: .warning)
     }
 
+    /// Prüft das Passwort, ohne etwas zu ändern.
+    func checkPassword(_ password: String) async throws { try await verify(password) }
+
+    /// Ultimate Lock: ersetzt das Passwort durch einen zufälligen 12-stelligen Code, der nirgends angezeigt oder gespeichert wird,
+    /// und schaltet alle Sperren ein. Zurück führt nur das Zurücksetzen mit Wartefrist.
+    func ultimateLock(current: String) async throws {
+        guard let state, state.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        let code: String = (0..<12).map { _ in String(Int.random(in: 0...9)) }.joined()
+        do { try await vault.changePassword(old: current, new: code) }
+        catch {
+            log(L("Failed attempt to activate Ultimate Lock.", "Fehlgeschlagener Versuch, Ultimate Lock zu aktivieren."), level: .warning)
+            throw error
+        }
+        resetPossibleAt = nil
+        log(L("Ultimate Lock was activated. The password is now a random code nobody knows.", "Ultimate Lock wurde aktiviert. Das Passwort ist jetzt ein Zufallscode, den niemand kennt."), level: .warning)
+        if state.policy.paused { try await setReleased(false, password: "") }
+    }
+
     func requestPasswordReset() async throws {
         let date = try await vault.requestReset()
         if resetPossibleAt == nil {

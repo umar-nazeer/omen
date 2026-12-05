@@ -135,6 +135,8 @@ struct PartPanel: View {
 
     var part: PartStatus
     var action: Action? = nil
+    /// In der Übersicht steht hier die Absicht hinter der Kategorie statt der technischen Beschreibung.
+    var intent: String? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lit = false
 
@@ -157,11 +159,18 @@ struct PartPanel: View {
                 Circle().fill(colour).frame(width: 10, height: 10).shadow(color: colour, radius: lit ? 8 : 3)
                 Text(OmenTheme.category(part.id).uppercased()).font(.caption.weight(.bold)).tracking(1.6).foregroundStyle(colour)
             }
-            Text(part.title).font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(OmenTheme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(part.function).font(.body.weight(.medium)).foregroundStyle(OmenTheme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if !part.purpose.isEmpty {
+            if intent == nil {
+                Text(part.title).font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(OmenTheme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let intent {
+                Text(intent).font(.body.weight(.medium)).foregroundStyle(OmenTheme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(part.function).font(.body.weight(.medium)).foregroundStyle(OmenTheme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if intent == nil, !part.purpose.isEmpty {
                 Text(part.purpose).font(.subheadline).foregroundStyle(OmenTheme.steel)
                     .fixedSize(horizontal: false, vertical: true)
             }

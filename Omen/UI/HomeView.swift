@@ -86,7 +86,6 @@ struct HomeContent: View {
         ScrollView {
             VStack(spacing: 22) {
                 hero.staggered(0, shown: appeared)
-                headline.staggered(1, shown: appeared)
                 MissionCarousel(domains: figures.domains).staggered(2, shown: appeared)
                 // Der Zähler steht nur neben einem bestätigten Schutz.
                 if let days = figures.days, snapshot.tone == .confirmed {
@@ -94,7 +93,6 @@ struct HomeContent: View {
                 }
                 tiles.staggered(4, shown: appeared)
                 partsCard.staggered(5, shown: appeared)
-                toolsCard.staggered(6, shown: appeared)
                 quietLinks.staggered(7, shown: appeared)
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
@@ -130,6 +128,24 @@ struct HomeContent: View {
         celebrating = step
     }
 
+    /// Warum es diese Kategorie gibt. Was das Bauteil technisch tut, steht nur unter «Bauteile».
+    static func intent(for id: String) -> String {
+        switch id {
+        case PartStatus.screenTimeID:
+            return L("Willpower gets tired, apps do not. What is locked needs no discipline today. And once it is routine, discipline comes by itself.",
+                     "Willenskraft wird müde, Apps nicht. Was gesperrt ist, braucht heute keine Disziplin. Und sobald es Routine ist, kommt die Disziplin von selbst.")
+        case RulePlanner.personalSlot:
+            return L("Every relapse starts small: one search, one curious tap. Poleward stops the first step, so there is no second.",
+                     "Jeder Rückfall beginnt klein: eine Suche, ein neugieriger Klick. Poleward stoppt den ersten Schritt, damit es keinen zweiten gibt.")
+        case "3":
+            return L("Gambling lives on the hope of winning it back. As long as a table is one tap away, that hope wins. Here the table is gone.",
+                     "Glücksspiel lebt von der Hoffnung, es zurückzugewinnen. Solange ein Tisch einen Klick entfernt ist, gewinnt diese Hoffnung. Hier ist der Tisch weg.")
+        default:
+            return L("Nobody plans a relapse. It happens in one weak minute, alone, late at night. Poleward takes that minute away: there is nothing left to open.",
+                     "Niemand plant einen Rückfall. Er passiert in einer schwachen Minute, allein, spät in der Nacht. Poleward nimmt dir diese Minute: Es gibt nichts mehr zu öffnen.")
+        }
+    }
+
     private func select(_ id: String?) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selected = selected == id ? nil : id }
     }
@@ -140,7 +156,7 @@ struct HomeContent: View {
         let colour = OmenTheme.color(snapshot.tone)
         return VStack(spacing: 10) {
             Text(snapshot.callToAction)
-                .font(.system(.largeTitle, design: .rounded).weight(.heavy))
+                .font(.system(.title2, design: .rounded).weight(.heavy))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -150,11 +166,11 @@ struct HomeContent: View {
             } icon: {
                 Image(systemName: OmenTheme.symbol(snapshot.tone))
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(colour)
-            .padding(.horizontal, 14).padding(.vertical, 7)
+            .padding(.horizontal, 12).padding(.vertical, 6)
             .background(colour.opacity(0.14), in: Capsule())
-            Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
+            Text(snapshot.explanation).font(.footnote).multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
             // Was zu tun ist, lässt sich gleich hier erledigen.
             if let part = snapshot.openParts.first,
@@ -192,11 +208,14 @@ struct HomeContent: View {
             }
             // Ein- und Ausschalten sitzt direkt unter dem Kompass.
             mainAction
+            // Der Stand in Worten folgt direkt unter dem Knopf, bewusst kleiner als der Kompass.
+            headline
             CategoryChips(snapshot: snapshot, selected: selected, select: { id in select(id) })
             // Die Erklärung zur gewählten Kategorie steht gleich unter den Feldern.
             if let part = snapshot.parts.first(where: { $0.id == selected }) {
                 PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
-                                                               allowScreenTime: allowScreenTime, reloadSafari: reloadSafari))
+                                                               allowScreenTime: allowScreenTime, reloadSafari: reloadSafari),
+                          intent: HomeContent.intent(for: part.id))
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
@@ -289,6 +308,16 @@ struct HomeContent: View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 4) {
                 NavigationLink { PasswordView() } label: { quiet(L("Change password", "Passwort ändern")) }
+                NavigationLink { HandoverView() } label: { quiet(L("Remove password: new trusted person", "Passwort entfernen: neue Vertrauensperson")) }
+                NavigationLink { UltimateLockView() } label: {
+                    HStack {
+                        Image(systemName: "dice.fill").foregroundStyle(GoldenDie.gold)
+                        Text("Ultimate Lock").font(.footnote.weight(.semibold)).foregroundStyle(GoldenDie.gold)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(OmenTheme.line).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                }
                 NavigationLink { JournalView() } label: { quiet(figures.warnings == 0 ? L("Log", "Protokoll") : L("Log (\(figures.warnings) warnings)", "Protokoll (\(figures.warnings) Warnungen)")) }
                 NavigationLink { LimitsView() } label: { quiet(L("Reach and privacy", "Reichweite und Datenschutz")) }
                 LanguageRow()
