@@ -47,6 +47,13 @@ enum OmenTheme {
         }
     }
 
+    /// Entscheidung des Inhabers: Poleward bewegt sich immer, auch wenn in iOS «Bewegung reduzieren» eingeschaltet ist.
+    /// Mit false folgt die App wieder der Einstellung des Geräts.
+    static let alwaysAnimate = true
+
+    /// true, wenn eine Ansicht stillstehen soll.
+    static func still(_ reduceMotion: Bool) -> Bool { reduceMotion && !alwaysAnimate }
+
     /// Symbol einer Kategorie für das Schaubild der Ebenen.
     static func glyph(_ id: String) -> String {
         switch id {

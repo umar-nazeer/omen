@@ -235,13 +235,13 @@ struct OmenMark: View {
             touchable(size: proxy.size)
         }
         .aspectRatio(1, contentMode: .fit)
-        .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.8), value: snapshot.parts)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: highlight)
+        .animation(OmenTheme.still(reduceMotion) ? nil : .spring(response: 0.55, dampingFraction: 0.8), value: snapshot.parts)
+        .animation(OmenTheme.still(reduceMotion) ? nil : .easeOut(duration: 0.2), value: highlight)
         .accessibilityHidden(true)
     }
 
     @ViewBuilder private var animated: some View {
-        if reduceMotion {
+        if OmenTheme.still(reduceMotion) {
             drawing(time: 0, moving: false)
         } else {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in

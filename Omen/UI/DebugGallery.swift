@@ -24,6 +24,7 @@ struct DebugGallery: View {
         case "home-freigabe": home(.sample(paused: true, releasedUntil: Date().addingTimeInterval(900)), streak: nil)
         case "home-neu": home(.sample(disabled: ["1", "2", "3", "personal"], screenTime: false, initialized: false), streak: nil)
         case "logo": ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 36) { PolewardLogo(alive: true).frame(width: 200, height: 200); PolewardWordmark(size: 46); PolewardWordmark(size: 20) } }
+        case "feier": MilestoneCelebration(step: 30) {}
         case "pause": ReleaseSheet { _, _ in }
         case "meilenstein": ZStack { OmenTheme.graphite.ignoresSafeArea(); VStack(spacing: 16) { MilestoneCard(days: 12); MilestoneCard(days: 30); MilestoneCard(days: 200) }.padding(20) }
         case "schaubild": ZStack { OmenTheme.graphite.ignoresSafeArea(); VStack(spacing: 20) { LayerChart(snapshot: .sample()); LayerChart(snapshot: .sample(disabled: ["2"], screenTime: false)) }.padding(30) }

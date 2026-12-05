@@ -10,6 +10,10 @@ struct AppsView: View {
     @State private var hasDraft = false
     @State private var removing: ApplicationToken?
     @State private var password = ""
+    /// Kurze Bestätigung nach einer neuen Sperre.
+    @State private var toast = false
+
+    private var blockedCount: Int { (try? model.selectedApps(essential: false).count) ?? 0 }
 
     var body: some View {
         List {
@@ -43,6 +47,18 @@ struct AppsView: View {
             }
         }
         .navigationTitle("Apps").navigationBarTitleDisplayMode(.inline)
+        .overlay(alignment: .bottom) {
+            if toast { BlockToast(text: "Gesperrt.", colour: OmenTheme.screenTime).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+        .onChange(of: blockedCount) { old, new in
+            guard new > old else { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { toast = true }
+            Task {
+                try? await Task.sleep(nanoseconds: 1_900_000_000)
+                withAnimation(.easeIn(duration: 0.3)) { toast = false }
+            }
+        }
+        .sensoryFeedback(.success, trigger: toast) { _, shown in shown }
         .familyActivityPicker(isPresented: $showPicker, selection: $selection)
         .onChange(of: showPicker) { _, visible in
             if !visible { hasDraft = !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }

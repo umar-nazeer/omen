@@ -54,7 +54,7 @@ struct LayerChart: View {
     private func animated(size: CGSize) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
             drawing(time: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600),
-                    calm: reduceMotion, size: size)
+                    calm: OmenTheme.still(reduceMotion), size: size)
         }
     }
 

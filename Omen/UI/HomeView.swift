@@ -69,12 +69,18 @@ struct HomeContent: View {
     /// Im Zeichen angewähltes Bauteil. Reine Darstellung, kein Zustand des Schutzes.
     @State private var selected: String? = nil
     @State private var releasing = false
+    /// true, sobald die Übersicht erschienen ist: dann gleiten die Karten herein und die Zahlen zählen hoch.
+    @State private var appeared = false
+    /// Meilenstein, der gerade über den ganzen Bildschirm gefeiert wird.
+    @State private var celebrating: Int? = nil
+
+    static let celebratedKey = "PolewardMilestoneShown"
 
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                headline
-                hero
+                headline.staggered(0, shown: appeared)
+                hero.staggered(1, shown: appeared)
                 if let part = snapshot.parts.first(where: { $0.id == selected }) {
                     PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
                                                                    allowScreenTime: allowScreenTime, reloadSafari: reloadSafari))
@@ -82,26 +88,45 @@ struct HomeContent: View {
                 }
                 // Der Zähler steht nur neben einem bestätigten Schutz.
                 if let days = figures.days, snapshot.tone == .confirmed {
-                    MilestoneCard(days: days)
+                    MilestoneCard(days: days).staggered(2, shown: appeared)
                 }
-                mainAction
-                tiles
-                partsCard
-                toolsCard
-                quietLinks
+                mainAction.staggered(3, shown: appeared)
+                tiles.staggered(4, shown: appeared)
+                partsCard.staggered(5, shown: appeared)
+                toolsCard.staggered(6, shown: appeared)
+                quietLinks.staggered(7, shown: appeared)
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
             .frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
-        .background(OmenTheme.graphite.ignoresSafeArea())
+        .background(ZStack { OmenTheme.graphite; StarBackdrop() }.ignoresSafeArea())
         .tint(OmenTheme.ice)
         .environment(\.colorScheme, .dark)
+        .onAppear {
+            appeared = true
+            celebrateIfDue()
+        }
+        .onChange(of: figures.days) { _, _ in celebrateIfDue() }
+        // Sperren und Pausieren spürt man in der Hand.
+        .sensoryFeedback(.impact(weight: .heavy), trigger: snapshot.canRelock)
+        .sensoryFeedback(.selection, trigger: selected)
+        .fullScreenCover(isPresented: Binding(get: { celebrating != nil }, set: { if !$0 { celebrating = nil } })) {
+            MilestoneCelebration(step: celebrating ?? 7) { celebrating = nil }
+        }
         .sheet(isPresented: $releasing) {
             ReleaseSheet { password, minutes in
                 releasing = false
                 release(password, minutes)
             }
         }
+    }
+
+    /// Zeigt den Moment eines Meilensteins einmal: am Tag selbst, und nur neben einem bestätigten Schutz.
+    private func celebrateIfDue() {
+        guard let days = figures.days, snapshot.tone == .confirmed, let step = Milestone.reached(days: days), step == days else { return }
+        guard UserDefaults.standard.integer(forKey: HomeContent.celebratedKey) < step else { return }
+        UserDefaults.standard.set(step, forKey: HomeContent.celebratedKey)
+        celebrating = step
     }
 
     private func select(_ id: String?) {
@@ -177,17 +202,21 @@ struct HomeContent: View {
     private var tiles: some View {
         let columns = dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
         return LazyVGrid(columns: columns, spacing: 10) {
-            tile(figures.domains.formatted(.number), "Pornografie-Websites gesperrt", OmenTheme.porn)
-            tile(figures.casinoDomains.formatted(.number), "Casino-Websites gesperrt", OmenTheme.casino)
-            tile(figures.manualDomains.formatted(.number), figures.manualDomains == 1 ? "eigene Website" : "eigene Websites", OmenTheme.words)
-            tile(figures.apps.formatted(.number), figures.apps == 1 ? "gesperrte App" : "gesperrte Apps", OmenTheme.screenTime)
+            tile(figures.domains, "Pornografie-Websites gesperrt", OmenTheme.porn)
+            tile(figures.casinoDomains, "Casino-Websites gesperrt", OmenTheme.casino)
+            tile(figures.manualDomains, figures.manualDomains == 1 ? "eigene Website" : "eigene Websites", OmenTheme.words)
+            tile(figures.apps, figures.apps == 1 ? "gesperrte App" : "gesperrte Apps", OmenTheme.screenTime)
         }
     }
 
-    private func tile(_ value: String, _ label: String, _ colour: Color) -> some View {
+    private func tile(_ value: Int, _ label: String, _ colour: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(colour)
+            CountUp(value: appeared ? Double(value) : 0)
+                .font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(colour)
                 .lineLimit(1).minimumScaleFactor(0.6)
+                .animation(.easeOut(duration: 1.5), value: appeared)
+                .animation(.easeOut(duration: 0.6), value: value)
+                .accessibilityLabel(value.formatted(.number))
             Text(label).font(.caption).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading).padding(14)
@@ -424,7 +453,7 @@ struct MilestoneCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(days) Tage auf Kurs. \(Milestone.sentence(days: days))")
         .onAppear {
-            if reduceMotion { shown = Milestone.progress(days: days) }
+            if OmenTheme.still(reduceMotion) { shown = Milestone.progress(days: days) }
             else { withAnimation(.easeOut(duration: 1.3)) { shown = Milestone.progress(days: days) } }
         }
     }
@@ -439,7 +468,7 @@ struct MilestoneCard: View {
                 .shadow(color: colour.opacity(0.6), radius: 6)
             Text("\(days)").font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(Color.white)
                 .minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, 12)
-            if celebrating && !reduceMotion { sparks(colour) }
+            if celebrating && !OmenTheme.still(reduceMotion) { sparks(colour) }
         }
         .frame(width: 92, height: 92)
     }

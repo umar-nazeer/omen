@@ -2,7 +2,7 @@ import XCTest
 #if canImport(OmenCore)
 @testable import OmenCore
 #else
-@testable import Poleward
+@testable import Omen
 #endif
 
 final class CoreTests: XCTestCase {

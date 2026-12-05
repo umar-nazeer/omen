@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RootView: View {
+    /// Gewählter Bereich: 0 Übersicht, 1 Websites, 2 Apps.
+    @State private var tab = 0
     @EnvironmentObject private var model: AppModel
     @State private var intro = true
     /// Die Einrichtung war in dieser Sitzung sichtbar; der Abschluss wird dann einmal gezeigt.
@@ -42,11 +44,18 @@ struct RootView: View {
             } else if model.state == nil {
                 OmenTheme.graphite.ignoresSafeArea()
             } else {
-                TabView {
-                    NavigationStack { HomeView() }.tabItem { Label("Übersicht", systemImage: "atom") }
-                    NavigationStack { WebsitesView() }.tabItem { Label("Websites", systemImage: "globe") }
-                    NavigationStack { AppsView() }.tabItem { Label("Apps", systemImage: "square.grid.2x2") }
+                TabView(selection: $tab) {
+                    NavigationStack { HomeView() }.tabEntrance(active: tab == 0)
+                        .tabItem { Label("Übersicht", systemImage: "safari") }.tag(0)
+                    NavigationStack { WebsitesView() }.tabEntrance(active: tab == 1)
+                        .tabItem { Label("Websites", systemImage: "globe") }.tag(1)
+                    NavigationStack { AppsView() }.tabEntrance(active: tab == 2)
+                        .tabItem { Label("Apps", systemImage: "square.grid.2x2") }.tag(2)
                 }
+                // Die Leiste nimmt die Farbe des Bereichs an: Übersicht eisblau, Websites blau, Apps violett.
+                .tint(tab == 0 ? OmenTheme.ice : (tab == 1 ? OmenTheme.words : OmenTheme.screenTime))
+                .animation(.easeInOut(duration: 0.35), value: tab)
+                .sensoryFeedback(.selection, trigger: tab)
             }
         }
         // Die Oberfläche bleibt bedienbar, während Poleward arbeitet: weitere Änderungen stellen sich hinten an.
@@ -69,4 +78,21 @@ struct RootView: View {
             if !Task.isCancelled { await model.refresh() }
         }
     }
+}
+
+/// Lässt den Inhalt eines Bereichs beim Wechsel sanft hereinkommen statt hart umzuspringen.
+struct TabEntrance: ViewModifier {
+    var active: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(active ? 1 : 0)
+            .scaleEffect(active ? 1 : 0.97)
+            .offset(y: active ? 0 : 14)
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: active)
+    }
+}
+
+extension View {
+    func tabEntrance(active: Bool) -> some View { modifier(TabEntrance(active: active)) }
 }

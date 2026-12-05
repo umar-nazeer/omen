@@ -5,6 +5,8 @@ struct WebsitesView: View {
     @State private var input = ""
     @State private var removing: String?
     @State private var password = ""
+    /// Kurze Bestätigung nach einer neuen Sperre.
+    @State private var toast = false
     var body: some View {
         List {
             Section {
@@ -41,6 +43,18 @@ struct WebsitesView: View {
                 Text("Eine gespeicherte Domain ist noch kein Nachweis einer Sperre. Den Systemstatus findest du in der Übersicht.")
             }.font(.footnote).foregroundStyle(.secondary)
         }.navigationTitle("Websites").navigationBarTitleDisplayMode(.inline)
+        .overlay(alignment: .bottom) {
+            if toast { BlockToast(text: "Gesperrt.", colour: OmenTheme.words).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+        .onChange(of: model.state?.policy.manualDomains.count ?? 0) { old, new in
+            guard new > old else { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { toast = true }
+            Task {
+                try? await Task.sleep(nanoseconds: 1_900_000_000)
+                withAnimation(.easeIn(duration: 0.3)) { toast = false }
+            }
+        }
+        .sensoryFeedback(.success, trigger: toast) { _, shown in shown }
         .alert("Sperre entfernen", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil; password = "" } })) {
             SecureField("Passwort der Vertrauensperson", text: $password)
             Button("Entfernen", role: .destructive) {

@@ -48,7 +48,7 @@ struct IntroView: View {
         let nameFlare: Double = IntroView.flare(time, at: IntroView.galaxy + 1.4)
         let authorFlare: Double = IntroView.flare(time, at: IntroView.galaxy + 1.8)
         return ZStack {
-            VortexField(time: time, calm: reduceMotion).ignoresSafeArea()
+            VortexField(time: time, calm: OmenTheme.still(reduceMotion)).ignoresSafeArea()
             // Das Logo baut sich aus dem Blitz auf: vier Bögen, dann der Stern.
             PolewardLogo(progress: logo, alive: true)
                 .frame(width: 176, height: 176)

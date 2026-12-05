@@ -188,7 +188,7 @@ struct PartPanel: View {
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !OmenTheme.still(reduceMotion) else { return }
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { lit = true }
         }
     }

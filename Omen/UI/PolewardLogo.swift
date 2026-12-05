@@ -86,7 +86,7 @@ struct PolewardLogo: View {
     }
 
     @ViewBuilder private func starView(side: CGFloat, shown: Double) -> some View {
-        if alive && !reduceMotion {
+        if alive && !OmenTheme.still(reduceMotion) {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
                 let time: Double = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
                 starShape(side: side, shown: shown, breath: LayerMotion.wave(time, period: 3.2))
