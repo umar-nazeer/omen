@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 import SafariServices
 
-/// Jede Safari-Erweiterung von Omen wird über ihren Regelplatz (Slot) angesprochen.
+/// Jede Safari-Erweiterung von Poleward wird über ihren Regelplatz (Slot) angesprochen.
 enum SafariController {
     static func reload(_ slot: String) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -32,7 +32,7 @@ enum SafariSettingsLink {
         return false
     }
 
-    /// Öffnet die Seite der Erweiterungen; kann iOS das nicht, die Einstellungen von Omen.
+    /// Öffnet die Seite der Erweiterungen; kann iOS das nicht, die Einstellungen von Poleward.
     static func openOrSettings() {
         Task { @MainActor in
             if await open() { return }
@@ -40,7 +40,7 @@ enum SafariSettingsLink {
         }
     }
 
-    /// Öffnet die Seite mit allen Omen-Erweiterungen. false, wenn iOS das nicht kann oder ablehnt.
+    /// Öffnet die Seite mit allen Poleward-Erweiterungen. false, wenn iOS das nicht kann oder ablehnt.
     @MainActor static func open() async -> Bool {
         #if compiler(>=6.2.3)
         if #available(iOS 26.2, *) {

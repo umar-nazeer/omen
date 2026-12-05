@@ -8,6 +8,10 @@ struct WebsitesView: View {
     var body: some View {
         List {
             Section {
+                ScreenHeader(title: "Eigene Sperren.", text: "Sperre Websites, die in keiner Liste stehen. Entfernen kann sie nur deine Vertrauensperson.")
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
+            }
+            Section {
                 TextField("Website oder vollständige URL", text: $input).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityLabel("Zusätzlich zu sperrende Website")
                 Button("Website sperren", systemImage: "plus.circle.fill") {
@@ -15,7 +19,7 @@ struct WebsitesView: View {
                     model.run { try await model.addWebsite(value); input = "" }
                 }.disabled(input.trimmingCharacters(in: .whitespaces).isEmpty || model.state?.policy.adminInitialized != true)
             } header: { Text("Zusätzliche Sperre") } footer: {
-                Text("Pornografie und Casino sind bereits gesperrt. Hier ergänzt du weitere Websites. Gesperrt wird die Domain mit allen Unterseiten und darunterliegenden Unterdomains; www. wird entfernt. Andere Unterdomains bleiben als eigener Zweig erhalten. Casino- und Gaming-Websites trägst du hier selbst ein; dafür liefert Omen keine Liste mit.")
+                Text("Pornografie und Casino sind bereits gesperrt. Hier ergänzt du weitere Websites. Gesperrt wird die Domain mit allen Unterseiten und darunterliegenden Unterdomains; www. wird entfernt. Andere Unterdomains bleiben als eigener Zweig erhalten. Casino- und Gaming-Websites trägst du hier selbst ein; dafür liefert Poleward keine Liste mit.")
             }
             Section {
                 if model.state?.policy.manualDomains.isEmpty != false { Text("Noch keine persönlichen Ergänzungen.").foregroundStyle(.secondary) }
@@ -33,10 +37,10 @@ struct WebsitesView: View {
                 Text("Zum Entfernen nach links wischen. Das braucht das Passwort der Vertrauensperson. Die ersten \(ShieldEnforcer.maximumFilterDomains) Einträge gelten mit Bildschirmzeit-Zugriff auch in anderen Browsern.")
             }
             Section {
-                Text("Die Vertrauensperson kann alle Omen-Sperren gemeinsam öffnen.")
+                Text("Die Vertrauensperson kann alle Poleward-Sperren gemeinsam öffnen.")
                 Text("Eine gespeicherte Domain ist noch kein Nachweis einer Sperre. Den Systemstatus findest du in der Übersicht.")
             }.font(.footnote).foregroundStyle(.secondary)
-        }.navigationTitle("Websites")
+        }.navigationTitle("Websites").navigationBarTitleDisplayMode(.inline)
         .alert("Sperre entfernen", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil; password = "" } })) {
             SecureField("Passwort der Vertrauensperson", text: $password)
             Button("Entfernen", role: .destructive) {

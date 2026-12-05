@@ -2,7 +2,7 @@ import DeviceActivity
 import Foundation
 
 /// Läuft ohne geöffnete App. Endet eine zeitlich begrenzte Freigabe, setzt die Erweiterung die
-/// Bildschirmzeit-Sperren wieder. Die Safari-Regeln folgen beim nächsten Öffnen von Omen.
+/// Bildschirmzeit-Sperren wieder. Die Safari-Regeln folgen beim nächsten Öffnen von Poleward.
 final class OmenActivityMonitor: DeviceActivityMonitor {
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)

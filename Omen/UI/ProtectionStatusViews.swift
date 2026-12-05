@@ -24,7 +24,7 @@ struct ProtectionStatusCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if snapshot.canRelock {
-                Button("Alle Omen-Sperren aktivieren", systemImage: "lock.fill", action: relock)
+                Button("Alle Poleward-Sperren aktivieren", systemImage: "lock.fill", action: relock)
                     .buttonStyle(.bordered)
             }
             NavigationLink {

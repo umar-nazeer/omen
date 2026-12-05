@@ -2,7 +2,7 @@ import Foundation
 import UniformTypeIdentifiers
 import CryptoKit
 
-/// Gemeinsamer Code aller Omen-Inhaltsblocker. Jede Erweiterung liefert genau die Regeldatei ihres Platzes
+/// Gemeinsamer Code aller Poleward-Inhaltsblocker. Jede Erweiterung liefert genau die Regeldatei ihres Platzes
 /// (Info.plist-Schlüssel OmenRuleSlot): einen Teil des Grundbestands oder die persönlichen Sperren.
 final class ContentBlockerRequestHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {

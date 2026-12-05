@@ -28,7 +28,7 @@ enum ShieldEnforcer {
         return try JSONDecoder().decode(Set<ApplicationToken>.self, from: data)
     }
 
-    /// Setzt alle Omen-Sperren der Bildschirmzeit: gewählte Apps, Apples Filter für nicht jugendfreie Websites
+    /// Setzt alle Poleward-Sperren der Bildschirmzeit: gewählte Apps, Apples Filter für nicht jugendfreie Websites
     /// in Safari und anderen WebKit-Browsern, Löschschutz und automatische Uhrzeit.
     static func lock(_ plan: ShieldPlan) throws {
         let selected = try tokens(plan.blockedApps).subtracting(tokens(plan.essentialApps))
@@ -41,7 +41,7 @@ enum ShieldEnforcer {
         settings.dateAndTime.requireAutomaticDateAndTime = true
     }
 
-    /// Entfernt ausschliesslich die von Omen gesetzten Sperren.
+    /// Entfernt ausschliesslich die von Poleward gesetzten Sperren.
     static func release() {
         let settings = store
         settings.shield.applications = nil

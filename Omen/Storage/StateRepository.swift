@@ -22,7 +22,7 @@ struct GenerationPointer: Codable, Equatable {
     var files: [String: String]
     var reloadSucceededAt: Date?
     /// Regelplatz → Prüfsumme, deren Übernahme Safari zuletzt bestätigt hat. Weicht sie von `files` ab
-    /// (Erweiterung war deaktiviert oder der Abgleich wurde unterbrochen), lädt Omen diesen Platz nach.
+    /// (Erweiterung war deaktiviert oder der Abgleich wurde unterbrochen), lädt Poleward diesen Platz nach.
     var confirmed: [String: String]?
 
     func isConfirmed(_ slot: String) -> Bool {

@@ -17,13 +17,13 @@ struct RootView: View {
         Group {
             if let error = model.startupError {
                 VStack(alignment: .leading, spacing: 20) {
-                    Label("Omen braucht eine gültige Einrichtung", systemImage: "exclamationmark.shield").font(.title2.bold())
+                    Label("Poleward braucht eine gültige Einrichtung", systemImage: "exclamationmark.shield").font(.title2.bold())
                     Text(error)
                     Text("Die lokalen Safari-Regeln konnten nicht geladen werden. Ein aktiver Website-Schutz ist nicht bestätigt.")
                 }.padding(28)
             } else if let progress = model.setupProgress, let snapshot = model.snapshot(),
                       model.needsSetup || (setupSeen && !setupAcknowledged) {
-                // Bis Passwort, Bildschirmzeit und alle Safari-Erweiterungen einmal stehen, bleibt Omen bei der Einrichtung.
+                // Bis Passwort, Bildschirmzeit und alle Safari-Erweiterungen einmal stehen, bleibt Poleward bei der Einrichtung.
                 // Danach sperrt iOS die Schalter der Erweiterungen selbst; eine Lücke meldet dann die Übersicht.
                 OnboardingView(progress: progress, snapshot: snapshot,
                                setPassword: { password, confirmation in model.run { try await model.setup(password: password, confirmation: confirmation) } },
@@ -49,19 +49,19 @@ struct RootView: View {
                 }
             }
         }
-        // Die Oberfläche bleibt bedienbar, während Omen arbeitet: weitere Änderungen stellen sich hinten an.
+        // Die Oberfläche bleibt bedienbar, während Poleward arbeitet: weitere Änderungen stellen sich hinten an.
         .overlay(alignment: .top) {
             if model.busy {
-                HStack { ProgressView(); Text("Omen arbeitet …").font(.footnote) }
+                HStack { ProgressView(); Text("Poleward arbeitet …").font(.footnote) }
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(.regularMaterial, in: Capsule()).padding(.top)
                     .allowsHitTesting(false)
             }
         }
-        .alert("Omen", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+        .alert("Poleward", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("Verstanden", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }
-        // Läuft eine befristete Freigabe ab, während Omen geöffnet ist, wird sofort wieder gesperrt.
+        // Läuft eine befristete Freigabe ab, während Poleward geöffnet ist, wird sofort wieder gesperrt.
         .task(id: model.state?.policy.releasedUntil) {
             guard let until = model.state?.policy.releasedUntil else { return }
             let seconds = until.timeIntervalSinceNow

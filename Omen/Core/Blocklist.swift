@@ -91,11 +91,11 @@ enum RulePlanner {
     /// Anzeigename der Safari-Erweiterung eines Regelplatzes. Muss zu den Targets im Xcode-Projekt passen.
     static func slotTitle(_ slot: String) -> String {
         switch slot {
-        case "1": return "Omen Pornografie Blocker 1"
-        case "2": return "Omen Pornografie Blocker 2"
-        case "3": return "Omen Casino Blocker"
-        case personalSlot: return "Omen Wort Filter"
-        default: return "Omen Blocker \(slot)"
+        case "1": return "Poleward Pornografie Blocker 1"
+        case "2": return "Poleward Pornografie Blocker 2"
+        case "3": return "Poleward Casino Blocker"
+        case personalSlot: return "Poleward Wort Filter"
+        default: return "Poleward Blocker \(slot)"
         }
     }
 

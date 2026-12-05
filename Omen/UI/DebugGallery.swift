@@ -23,7 +23,10 @@ struct DebugGallery: View {
         case "home-stoerung": home(.sample(disabled: ["2"]), streak: "12 Tage geschützt")
         case "home-freigabe": home(.sample(paused: true, releasedUntil: Date().addingTimeInterval(900)), streak: nil)
         case "home-neu": home(.sample(disabled: ["1", "2", "3", "personal"], screenTime: false, initialized: false), streak: nil)
+        case "logo": ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 36) { PolewardLogo(alive: true).frame(width: 200, height: 200); PolewardWordmark(size: 46); PolewardWordmark(size: 20) } }
         case "pause": ReleaseSheet { _, _ in }
+        case "meilenstein": ZStack { OmenTheme.graphite.ignoresSafeArea(); VStack(spacing: 16) { MilestoneCard(days: 12); MilestoneCard(days: 30); MilestoneCard(days: 200) }.padding(20) }
+        case "schaubild": ZStack { OmenTheme.graphite.ignoresSafeArea(); VStack(spacing: 20) { LayerChart(snapshot: .sample()); LayerChart(snapshot: .sample(disabled: ["2"], screenTime: false)) }.padding(30) }
         case "intro": IntroView(onDone: {})
         case "sterne": ZStack { Color.black; VortexField(time: 1.5) }.ignoresSafeArea()
         case "start": setup(password: false, screenTime: false, enabled: 0, started: false)
@@ -51,11 +54,11 @@ struct DebugGallery: View {
     private func home(_ snapshot: ProtectionSnapshot, streak: String?) -> some View {
         NavigationStack {
             HomeContent(snapshot: snapshot,
-                        figures: HomeFigures(domains: 92_278, manualDomains: 4, apps: 6, streak: streak, warnings: 1,
+                        figures: HomeFigures(domains: 92_278, casinoDomains: 53_232, manualDomains: 4, apps: 6, streak: streak, days: streak == nil ? nil : 30, warnings: 1,
                                              listRetrieved: Date().addingTimeInterval(-86_400 * 3), lastReload: Date().addingTimeInterval(-3_600), lastCheck: nil),
                         relock: {}, updateList: {}, reloadSafari: {})
                 .navigationTitle("Übersicht").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .principal) { Text("OMEN").font(.headline).tracking(5) } }
+                .toolbar { ToolbarItem(placement: .principal) { PolewardWordmark(size: 20) } }
         }
     }
 

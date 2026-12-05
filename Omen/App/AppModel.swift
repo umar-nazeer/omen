@@ -89,7 +89,7 @@ final class AppModel: ObservableObject {
 
     var slots: [String] { OmenConfiguration.slots }
 
-    /// true, wenn jede Omen-Erweiterung in Safari aktiviert ist; nil, wenn der Status nicht vollständig vorliegt.
+    /// true, wenn jede Poleward-Erweiterung in Safari aktiviert ist; nil, wenn der Status nicht vollständig vorliegt.
     var safariEnabled: Bool? {
         guard blockerStatus.count == slots.count else { return nil }
         return blockerStatus.values.allSatisfy { $0 }
@@ -314,8 +314,8 @@ final class AppModel: ObservableObject {
         next.policy.releasedUntil = nil
         next.policy.protectedSince = Date()
         try await commit(next, authenticated: true)
-        log(reinstalled ? "Omen wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert."
-                        : "Omen wurde eingerichtet. Alle Sperren sind aktiv.", level: reinstalled ? .warning : .info)
+        log(reinstalled ? "Poleward wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert."
+                        : "Poleward wurde eingerichtet. Alle Sperren sind aktiv.", level: reinstalled ? .warning : .info)
     }
 
     /// `minutes == nil` gibt unbegrenzt frei, bis jemand wieder sperrt.
@@ -336,7 +336,7 @@ final class AppModel: ObservableObject {
         try await commit(next, authenticated: released)
         if released, let until = next.policy.releasedUntil {
             do { try ReleaseScheduler.schedule(until: until) }
-            catch { message = "Freigabe aktiv. Das automatische Wieder-Sperren greift erst beim nächsten Öffnen von Omen: " + error.localizedDescription }
+            catch { message = "Freigabe aktiv. Das automatische Wieder-Sperren greift erst beim nächsten Öffnen von Poleward: " + error.localizedDescription }
             log("Alle Sperren wurden bis \(until.formatted(date: .abbreviated, time: .shortened)) freigegeben.", level: .warning)
         } else {
             ReleaseScheduler.cancel()
@@ -407,7 +407,7 @@ final class AppModel: ObservableObject {
         if essential { next.essentialApps = try encoded(required.union(selected)) }
         else {
             guard AuthorizationCenter.shared.authorizationStatus == .approved else {
-                throw OmenError.message("App-Zugriff fehlt. Bitte Bildschirmzeit für Omen erlauben.")
+                throw OmenError.message("App-Zugriff fehlt. Bitte Bildschirmzeit für Poleward erlauben.")
             }
             let combined = blocked.union(selected)
             guard combined.count <= 50 else { throw OmenError.message("Höchstens 50 einzelne Apps auswählen.") }
@@ -466,8 +466,8 @@ final class AppModel: ObservableObject {
         guard let state, state.policy.adminInitialized else { throw OmenError.message("Zuerst gemeinsam einrichten.") }
         try await commit(state, authenticated: false, force: true)
         message = confirmedSlots.count == slots.count
-            ? "Safari hat alle Omen-Regeln neu übernommen."
-            : "Safari hat \(confirmedSlots.count) von \(slots.count) Omen-Erweiterungen neu geladen. Die übrigen sind in Safari nicht aktiviert."
+            ? "Safari hat alle Poleward-Regeln neu übernommen."
+            : "Safari hat \(confirmedSlots.count) von \(slots.count) Poleward-Erweiterungen neu geladen. Die übrigen sind in Safari nicht aktiviert."
     }
 
     // MARK: Listen-Update

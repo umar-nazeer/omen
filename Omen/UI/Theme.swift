@@ -47,6 +47,17 @@ enum OmenTheme {
         }
     }
 
+    /// Symbol einer Kategorie für das Schaubild der Ebenen.
+    static func glyph(_ id: String) -> String {
+        switch id {
+        case "1", "2": return "eye.slash.fill"
+        case "3": return "dice.fill"
+        case RulePlanner.personalSlot: return "textformat.abc"
+        case PartStatus.screenTimeID: return "hourglass"
+        default: return "shield.fill"
+        }
+    }
+
     /// Kategorie eines Bauteils als Wort.
     static func category(_ id: String) -> String {
         switch id {
@@ -110,6 +121,20 @@ struct GraphiteCard<Content: View>: View {
             .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(OmenTheme.line, lineWidth: 1) }
             .tint(OmenTheme.ice)
             .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Kopf eines Bildschirms: ein grosser weisser Titel und ein kurzer Satz, was man hier tut.
+struct ScreenHeader: View {
+    var title: String
+    var text: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(.largeTitle, design: .rounded).weight(.heavy)).foregroundStyle(Color.white)
+                .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(text).font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

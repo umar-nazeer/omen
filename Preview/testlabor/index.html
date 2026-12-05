@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0b0d">
-<meta name="description" content="Omen Testlabor: Tippe auf das O, sieh die Bauteile des Schutzes und prüfe mit einer harmlosen Adresse, welche Schicht greift. Nachbildung im Browser.">
-<title>Omen Testlabor</title>
+<meta name="description" content="Poleward Testlabor: Tippe auf das O, sieh die Bauteile des Schutzes und prüfe mit einer harmlosen Adresse, welche Schicht greift. Nachbildung im Browser.">
+<title>Poleward Testlabor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0b0d'/%3E%3Cg transform='rotate(12 32 32)' fill='none' stroke='%23a9dcff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 32A27 10 0 0 1 59 32'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='14.5' fill='none' stroke='%23d3dae0' stroke-width='6.5'/%3E%3Cg transform='rotate(12 32 32)' fill='none' stroke='%23a9dcff' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 32A27 10 0 0 0 59 32'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="../buehne/omen.css">
 <style>
@@ -183,7 +183,7 @@ td.num { font-variant-numeric: tabular-nums; }
 <body>
 <a class="sprung" href="#labor">Zum Testlabor</a>
 <header class="leiste">
-  <a class="marke" href="#buehne" aria-label="Omen Testlabor, zum Anfang">
+  <a class="marke" href="#buehne" aria-label="Poleward Testlabor, zum Anfang">
     <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g transform="rotate(12 32 32)" fill="none" stroke="#a9dcff" stroke-width="3.2" stroke-linecap="round"><path d="M4 32A28 10.5 0 0 1 60 32"/></g><circle cx="32" cy="32" r="14.5" fill="none" stroke="#d3dae0" stroke-width="6.5"/><g transform="rotate(12 32 32)" fill="none" stroke="#a9dcff" stroke-width="3.2" stroke-linecap="round"><path d="M4 32A28 10.5 0 0 0 60 32"/></g></svg>
     OMEN<small>Testlabor</small>
   </a>
@@ -196,7 +196,7 @@ td.num { font-variant-numeric: tabular-nums; }
   <section class="buehne" id="buehne" data-ansicht="uebersicht" data-renderer="standbild" aria-labelledby="claim">
     <div class="buehne-rahmen">
       <div class="uebersicht" data-gruppe="uebersicht">
-        <div class="lockup"><img class="lockup-bild" src="../buehne/logo.webp" alt="Omen. Ein Atom bildet das O." width="1460" height="776"><img class="lockup-bild lockup-men" src="../buehne/men.webp" alt="" aria-hidden="true" width="1460" height="776"></div>
+        <div class="lockup"><img class="lockup-bild" src="../buehne/logo.webp" alt="Poleward. Ein Atom bildet das O." width="1460" height="776"><img class="lockup-bild lockup-men" src="../buehne/men.webp" alt="" aria-hidden="true" width="1460" height="776"></div>
         <div class="buehne-text">
           <h1 class="claim" id="claim">Tippe auf das O.</h1>
           <p class="lead">Sieh, aus welchen Teilen dein Schutz besteht. Prüfe mit example.org, welche Schicht greift.</p>
@@ -229,7 +229,7 @@ td.num { font-variant-numeric: tabular-nums; }
   <section class="embleme" id="bereiche" aria-labelledby="bereiche-titel">
     <div class="abschnitt-kopf">
       <h2 id="bereiche-titel">Drei Bereiche, drei Wege</h2>
-      <p>Die Pornografie-Liste liefert Omen mit. Casino-Websites und Apps wählst du selbst.</p>
+      <p>Die Pornografie-Liste liefert Poleward mit. Casino-Websites und Apps wählst du selbst.</p>
     </div>
     <div class="emblem-reihe">
       <button class="emblem" type="button" data-ziel="grundbestand" data-spiel="iris">
@@ -270,7 +270,7 @@ td.num { font-variant-numeric: tabular-nums; }
   </section>
 </main>
 <footer class="fuss">
-  <span>Omen Testlabor · Nachbildung im Browser, kein Gerätetest</span>
+  <span>Poleward Testlabor · Nachbildung im Browser, kein Gerätetest</span>
   <a href="../index.html" id="link-praesentation">Zur Präsentationsseite</a>
 </footer>
 <!--OMEN_INLINE_DATA-->
@@ -280,10 +280,10 @@ td.num { font-variant-numeric: tabular-nums; }
 <script src="../buehne/omen-embleme.js"></script>
 <script>
 'use strict';
-/* Omen Testlabor: die Abläufe der iPhone-App im Browser, mit den echten Regeldaten des Projekts.
+/* Poleward Testlabor: die Abläufe der iPhone-App im Browser, mit den echten Regeldaten des Projekts.
    Ein Zustand (S), eine Regelprüfung (testUrl). Bühne, Prüfpult, iPhone und Tabelle lesen denselben Stand. */
 const SLOTS = ['1', '2', '3', 'personal'];
-const SLOT_TITLE = { '1': 'Omen Web Blocker', '2': 'Omen Filter Blocker', '3': 'Omen Text Blocker', personal: 'Omen Individual Blocker' };
+const SLOT_TITLE = { '1': 'Poleward Web Blocker', '2': 'Poleward Filter Blocker', '3': 'Poleward Text Blocker', personal: 'Poleward Individual Blocker' };
 const MAX_FILTER = 30, RESET_DELAY = 7 * 24 * 3600 * 1000, ROUNDS = 600000, MIN_RELEASE = 15;
 const STORE_KEY = 'omen-testlabor-v1';
 // Harmlose Vorgaben für den geführten Ablauf. Das Demo-Passwort gilt nur in dieser Nachbildung.
@@ -517,7 +517,7 @@ const act = {
     }
     S.admin = true; S.paused = false; S.releasedUntil = null;
     commit(false);
-    log(reinstalled ? 'Omen wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert.' : 'Omen wurde eingerichtet. Alle Sperren sind aktiv.', reinstalled ? 'warning' : 'info');
+    log(reinstalled ? 'Poleward wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert.' : 'Poleward wurde eingerichtet. Alle Sperren sind aktiv.', reinstalled ? 'warning' : 'info');
   },
   async release() {
     requireAdmin();
@@ -527,7 +527,7 @@ const act = {
     commit(false);
     if (S.releasedUntil !== null) {
       S.dev.scheduled = S.dev.screenTime;
-      if (!S.dev.scheduled) ui.message = 'Freigabe aktiv. Das automatische Wieder-Sperren greift erst beim nächsten Öffnen von Omen: Bildschirmzeit-Zugriff fehlt.';
+      if (!S.dev.scheduled) ui.message = 'Freigabe aktiv. Das automatische Wieder-Sperren greift erst beim nächsten Öffnen von Poleward: Bildschirmzeit-Zugriff fehlt.';
       log('Alle Sperren wurden bis ' + fmt(S.releasedUntil) + ' freigegeben.', 'warning');
     } else { S.dev.scheduled = false; log('Alle Sperren wurden unbegrenzt freigegeben.', 'warning'); }
   },
@@ -556,7 +556,7 @@ const act = {
     if (ids.some(id => other.includes(id))) throw new Error('Diese Auswahl überschneidet sich mit der anderen Liste.');
     if (essential) S.essential = [...new Set([...S.essential, ...ids])];
     else {
-      if (!S.dev.screenTime) throw new Error('App-Zugriff fehlt. Bitte Bildschirmzeit für Omen erlauben.');
+      if (!S.dev.screenTime) throw new Error('App-Zugriff fehlt. Bitte Bildschirmzeit für Poleward erlauben.');
       S.blocked = [...new Set([...S.blocked, ...ids])];
     }
     commit(false);
@@ -597,7 +597,7 @@ const act = {
   async reloadSafari() {
     requireAdmin(); commit(true);
     const done = SLOTS.filter(isConfirmed).length;
-    ui.message = done === SLOTS.length ? 'Safari hat alle Omen-Regeln neu übernommen.' : 'Safari hat ' + done + ' von ' + SLOTS.length + ' Omen-Erweiterungen neu geladen. Die übrigen sind in Safari nicht aktiviert.';
+    ui.message = done === SLOTS.length ? 'Safari hat alle Poleward-Regeln neu übernommen.' : 'Safari hat ' + done + ' von ' + SLOTS.length + ' Poleward-Erweiterungen neu geladen. Die übrigen sind in Safari nicht aktiviert.';
   }
 };
 
@@ -649,12 +649,12 @@ function layerStates() {
   const out = {}, frist = abgelaufen();
   for (const slot of SLOTS) {
     const loaded = S.dev.loaded[slot]; let s;
-    if (!S.dev.installed) s = { ton: 'aus', sitzt: false, kurz: 'Omen ist gelöscht', text: 'Omen ist gelöscht. Diese Erweiterung gibt es nicht mehr.' };
+    if (!S.dev.installed) s = { ton: 'aus', sitzt: false, kurz: 'Poleward ist gelöscht', text: 'Poleward ist gelöscht. Diese Erweiterung gibt es nicht mehr.' };
     else if (!S.dev.ext[slot]) s = S.admin
       ? { ton: 'rot', sitzt: false, kurz: 'In Safari aus', text: 'In Safari deaktiviert. Dieser Teil der Sperrliste wirkt dort nicht.' }
       : { ton: 'ruhe', sitzt: false, kurz: 'Noch nicht aktiviert', text: 'In Safari noch nicht aktiviert.' };
     else if (loaded && loaded.neutral) s = frist
-      ? { ton: 'eis', sitzt: true, kurz: 'Frist abgelaufen: Safari folgt', text: 'Die Frist ist abgelaufen. Safari sperrt wieder, sobald Omen geöffnet wird.' }
+      ? { ton: 'eis', sitzt: true, kurz: 'Frist abgelaufen: Safari folgt', text: 'Die Frist ist abgelaufen. Safari sperrt wieder, sobald Poleward geöffnet wird.' }
       : { ton: 'sand', sitzt: true, kurz: freigabeText(), text: freigabeText() + '. So lange gelten hier keine Regeln.' };
     else if (!S.admin) s = { ton: 'eis', sitzt: true, kurz: 'Mitgelieferter Bestand', text: 'Aktiviert mit dem mitgelieferten Bestand. Die Einrichtung ist offen.' };
     else if (!isConfirmed(slot)) s = { ton: 'eis', sitzt: true, kurz: 'Übernahme unbestätigt', text: 'Aktiviert. Übernahme der aktuellen Regeln unbestätigt.' };
@@ -662,7 +662,7 @@ function layerStates() {
     out[teilId(slot)] = s;
   }
   const sh = shields(); let b;
-  if (!S.dev.installed) b = { ton: 'aus', sitzt: false, kurz: 'Omen ist gelöscht', text: 'Omen ist gelöscht. Der Zugriff ist entzogen.' };
+  if (!S.dev.installed) b = { ton: 'aus', sitzt: false, kurz: 'Poleward ist gelöscht', text: 'Poleward ist gelöscht. Der Zugriff ist entzogen.' };
   else if (!S.dev.screenTime) b = S.admin
     ? { ton: 'rot', sitzt: false, kurz: 'Kein Zugriff: System offen', text: 'Kein Zugriff. Andere Browser, In-App-Browser und Apps bleiben ungefiltert.' }
     : { ton: 'ruhe', sitzt: false, kurz: 'Noch nicht erlaubt', text: 'Noch nicht erlaubt.' };
@@ -674,7 +674,7 @@ function layerStates() {
       : { ton: 'mint', sitzt: true, kurz: 'Systemsperren gesetzt', text: 'Zugriff erteilt: ' + sperren + ' sind gesetzt.' + (sh.denyRemoval ? '' : ' Der Löschschutz ist aus.') };
   }
   else if (S.paused && !frist) b = { ton: 'sand', sitzt: true, kurz: freigabeText(), text: freigabeText() + '. So lange ruhen Systemfilter, App-Sperren und Löschschutz.' };
-  else b = { ton: 'eis', sitzt: true, kurz: 'Sperren folgen beim Öffnen', text: 'Die Systemsperren werden gesetzt, sobald Omen geöffnet wird.' };
+  else b = { ton: 'eis', sitzt: true, kurz: 'Sperren folgen beim Öffnen', text: 'Die Systemsperren werden gesetzt, sobald Poleward geöffnet wird.' };
   out.bz = b;
   out.kern = { ton: S.dev.installed ? 'eis' : 'aus', sitzt: true, kurz: '', text: '' };
   return out;
@@ -688,7 +688,7 @@ function bestandText(id) {
 }
 const slotCount = slot => (slot === 'personal' ? S.manual.filter(d => !inBaseline(d)).length + DATA.search.length : Math.min(DATA.size, DATA.count - (Number(slot) - 1) * DATA.size));
 function lageJetzt() {
-  if (!S.dev.installed) return { ton: 'aus', text: 'Omen ist gelöscht' };
+  if (!S.dev.installed) return { ton: 'aus', text: 'Poleward ist gelöscht' };
   if (!S.admin) return { ton: 'ruhe', text: 'Noch nicht eingerichtet' };
   if (abgelaufen()) return { ton: 'eis', text: 'Frist abgelaufen' };
   const text = headline();
@@ -700,14 +700,14 @@ function lageJetzt() {
 }
 function erklaerung() {
   if (!S.admin) return 'Zuerst legt deine Vertrauensperson ihr Passwort fest.';
-  if (abgelaufen()) return S.dev.screenTime ? 'Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Omen die Regeln neu geladen hat.'
-    : 'Safari sperrt wieder, sobald Omen die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt.';
+  if (abgelaufen()) return S.dev.screenTime ? 'Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Poleward die Regeln neu geladen hat.'
+    : 'Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt.';
   if (S.paused) {
     if (S.releasedUntil === null) return 'Unbegrenzt freigegeben. Der Schutz ist aus, bis jemand in der Verwaltung wieder sperrt.';
-    return 'Freigegeben bis ' + fmt(S.releasedUntil) + (S.dev.screenTime ? '. Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Omen.' : '. Danach sperrt Safari wieder, sobald du Omen öffnest.');
+    return 'Freigegeben bis ' + fmt(S.releasedUntil) + (S.dev.screenTime ? '. Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Poleward.' : '. Danach sperrt Safari wieder, sobald du Poleward öffnest.');
   }
   const text = headline();
-  if (text === 'Schutz bestätigt') return 'Omen filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone.';
+  if (text === 'Schutz bestätigt') return 'Poleward filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone.';
   if (text === 'Safari bestätigt, System offen') return 'Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert.';
   const L = layerStates();
   return TEILE.some(t => !L[t.id].sitzt) ? 'Der Schutz wirkt nur teilweise, bis die offenen Bauteile wieder aktiv sind.' : 'Safari hat die aktuellen Regeln noch nicht bestätigt.';
@@ -719,10 +719,10 @@ function urteil(r) {
   const aktiv = r.hits.find(h => h.active), erster = r.hits[0], weg = [];
   let kopf, marke, ton;
   const hitText = h => h.kind + ' in «' + SLOT_TITLE[h.slot] + '»: ' + h.why + '.';
-  const safari = aktiv ? hitText(aktiv) : erster ? hitText(erster) : 'Keine Omen-Regel trifft diese Adresse.';
+  const safari = aktiv ? hitText(aktiv) : erster ? hitText(erster) : 'Keine Poleward-Regel trifft diese Adresse.';
   const system = r.viaFilter ? 'Gesperrt: eigener Eintrag ' + r.viaFilter + ' (erste ' + MAX_FILTER + ' Einträge).'
     : r.filterOn ? 'Ergebnis offen. Was Apples Filter erfasst, bestimmt Apple; das Testlabor kennt es nicht.'
-    : !S.dev.screenTime ? 'Aus: Bildschirmzeit-Zugriff fehlt.' : S.paused ? 'Aus: Omen ist freigegeben.' : 'Aus: Omen ist nicht eingerichtet.';
+    : !S.dev.screenTime ? 'Aus: Bildschirmzeit-Zugriff fehlt.' : S.paused ? 'Aus: Poleward ist freigegeben.' : 'Aus: Poleward ist nicht eingerichtet.';
   const andere = !r.filterOn ? 'Offen. Safari-Regeln gelten in anderen Browsern nie.' : r.viaFilter ? 'Gesperrt über den Systemfilter.' : 'Systemfilter: Ergebnis offen.';
   if (aktiv) { weg.push({ teil: teilId(aktiv.slot), t: 0 }); kopf = 'Safari: gesperrt'; marke = aktiv.kind; ton = 'mint'; }
   else {
@@ -752,7 +752,7 @@ function befundHtml() {
 
 /* ---------- Prüfpult: Adresse prüfen und fehlende Einrichtungsschritte nachholen ---------- */
 function schritteHtml() {
-  if (!S.dev.installed) return '<h3>Einrichtung</h3><div class="schritt" data-ton="aus"><i class="lampe" aria-hidden="true"></i><span>Omen ist gelöscht.</span><button class="taste klein haupt" data-do="guide" data-arg="reinstall">Neu installieren</button></div>';
+  if (!S.dev.installed) return '<h3>Einrichtung</h3><div class="schritt" data-ton="aus"><i class="lampe" aria-hidden="true"></i><span>Poleward ist gelöscht.</span><button class="taste klein haupt" data-do="guide" data-arg="reinstall">Neu installieren</button></div>';
   const off = SLOTS.filter(s => !S.dev.ext[s]).length;
   const steps = [
     { ok: S.admin, text: S.admin ? 'Passwort festgelegt' : 'Passwort fehlt', arg: 'passwort', label: S.cred && !S.demoPw ? 'Im iPhone eingeben' : 'Demo-Passwort setzen' },
@@ -766,7 +766,7 @@ function schritteHtml() {
       + (s.ok ? '' : '<button class="taste klein' + (first ? ' haupt' : '') + '" data-do="guide" data-arg="' + s.arg + '">' + s.label + '</button>') + '</div>';
     if (!s.ok) first = false;
   }
-  if (!ui.open) html += '<div class="schritt" data-ton="eis"><i class="lampe" aria-hidden="true"></i><span>Omen ist geschlossen und bemerkt Änderungen erst beim Öffnen.</span><button class="taste klein" data-do="guide" data-arg="open">Omen öffnen</button></div>';
+  if (!ui.open) html += '<div class="schritt" data-ton="eis"><i class="lampe" aria-hidden="true"></i><span>Poleward ist geschlossen und bemerkt Änderungen erst beim Öffnen.</span><button class="taste klein" data-do="guide" data-arg="open">Poleward öffnen</button></div>';
   if (S.admin && S.paused) html += '<div class="schritt" data-ton="sand"><i class="lampe" aria-hidden="true"></i><span>' + esc(abgelaufen() ? 'Frist abgelaufen' : freigabeText()) + '</span><button class="taste klein" data-do="guide" data-arg="relock">Wieder sperren</button></div>';
   else if (S.admin) {
     const drin = S.manual.some(d => covers(d, DEMO_DOMAIN));
@@ -820,19 +820,19 @@ function viewHome() {
   const warnings = S.events.filter(e => e.level === 'warning').length, L = layerStates(), lage = lageJetzt();
   // Zuerst der lesbare Status, dann das O als Statusobjekt, dann jede Schicht einzeln.
   let html = '<div class="card status" data-ton="' + lage.ton + '" data-region="status"><h3>' + esc(lage.text) + '</h3><p class="sub">' + esc(erklaerung()) + '</p>'
-    + (S.admin && S.paused ? '<button class="link" data-do="run" data-arg="relock">Alle Omen-Sperren aktivieren</button>' : '')
+    + (S.admin && S.paused ? '<button class="link" data-do="run" data-arg="relock">Alle Poleward-Sperren aktivieren</button>' : '')
     + '<button class="ring-knopf" data-do="page" data-arg="parts">' + OmenZeichen.svg(zeichenStates(L))
     + '<span>Bauteile ansehen ›<small>' + esc(offenText(L)) + '</small></span></button><div class="hr"></div>';
   for (const t of TEILE) html += statusLine(L[t.id], t.id === 'bz' ? 'Bildschirmzeit' : t.name);
   html += '</div>';
-  if (!S.admin) html += '<div class="card"><h3>Gemeinsam einrichten</h3><p class="sub">Deine Vertrauensperson legt ihr Passwort fest. Danach aktivierst du die Omen-Erweiterungen in Safari und erlaubst den Bildschirmzeit-Zugriff.</p><button class="link" data-do="tab" data-arg="admin">Einrichtung öffnen</button></div>';
-  else if (!allEnabled()) html += '<p class="foot">Safari: Einstellungen → Apps → Safari → Erweiterungen → alle 4 Omen-Einträge aktivieren. (Im Testlabor: Schalter rechts.)</p>';
+  if (!S.admin) html += '<div class="card"><h3>Gemeinsam einrichten</h3><p class="sub">Deine Vertrauensperson legt ihr Passwort fest. Danach aktivierst du die Poleward-Erweiterungen in Safari und erlaubst den Bildschirmzeit-Zugriff.</p><button class="link" data-do="tab" data-arg="admin">Einrichtung öffnen</button></div>';
+  else if (!allEnabled()) html += '<p class="foot">Safari: Einstellungen → Apps → Safari → Erweiterungen → alle 4 Poleward-Einträge aktivieren. (Im Testlabor: Schalter rechts.)</p>';
   html += '<div class="card"><h3>Dein Grundschutz</h3><p><span class="big">' + zahl(DATA.count) + '</span> <span class="sub">Domains im Bestand</span></p><div class="hr"></div>'
     + '<p>Zusätzliche Websites: <b>' + S.manual.length + '</b></p>'
     + '<p class="sub">' + (S.lastReload ? 'Safari-Regeln zuletzt übernommen: ' + fmt(S.lastReload) : 'Noch kein erfolgreicher Safari-Regelabgleich bestätigt.') + '</p>'
     + (S.lastListCheck ? '<p class="sub">Liste zuletzt geprüft: ' + fmt(S.lastListCheck) + '</p>' : '')
     + (S.admin ? '<button class="link" data-do="run" data-arg="updateList">Sperrliste jetzt aktualisieren</button><button class="link" data-do="run" data-arg="reloadSafari">Safari-Regeln neu laden</button>' : '') + '</div>';
-  html += '<button class="link" data-do="page" data-arg="journal">' + (warnings ? 'Protokoll (' + warnings + ' Warnungen)' : 'Protokoll') + ' ›</button><button class="link" data-do="page" data-arg="limits">Was Omen leisten kann ›</button>';
+  html += '<button class="link" data-do="page" data-arg="journal">' + (warnings ? 'Protokoll (' + warnings + ' Warnungen)' : 'Protokoll') + ' ›</button><button class="link" data-do="page" data-arg="limits">Was Poleward leisten kann ›</button>';
   return html;
 }
 function viewParts() {
@@ -843,7 +843,7 @@ function viewParts() {
   return html + '</div><p class="foot">Die Ringsegmente stehen für die Safari-Erweiterungen, die Umlaufbahn für den Bildschirmzeit-Zugriff. Ansehen ändert keine Berechtigung und keine Sperre.</p>';
 }
 function viewSites() {
-  let html = (ui.hint === 'casino' ? '<div class="hinweis" id="hinweis"><b>Casino-Website hinzufügen</b><span>Trage die Adresse der Seite ein, die dich zum Spielen verleitet. Diese Websites wählst du selbst: Omen liefert dafür keine Liste mit.</span></div>' : '')
+  let html = (ui.hint === 'casino' ? '<div class="hinweis" id="hinweis"><b>Casino-Website hinzufügen</b><span>Trage die Adresse der Seite ein, die dich zum Spielen verleitet. Diese Websites wählst du selbst: Poleward liefert dafür keine Liste mit.</span></div>' : '')
     + '<p class="ghead">Zusätzliche Sperre</p><div class="group"><label for="site">Website oder vollständige URL<input id="site" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="beispiel.ch"></label>'
     + '<button data-do="run" data-arg="addSite"' + (S.admin ? '' : ' disabled') + '>Website sperren</button></div>'
     + '<p class="foot">' + (S.admin ? '' : 'Zuerst richtet deine Vertrauensperson unter Verwaltung das Passwort ein. ') + 'Gesperrt wird die Domain mit allen Unterseiten und Unterdomains; www. wird entfernt. Casino- und Gaming-Websites ergänzt du hier selbst.</p><p class="ghead">Von dir gewählt</p><div class="group">';
@@ -864,7 +864,7 @@ function viewApps() {
     + (S.dev.screenTime ? '' : '<button data-do="run" data-arg="authorize">Bildschirmzeit erlauben</button>') + '</div>';
   html += '<p class="ghead">1 · Pflicht-Apps</p><div class="group">' + appRows(S.essential, true) + '<button data-do="pick" data-arg="essential"' + (can ? '' : ' disabled') + '>Pflicht-Apps auswählen</button></div>';
   html += '<p class="ghead">2 · Gemeinsame Sperrliste</p><div class="group">' + appRows(S.blocked, false) + '<button data-do="pick" data-arg="blocked"' + (can ? '' : ' disabled') + '>Weitere Apps auswählen</button></div>';
-  html += '<p class="foot">Eine gesperrte App freizugeben braucht das Passwort der Vertrauensperson. In der App zeigt iOS Symbol und Namen jeder gewählten App; Omen erhält nur eine nicht lesbare Kennung und weiss nicht, welche App dahintersteht. Die Apps hier sind erfundene Beispiele.</p>';
+  html += '<p class="foot">Eine gesperrte App freizugeben braucht das Passwort der Vertrauensperson. In der App zeigt iOS Symbol und Namen jeder gewählten App; Poleward erhält nur eine nicht lesbare Kennung und weiss nicht, welche App dahintersteht. Die Apps hier sind erfundene Beispiele.</p>';
   return html;
 }
 function viewAdmin() {
@@ -873,21 +873,21 @@ function viewAdmin() {
   let html = '<div class="card status kompakt" data-ton="' + lage.ton + '" data-region="admin-status">' + OmenZeichen.svg(zeichenStates(layerStates()))
     + '<div><h3>' + esc(lage.text) + '</h3><p class="sub">' + esc(erklaerung()) + '</p></div></div>';
   if (!S.admin) {
-    html += '<p class="ghead">Mit deiner Vertrauensperson</p><div class="group"><p>Die Vertrauensperson verwahrt das Passwort. Damit öffnet sie später alle Omen-Sperren gemeinsam.</p>'
+    html += '<p class="ghead">Mit deiner Vertrauensperson</p><div class="group"><p>Die Vertrauensperson verwahrt das Passwort. Damit öffnet sie später alle Poleward-Sperren gemeinsam.</p>'
       + '<label for="pw">Passwort der Vertrauensperson<input id="pw" type="password" autocomplete="off"></label>'
       + (S.cred ? '' : '<label for="pw2">Passwort wiederholen<input id="pw2" type="password" autocomplete="off"></label>')
-      + '<button data-do="run" data-arg="setup">Einrichten und alles sperren</button></div><p class="foot">' + (S.cred ? 'Auf diesem iPhone ist bereits ein Omen-Passwort hinterlegt. Es gilt weiter.' : 'Mindestens 12 Zeichen. Bewahre das Passwort sicher auf.') + '</p>';
+      + '<button data-do="run" data-arg="setup">Einrichten und alles sperren</button></div><p class="foot">' + (S.cred ? 'Auf diesem iPhone ist bereits ein Poleward-Passwort hinterlegt. Es gilt weiter.' : 'Mindestens 12 Zeichen. Bewahre das Passwort sicher auf.') + '</p>';
   } else if (S.paused) {
-    html += '<p class="ghead">Alles freigegeben</p><div class="group"><p>' + esc(S.releasedUntil !== null ? 'Freigegeben bis ' + fmt(S.releasedUntil) + '.' : 'Unbegrenzt freigegeben.') + '</p><button data-do="run" data-arg="relock">Alle Omen-Sperren aktivieren</button></div>';
+    html += '<p class="ghead">Alles freigegeben</p><div class="group"><p>' + esc(S.releasedUntil !== null ? 'Freigegeben bis ' + fmt(S.releasedUntil) + '.' : 'Unbegrenzt freigegeben.') + '</p><button data-do="run" data-arg="relock">Alle Poleward-Sperren aktivieren</button></div>';
   } else {
     html += '<p class="ghead">Gemeinsam freigeben</p><div class="group"><label for="pw">Passwort der Vertrauensperson<input id="pw" type="password" autocomplete="off"></label>'
       + '<label for="minutes">Dauer<select id="minutes"><option value="15">15 Minuten</option><option value="60">1 Stunde</option><option value="240">4 Stunden</option><option value="0">Unbegrenzt</option></select></label>'
-      + '<button class="danger" data-do="run" data-arg="release">Alles freigeben</button></div><p class="foot">Nach Ablauf der Dauer sperrt Omen wieder: die Bildschirmzeit-Sperren sofort, die Safari-Regeln beim nächsten Öffnen von Omen.</p>';
+      + '<button class="danger" data-do="run" data-arg="release">Alles freigeben</button></div><p class="foot">Nach Ablauf der Dauer sperrt Poleward wieder: die Bildschirmzeit-Sperren sofort, die Safari-Regeln beim nächsten Öffnen von Poleward.</p>';
   }
   if (S.admin) {
     html += '<p class="ghead">' + (S.preventRemoval ? 'Löschschutz aktiv' : 'Löschschutz aus') + '</p><div class="group">' + (S.preventRemoval
       ? '<label for="pwr">Passwort der Vertrauensperson<input id="pwr" type="password" autocomplete="off"></label><button class="danger" data-do="run" data-arg="removalOff">Löschschutz ausschalten</button>'
-      : '<button data-do="run" data-arg="removalOn">Löschschutz einschalten</button>') + '</div><p class="foot">Solange Omen sperrt, lassen sich auf diesem iPhone keine Apps löschen, auch Omen nicht.</p>'
+      : '<button data-do="run" data-arg="removalOn">Löschschutz einschalten</button>') + '</div><p class="foot">Solange Poleward sperrt, lassen sich auf diesem iPhone keine Apps löschen, auch Poleward nicht.</p>'
       + '<div class="group"><button data-do="page" data-arg="password">Passwort ändern oder zurücksetzen ›</button><button data-do="page" data-arg="journal">Protokoll ›</button></div>';
   }
   html += '<div class="group"><button data-do="page" data-arg="limits">Reichweite und Datenschutz ›</button></div>';
@@ -905,12 +905,12 @@ function viewPassword() {
 function viewJournal() {
   if (!S.events.length) return '<p class="sub">Noch keine Einträge.</p>';
   return '<div class="group">' + S.events.map(e => '<div class="event ' + e.level + '"><span class="lvl" aria-hidden="true">' + (e.level === 'warning' ? '!' : '·') + '</span><span><span class="nur-vorlesen">' + (e.level === 'warning' ? 'Warnung: ' : 'Hinweis: ') + '</span>' + esc(e.text) + '<small class="sub" style="display:block">' + fmt(e.date) + '</small></span></div>').join('') + '</div>'
-    + '<p class="foot">Das Protokoll bleibt auf diesem iPhone. Omen erkennt abgeschaltete Bausteine erst beim nächsten Öffnen der App.</p>';
+    + '<p class="foot">Das Protokoll bleibt auf diesem iPhone. Poleward erkennt abgeschaltete Bausteine erst beim nächsten Öffnen der App.</p>';
 }
 function viewLimits() {
-  return '<p class="ghead">Websites</p><div class="group"><p>In Safari erfasst Omen gelistete Domains und ausgewählte Suchanfragen. Casino- und Gaming-Websites ergänzt du selbst.</p><p>Mit Bildschirmzeit-Zugriff schaltet Omen zusätzlich Apples Filter für nicht jugendfreie Websites ein. Er wirkt auch in anderen Browsern. Safari bietet dann kein privates Surfen an.</p></div>'
-    + '<p class="ghead">Apps</p><div class="group"><p>Solange Omen sperrt, verhindert der Löschschutz das Löschen von Apps und iOS verlangt die automatische Uhrzeit.</p><p>Den Bildschirmzeit-Zugriff kannst du in den Einstellungen widerrufen. Omen bemerkt das beim nächsten Öffnen und vermerkt es im Protokoll.</p></div>'
-    + '<p class="ghead">Deine Daten</p><div class="group"><p>Auswahl und Protokoll bleiben auf deinem Gerät. Für die Sperrliste ruft Omen etwa einmal pro Woche die öffentliche Liste bei GitHub ab.</p></div>';
+  return '<p class="ghead">Websites</p><div class="group"><p>In Safari erfasst Poleward gelistete Domains und ausgewählte Suchanfragen. Casino- und Gaming-Websites ergänzt du selbst.</p><p>Mit Bildschirmzeit-Zugriff schaltet Poleward zusätzlich Apples Filter für nicht jugendfreie Websites ein. Er wirkt auch in anderen Browsern. Safari bietet dann kein privates Surfen an.</p></div>'
+    + '<p class="ghead">Apps</p><div class="group"><p>Solange Poleward sperrt, verhindert der Löschschutz das Löschen von Apps und iOS verlangt die automatische Uhrzeit.</p><p>Den Bildschirmzeit-Zugriff kannst du in den Einstellungen widerrufen. Poleward bemerkt das beim nächsten Öffnen und vermerkt es im Protokoll.</p></div>'
+    + '<p class="ghead">Deine Daten</p><div class="group"><p>Auswahl und Protokoll bleiben auf deinem Gerät. Für die Sperrliste ruft Poleward etwa einmal pro Woche die öffentliche Liste bei GitHub ab.</p></div>';
 }
 function dialogHtml() {
   if (ui.pick) {
@@ -933,13 +933,13 @@ function phoneHtml() {
   const time = new Date(now()).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
   let html = '<div class="statusbar"><span id="phoneclock">' + time + '</span><i aria-hidden="true"><b style="height:5px"></b><b style="height:8px"></b><b style="height:11px"></b></i></div>';
   const icon = '<span class="appicon" aria-hidden="true">' + OmenZeichen.svg({ s1: { ton: 'eis' }, s2: { ton: 'eis' }, s3: { ton: 'eis' }, sp: { ton: 'eis' }, bz: { ton: 'eis' } }, { simple: true }) + '</span>';
-  if (!S.dev.installed) html += '<div class="homescreen"><div><p>Omen ist gelöscht. Sperren, Protokoll und Safari-Erweiterungen sind weg. Das Passwort bleibt im Schlüsselbund.</p><p style="margin-top:14px"><button data-do="reinstall">' + icon + 'Omen neu installieren</button></p></div></div>';
-  else if (!ui.open) html += '<div class="homescreen"><button data-do="open">' + icon + 'Omen öffnen</button></div>';
+  if (!S.dev.installed) html += '<div class="homescreen"><div><p>Poleward ist gelöscht. Sperren, Protokoll und Safari-Erweiterungen sind weg. Das Passwort bleibt im Schlüsselbund.</p><p style="margin-top:14px"><button data-do="reinstall">' + icon + 'Poleward neu installieren</button></p></div></div>';
+  else if (!ui.open) html += '<div class="homescreen"><button data-do="open">' + icon + 'Poleward öffnen</button></div>';
   else {
     const pages = { journal: ['Protokoll', viewJournal], password: ['Passwort', viewPassword], limits: ['Reichweite und Datenschutz', viewLimits], parts: ['Bauteile', viewParts] };
     const tabs = { home: ['OMEN', viewHome], sites: ['Websites', viewSites], apps: ['Apps', viewApps], admin: ['Schutz', viewAdmin] };
     const [title, view] = ui.page ? pages[ui.page] : tabs[ui.tab];
-    html += '<div class="navbar">' + (ui.page ? '<button class="back" data-do="back">‹ Zurück</button>' : '<span class="spacer"></span>') + '<h2 id="phonetitel" tabindex="-1"' + (!ui.page && ui.tab === 'home' ? ' class="wortmarke" aria-label="Omen, Übersicht"' : '') + '>' + esc(title) + '</h2><span class="spacer"></span></div>'
+    html += '<div class="navbar">' + (ui.page ? '<button class="back" data-do="back">‹ Zurück</button>' : '<span class="spacer"></span>') + '<h2 id="phonetitel" tabindex="-1"' + (!ui.page && ui.tab === 'home' ? ' class="wortmarke" aria-label="Poleward, Übersicht"' : '') + '>' + esc(title) + '</h2><span class="spacer"></span></div>'
       + '<div class="content" data-key="' + (ui.page || ui.tab) + '">' + view() + '</div><nav class="tabbar" aria-label="Bereiche der App">'
       + [['home', 'Übersicht'], ['sites', 'Websites'], ['apps', 'Apps'], ['admin', 'Verwaltung']].map(t => '<button data-do="tab" data-arg="' + t[0] + '"' + (!ui.page && ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + SYMBOL[t[0]] + t[1] + '</button>').join('') + '</nav>'
       + (ui.busy ? '<div class="busy" role="status">Änderung wird geprüft …</div>' : '') + dialogHtml();
@@ -950,10 +950,10 @@ function phoneHtml() {
 /* ---------- Prüfstand ---------- */
 function sideHtml() {
   const sh = shields(), gone = !S.dev.installed, L = layerStates();
-  let html = '<div class="panel"><h3>iPhone-Einstellungen</h3><p>Was ein Nutzer ausserhalb von Omen tun kann. Omen bemerkt diese Änderungen erst, wenn die App wieder geöffnet wird.</p><div class="switches">';
+  let html = '<div class="panel"><h3>iPhone-Einstellungen</h3><p>Was ein Nutzer ausserhalb von Poleward tun kann. Poleward bemerkt diese Änderungen erst, wenn die App wieder geöffnet wird.</p><div class="switches">';
   for (const slot of SLOTS) html += '<button class="switch" data-do="ext" data-arg="' + slot + '" aria-pressed="' + S.dev.ext[slot] + '"' + (gone ? ' disabled' : '') + '><span>Safari: ' + SLOT_TITLE[slot] + '</span><i>' + (S.dev.ext[slot] ? 'An' : 'Aus') + '</i></button>';
   html += '<button class="switch" data-do="screentime" aria-pressed="' + S.dev.screenTime + '"' + (gone ? ' disabled' : '') + '><span>Bildschirmzeit-Zugriff für Omen</span><i>' + (S.dev.screenTime ? 'An' : 'Aus') + '</i></button></div>'
-    + '<div class="btnrow"><button class="btn" data-do="toggleOpen"' + (gone ? ' disabled' : '') + '>' + (ui.open ? 'Omen schliessen' : 'Omen öffnen') + '</button><button class="btn danger" data-do="deleteApp"' + (gone ? ' disabled' : '') + '>Omen löschen versuchen</button><button class="btn" data-do="resetAll">Testlabor zurücksetzen</button></div>'
+    + '<div class="btnrow"><button class="btn" data-do="toggleOpen"' + (gone ? ' disabled' : '') + '>' + (ui.open ? 'Poleward schliessen' : 'Poleward öffnen') + '</button><button class="btn danger" data-do="deleteApp"' + (gone ? ' disabled' : '') + '>Poleward löschen versuchen</button><button class="btn" data-do="resetAll">Testlabor zurücksetzen</button></div>'
     + '<div class="btnrow"><span class="clock" id="clock"></span><button class="btn" data-do="time" data-arg="15">+15 Min</button><button class="btn" data-do="time" data-arg="60">+1 Std</button><button class="btn" data-do="time" data-arg="1440">+1 Tag</button><button class="btn" data-do="time" data-arg="10080">+7 Tage</button></div>'
     + '<p id="devnote" role="status">' + esc(ui.devnote || 'Mit den Zeit-Knöpfen lässt du Zeit vergehen, um Freigabefristen, Wartezeiten und die 7-Tage-Frist zu prüfen.') + '</p></div>';
 
@@ -1122,12 +1122,12 @@ const handlers = {
   pickCancel() { ui.pick = null; zurueck(); },
   pickDone() { const ids = [...document.querySelectorAll('.pickbox:checked')].map(b => b.value), essential = ui.pick === 'essential'; ui.pick = null; fokus.nachRun = true; run(() => act.addApps(ids, essential)); return true; },
   open() { ui.open = true; synchronize(); },
-  toggleOpen() { ui.open = !ui.open; if (ui.open) synchronize(); ui.devnote = ui.open ? 'Omen geöffnet: Status gelesen, Unbestätigtes nachgeladen.' : 'Omen ist geschlossen. Änderungen in den Einstellungen bleiben unbemerkt, bis die App wieder öffnet.'; },
+  toggleOpen() { ui.open = !ui.open; if (ui.open) synchronize(); ui.devnote = ui.open ? 'Poleward geöffnet: Status gelesen, Unbestätigtes nachgeladen.' : 'Poleward ist geschlossen. Änderungen in den Einstellungen bleiben unbemerkt, bis die App wieder öffnet.'; },
   ext(arg) {
     S.dev.ext[arg] = !S.dev.ext[arg];
     // Beim Aktivieren fragt Safari die Erweiterung selbst nach ihren aktuellen Regeln.
     if (S.dev.ext[arg]) safariLoad(arg); else delete S.dev.loaded[arg];
-    ui.devnote = 'Safari-Erweiterung «' + SLOT_TITLE[arg] + '» ' + (S.dev.ext[arg] ? 'aktiviert.' : 'deaktiviert, ohne Passwort. Omen vermerkt das beim nächsten Öffnen im Protokoll.');
+    ui.devnote = 'Safari-Erweiterung «' + SLOT_TITLE[arg] + '» ' + (S.dev.ext[arg] ? 'aktiviert.' : 'deaktiviert, ohne Passwort. Poleward vermerkt das beim nächsten Öffnen im Protokoll.');
     if (ui.open) synchronize();
   },
   screentime() {
@@ -1139,7 +1139,7 @@ const handlers = {
   time(arg) {
     S.dev.offset += Number(arg) * 60000;
     const relocked = monitorTick();
-    ui.devnote = relocked ? 'Die Freigabefrist ist abgelaufen: die Bildschirmzeit-Erweiterung hat die Systemsperren ohne geöffnete App wieder gesetzt. Die Safari-Regeln folgen beim Öffnen von Omen.' : 'Zeit vorgestellt.';
+    ui.devnote = relocked ? 'Die Freigabefrist ist abgelaufen: die Bildschirmzeit-Erweiterung hat die Systemsperren ohne geöffnete App wieder gesetzt. Die Safari-Regeln folgen beim Öffnen von Poleward.' : 'Zeit vorgestellt.';
     if (ui.open) synchronize();
   },
   deleteApp() {
@@ -1148,9 +1148,9 @@ const handlers = {
     const cred = S.cred, dev = S.dev, demo = S.demoPw;
     S = fresh(); S.cred = cred; S.demoPw = demo; S.dev.offset = dev.offset; S.dev.installed = false; S.dev.screenTime = false;
     ui.page = null; ui.tab = 'home'; ui.dialog = null; ui.message = null; ui.hint = null; fokus.stapel.length = 0;
-    ui.devnote = 'Omen wurde gelöscht. Alle Sperren und das Protokoll sind weg; das Passwort bleibt im Schlüsselbund und gilt bei einer Neuinstallation weiter.';
+    ui.devnote = 'Poleward wurde gelöscht. Alle Sperren und das Protokoll sind weg; das Passwort bleibt im Schlüsselbund und gilt bei einer Neuinstallation weiter.';
   },
-  reinstall() { S.dev.installed = true; ui.open = true; ui.devnote = 'Omen neu installiert. Die Einrichtung verlangt das bisherige Passwort und vermerkt die Neuinstallation als Warnung.'; },
+  reinstall() { S.dev.installed = true; ui.open = true; ui.devnote = 'Poleward neu installiert. Die Einrichtung verlangt das bisherige Passwort und vermerkt die Neuinstallation als Warnung.'; },
   resetAll() { S = fresh(); ui.tab = 'home'; ui.page = null; ui.dialog = null; ui.pick = null; ui.message = null; ui.result = null; ui.geprueft = null; ui.url = DEMO_URL; ui.hint = null; ui.pultNote = null; ui.open = true; fokus.stapel.length = 0; ui.devnote = 'Testlabor zurückgesetzt.'; },
   example(arg) { pruefe(arg); return true; },
   /* Geführte Einrichtung: jede Taste nimmt den vorhandenen Ablauf der App oder der iPhone-Einstellungen. */

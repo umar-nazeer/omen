@@ -67,7 +67,7 @@ struct ProtectionSnapshot: Equatable {
         case locked
         case released(until: Date?)
         /// Die Frist ist vorbei, der gespeicherte Stand aber noch nicht umgeschrieben: die Bildschirmzeit
-        /// sperrt bereits wieder, Safari folgt, sobald Omen die Regeln neu geladen hat.
+        /// sperrt bereits wieder, Safari folgt, sobald Poleward die Regeln neu geladen hat.
         case expired
     }
 
@@ -99,7 +99,7 @@ struct ProtectionSnapshot: Equatable {
     /// Ein kurzer Satz für die grosse Zeile der Übersicht: was jetzt zu tun ist, oder dass nichts zu tun ist.
     var callToAction: String {
         switch phase {
-        case .setup: return "Richte Omen ein."
+        case .setup: return "Richte Poleward ein."
         case .released: return "Der Schutz ist pausiert."
         case .expired: return "Der Schutz startet neu."
         case .locked: break
@@ -149,15 +149,15 @@ struct ProtectionSnapshot: Equatable {
             headline = "Frist abgelaufen"
             tone = .pending
             explanation = facts.screenTime
-                ? "Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Omen die Regeln neu geladen hat."
-                : "Safari sperrt wieder, sobald Omen die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt."
+                ? "Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Poleward die Regeln neu geladen hat."
+                : "Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt."
         case .released(let until):
             headline = "Alles freigegeben"
             tone = .released
             if let until {
                 explanation = facts.screenTime
-                    ? "Freigegeben bis \(format(until)). Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Omen."
-                    : "Freigegeben bis \(format(until)). Danach sperrt Safari wieder, sobald du Omen öffnest."
+                    ? "Freigegeben bis \(format(until)). Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Poleward."
+                    : "Freigegeben bis \(format(until)). Danach sperrt Safari wieder, sobald du Poleward öffnest."
             } else {
                 explanation = "Unbegrenzt freigegeben. Der Schutz ist aus, bis du ihn in der Übersicht wieder aktivierst."
             }
@@ -165,7 +165,7 @@ struct ProtectionSnapshot: Equatable {
             if safariConfirmed && facts.screenTime {
                 headline = "Schutz bestätigt"
                 tone = .confirmed
-                explanation = "Omen filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone."
+                explanation = "Poleward filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone."
             } else if safariConfirmed {
                 headline = "Safari bestätigt, System offen"
                 tone = .fault
@@ -201,7 +201,7 @@ struct ProtectionSnapshot: Equatable {
             // Vor der Einrichtung liefert die Erweiterung den mitgelieferten Bestand.
             return part(.pending, true, "Aktiviert mit dem mitgelieferten Bestand. Die Einrichtung ist offen.")
         case .expired:
-            return part(.pending, true, "Die Frist ist abgelaufen. Safari sperrt wieder, sobald Omen die Regeln neu geladen hat.")
+            return part(.pending, true, "Die Frist ist abgelaufen. Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat.")
         case .released:
             return confirmed
                 ? part(.released, true, release + ". So lange gelten hier keine Regeln.")
@@ -216,8 +216,8 @@ struct ProtectionSnapshot: Equatable {
     private static func screenTimePart(facts: ProtectionFacts, phase: Phase, release: String) -> PartStatus {
         func part(_ tone: PartTone, _ seated: Bool, _ detail: String) -> PartStatus {
             PartStatus(id: PartStatus.screenTimeID, title: "Bildschirmzeit-Zugriff", tone: tone, seated: seated, detail: detail,
-                       function: "Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Omen.",
-                       purpose: "Die vier Erweiterungen wirken nur in Safari. Mit diesem Zugriff greift Apples Filter auch in Chrome, Firefox und In-App-Browsern, gesperrte Apps bleiben zu, und solange Omen sperrt, lässt sich auf diesem iPhone keine App löschen.")
+                       function: "Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Poleward.",
+                       purpose: "Die vier Erweiterungen wirken nur in Safari. Mit diesem Zugriff greift Apples Filter auch in Chrome, Firefox und In-App-Browsern, gesperrte Apps bleiben zu, und solange Poleward sperrt, lässt sich auf diesem iPhone keine App löschen.")
         }
         guard facts.screenTime else {
             return facts.initialized

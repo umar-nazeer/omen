@@ -76,7 +76,7 @@ async def main():
         slot = await pg.evaluate("slotOf('pornhub.com')")
         await click('#side [data-do="ext"][data-arg="%s"]' % slot); await settle()
         check('Segment aus: Bauteil rot und benannt', await ton('s' + slot) == 'rot' and 'In Safari aus' in await T('.teil-s%s' % slot), await T('.teil-s%s' % slot))
-        check('iPhone nennt die betroffene Erweiterung', ('Offen: ' + {'1': 'Omen Web Blocker', '2': 'Omen Filter Blocker', '3': 'Omen Text Blocker'}[slot]) in await T('#screen .ring-knopf'), await T('#screen .ring-knopf'))
+        check('iPhone nennt die betroffene Erweiterung', ('Offen: ' + {'1': 'Poleward Web Blocker', '2': 'Poleward Filter Blocker', '3': 'Poleward Text Blocker'}[slot]) in await T('#screen .ring-knopf'), await T('#screen .ring-knopf'))
         r = await pruefe('https://www.pornhub.com/')
         check('Prüfung folgt dem abgeschalteten Segment', 'Erweiterung in Safari deaktiviert' in r and 'Systemfilter: Ergebnis offen' in r, r)
         check('Lichtmarke: Systemfilter: Ergebnis offen', (await T('.lichtmarke')).strip() == 'Systemfilter: Ergebnis offen', await T('.lichtmarke'))
@@ -87,7 +87,7 @@ async def main():
 
         # --- persönliche Domain hinzufügen, davor und danach prüfen ---
         r = await pruefe('https://example.org/')
-        check('example.org vor dem Hinzufügen: Systemfilter offen', 'Systemfilter: Ergebnis offen' in r and 'Keine Omen-Regel' in r, r)
+        check('example.org vor dem Hinzufügen: Systemfilter offen', 'Systemfilter: Ergebnis offen' in r and 'Keine Poleward-Regel' in r, r)
         await click('#screen [data-do="tab"][data-arg="sites"]'); await settle()
         await pg.fill('#site', 'example.org'); await click('#screen [data-do="run"][data-arg="addSite"]'); await busy_done(); await settle()
         check('Meldung nach dem Hinzufügen', 'Website gespeichert' in await T('#screen .dialog'), await T('#screen .dialog') if await pg.query_selector('#screen .dialog') else 'kein Dialog')
@@ -124,7 +124,7 @@ async def main():
         await click('#screen [data-do="tab"][data-arg="home"]'); await settle()
         check('Übersicht während Freigabe: Endzeit und Wieder-Sperren', 'Alles freigegeben' in await T('#screen [data-region="status"] h3') and 'Freigegeben bis' in await T('#screen [data-region="status"]') and await pg.locator('#screen [data-region="status"] [data-arg="relock"]').count() == 1, await T('#screen [data-region="status"]'))
         r = await pruefe('https://example.org/')
-        check('während Freigabe: offen, Regeln freigegeben', 'Safari: offen' in r and 'Regeln freigegeben' in r and 'Aus: Omen ist freigegeben' in r, r)
+        check('während Freigabe: offen, Regeln freigegeben', 'Safari: offen' in r and 'Regeln freigegeben' in r and 'Aus: Poleward ist freigegeben' in r, r)
         check('Befund während der Freigabe ruhig (Sand), nicht Rot', await pg.get_attribute('#result .befund-kopf', 'data-ton') == 'sand', await pg.get_attribute('#result .befund-kopf', 'data-ton'))
 
         # --- Ablauf: Bildschirmzeit sperrt zuerst, Safari folgt beim Öffnen ---

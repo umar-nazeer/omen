@@ -2,7 +2,7 @@ import XCTest
 #if canImport(OmenCore)
 @testable import OmenCore
 #else
-@testable import Omen
+@testable import Poleward
 #endif
 
 final class CoreTests: XCTestCase {
@@ -142,7 +142,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(snapshot(facts(unconfirmed: ["personal"])).callToAction, "Safari lädt die Regeln.")
         XCTAssertEqual(snapshot(facts(paused: true)).callToAction, "Der Schutz ist pausiert.")
         XCTAssertEqual(snapshot(facts(paused: true, releasedUntil: clock.addingTimeInterval(-1))).callToAction, "Der Schutz startet neu.")
-        XCTAssertEqual(snapshot(facts(initialized: false)).callToAction, "Richte Omen ein.")
+        XCTAssertEqual(snapshot(facts(initialized: false)).callToAction, "Richte Poleward ein.")
     }
     func testReleaseNeutralisesEveryExtension() throws {
         var policy = ProtectionPolicy(); policy.paused = true; policy.manualDomains = ["personal.com"]
@@ -215,7 +215,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.phase, .locked)
         XCTAssertEqual(state.headline, "Schutz bestätigt")
         XCTAssertEqual(state.tone, .confirmed)
-        XCTAssertEqual(state.parts.map({ $0.title }), ["Omen Pornografie Blocker 1", "Omen Pornografie Blocker 2", "Omen Casino Blocker", "Omen Wort Filter", "Bildschirmzeit-Zugriff"])
+        XCTAssertEqual(state.parts.map({ $0.title }), ["Poleward Pornografie Blocker 1", "Poleward Pornografie Blocker 2", "Poleward Casino Blocker", "Poleward Wort Filter", "Bildschirmzeit-Zugriff"])
         XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .confirmed }))
         XCTAssertEqual(state.openSummary, "Kein Bauteil offen")
         XCTAssertFalse(state.canRelock)
@@ -224,7 +224,7 @@ final class CoreTests: XCTestCase {
         let state = snapshot(facts(disabled: ["2"]))
         XCTAssertFalse(state.safari[1].seated)
         XCTAssertEqual(state.safari[1].tone, .fault)
-        XCTAssertEqual(state.openSummary, "Offen: Omen Pornografie Blocker 2")
+        XCTAssertEqual(state.openSummary, "Offen: Poleward Pornografie Blocker 2")
         XCTAssertEqual(state.headline, "Einrichtung prüfen")
         XCTAssertEqual(state.tone, .fault)
         // Die übrigen Bauteile bleiben bestätigt.
@@ -237,7 +237,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(waiting.safari[3].tone, .pending)
         XCTAssertEqual(waiting.headline, "Einrichtung prüfen")
         XCTAssertEqual(waiting.tone, .pending)
-        XCTAssertEqual(waiting.openSummary, "Offen: Omen Wort Filter")
+        XCTAssertEqual(waiting.openSummary, "Offen: Poleward Wort Filter")
         var silent = facts()
         silent.enabled["1"] = nil
         let unknown = snapshot(silent)
@@ -267,7 +267,7 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(unlimited.explanation.hasPrefix("Unbegrenzt freigegeben."))
     }
     func testSnapshotExpiredReleaseIsAnInterimState() {
-        // Bei Fristablauf sperrt die Bildschirmzeit sofort; Safari folgt erst, wenn Omen die Regeln neu geladen hat.
+        // Bei Fristablauf sperrt die Bildschirmzeit sofort; Safari folgt erst, wenn Poleward die Regeln neu geladen hat.
         let state = snapshot(facts(paused: true, releasedUntil: clock.addingTimeInterval(-1)))
         XCTAssertEqual(state.phase, .expired)
         XCTAssertEqual(state.headline, "Frist abgelaufen")
@@ -281,9 +281,21 @@ final class CoreTests: XCTestCase {
     }
     func testEveryLayerKeepsItsOwnNameAndRow() {
         XCTAssertEqual(RulePlanner.slots(shards: 3).map({ RulePlanner.slotTitle($0) }),
-                       ["Omen Pornografie Blocker 1", "Omen Pornografie Blocker 2", "Omen Casino Blocker", "Omen Wort Filter"])
-        XCTAssertEqual(RulePlanner.slotTitle("7"), "Omen Blocker 7")
+                       ["Poleward Pornografie Blocker 1", "Poleward Pornografie Blocker 2", "Poleward Casino Blocker", "Poleward Wort Filter"])
+        XCTAssertEqual(RulePlanner.slotTitle("7"), "Poleward Blocker 7")
         XCTAssertEqual(snapshot(facts()).parts.count, 5)
+    }
+    func testMilestonesMarkTheWay() {
+        XCTAssertNil(Milestone.reached(days: 6)); XCTAssertEqual(Milestone.next(days: 6), 7)
+        XCTAssertEqual(Milestone.reached(days: 7), 7); XCTAssertEqual(Milestone.next(days: 7), 30)
+        XCTAssertEqual(Milestone.progress(days: 0), 0); XCTAssertEqual(Milestone.progress(days: 7), 0)
+        XCTAssertEqual(Milestone.progress(days: 60), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(Milestone.progress(days: 400), 1); XCTAssertNil(Milestone.next(days: 365))
+        XCTAssertEqual(Milestone.sentence(days: 0), "Noch 7 Tage bis 1 Woche.")
+        XCTAssertEqual(Milestone.sentence(days: 29), "Noch 1 Tag bis 1 Monat.")
+        XCTAssertEqual(Milestone.sentence(days: 30), "Meilenstein erreicht: 1 Monat.")
+        XCTAssertEqual(Milestone.sentence(days: 31), "Noch 59 Tage bis 3 Monate.")
+        XCTAssertEqual(Milestone.sentence(days: 500), "Über ein Jahr auf Kurs.")
     }
     func testStreakCountsCalendarDaysOfTheRunningLock() {
         var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(secondsFromGMT: 0)!

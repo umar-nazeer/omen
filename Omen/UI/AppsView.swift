@@ -14,12 +14,17 @@ struct AppsView: View {
     var body: some View {
         List {
             Section {
+                ScreenHeader(title: "Apps sperren.", text: "Manche Apps zeigen dieselben Inhalte wie die gesperrten Websites. Wähle sie hier aus.")
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
+            }
+            suggestions
+            Section {
                 Text("Wähle zuerst die Pflicht-Apps, die erreichbar bleiben müssen. Danach wählst du einzelne Apps zum Sperren.")
                 if !model.appAccess {
                     Button("Bildschirmzeit erlauben") { model.run { try await model.authorizeApps() } }
                 }
             } footer: {
-                Text("Jede App wählst du selbst im Auswahlfenster von iOS. iOS zeigt Symbol und Namen; Omen erhält nur eine nicht lesbare Kennung und weiss nicht, welche App dahintersteht.")
+                Text("Jede App wählst du selbst im Auswahlfenster von iOS. iOS zeigt Symbol und Namen; Poleward erhält nur eine nicht lesbare Kennung und weiss nicht, welche App dahintersteht.")
             }
             appSection(essential: true)
             appSection(essential: false)
@@ -37,7 +42,7 @@ struct AppsView: View {
                 }
             }
         }
-        .navigationTitle("Apps")
+        .navigationTitle("Apps").navigationBarTitleDisplayMode(.inline)
         .familyActivityPicker(isPresented: $showPicker, selection: $selection)
         .onChange(of: showPicker) { _, visible in
             if !visible { hasDraft = !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
@@ -51,6 +56,49 @@ struct AppsView: View {
             }
             Button("Abbrechen", role: .cancel) { removing = nil; password = "" }
         } message: { Text("Die App wird wieder nutzbar.") }
+    }
+
+    /// Apps, in denen die gesperrten Inhalte trotzdem auftauchen. Poleward nennt sie nur beim Namen:
+    /// auswählen muss sie der Nutzer im Fenster von iOS, weil iOS keine Vorauswahl erlaubt.
+    private static let suggested: [(name: String, symbol: String, reason: String, colour: Color)] = [
+        ("Reddit", "bubble.left.and.bubble.right.fill", "Foren mit frei zugänglichen Inhalten für Erwachsene.", OmenTheme.porn),
+        ("X", "at", "Erlaubt Pornografie ausdrücklich.", OmenTheme.porn),
+        ("Telegram", "paperplane.fill", "Kanäle und Gruppen ohne Filter.", OmenTheme.words),
+        ("Discord", "headphones", "Server mit Kanälen für Erwachsene.", OmenTheme.words),
+        ("Snapchat", "camera.fill", "Private Bilder und bezahlte Inhalte.", OmenTheme.screenTime),
+        ("Chrome, Firefox, Edge", "globe", "Dort greift nur Apples Filter, nicht deine Listen. Ohne diese Browser bleibt Safari der einzige Weg.", OmenTheme.casino)
+    ]
+
+    private var suggestions: some View {
+        Section {
+            ForEach(AppsView.suggested, id: \.name) { item in
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: item.symbol)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(item.colour)
+                        .symbolEffect(.pulse, options: .repeating)
+                        .frame(width: 40, height: 40)
+                        .background(item.colour.opacity(0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.name).font(.body.weight(.semibold))
+                        Text(item.reason).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+            }
+            Button("Diese Apps jetzt auswählen", systemImage: "hand.tap.fill") {
+                choosingEssential = false
+                selection = FamilyActivitySelection()
+                hasDraft = false
+                showPicker = true
+            }
+            .font(.body.weight(.semibold))
+            .disabled(!model.appAccess || model.state?.policy.adminInitialized != true)
+        } header: { Text("Oft betroffen") } footer: {
+            Text("Tippe im Auswahlfenster von iOS die genannten Apps an. Poleward kann sie nicht selbst auswählen: iOS lässt das nur dich tun.")
+        }
     }
 
     @ViewBuilder private func appSection(essential: Bool) -> some View {

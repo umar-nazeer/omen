@@ -36,6 +36,7 @@ struct ProtectionPartsList: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                ScreenHeader(title: "So schützt dich Poleward.", text: "Fünf Bauteile greifen ineinander. Tippe eines an und lies, wozu es da ist.")
                 stage
                 picker
                 if let part = current {
@@ -44,7 +45,7 @@ struct ProtectionPartsList: View {
                         .id(part.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
-                Text("Tippe ein Bauteil im Zeichen oder in der Liste an. Ziehe am Zeichen, um es zu kippen. Die Ringsegmente stehen für die Safari-Erweiterungen, die Umlaufbahn für den Bildschirmzeit-Zugriff.")
+                Text("Tippe einen Knoten im Schaubild oder ein Feld an. Ziehe am Schaubild, um es zu kippen. Jeder Knoten ist ein Bauteil; die Nadel in der Mitte hält Kurs, solange alle aktiv sind.")
                     .font(.footnote).foregroundStyle(OmenTheme.steel).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -68,10 +69,10 @@ struct ProtectionPartsList: View {
                 Circle()
                     .fill(RadialGradient(colors: [colour.opacity(0.34), colour.opacity(0)], center: .center, startRadius: 12, endRadius: 170))
                     .frame(width: 340, height: 340)
-                OmenMark(snapshot: snapshot, highlight: current?.id, onSelect: { id in select(id) })
-                    .frame(width: 236, height: 236)
+                LayerChart(snapshot: snapshot, highlight: current?.id, onSelect: { id in select(id) })
+                    .frame(width: 270, height: 270)
             }
-            .frame(height: 262)
+            .frame(height: 282)
             .accessibilityHidden(true)
             Label {
                 Text(snapshot.headline).foregroundStyle(OmenTheme.ink)
@@ -101,7 +102,7 @@ struct ProtectionPartsList: View {
             HStack(spacing: 8) {
                 Image(systemName: OmenTheme.symbol(part.tone)).font(.footnote)
                     .foregroundStyle(part.tone == .confirmed ? colour : OmenTheme.color(part.tone))
-                Text(part.title.replacingOccurrences(of: "Omen ", with: ""))
+                Text(part.title.replacingOccurrences(of: "Poleward ", with: ""))
                     .font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.ink)
                     .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)

@@ -6,11 +6,11 @@ struct ProtectionPolicy: Codable, Equatable {
     var adminInitialized = false
     /// Ende einer zeitlich begrenzten Freigabe. nil bei aktiver Sperre oder bei unbegrenzter Freigabe.
     var releasedUntil: Date?
-    /// Solange Omen sperrt, verhindert iOS das Löschen von Apps (auch von Omen selbst).
+    /// Solange Poleward sperrt, verhindert iOS das Löschen von Apps (auch von Poleward selbst).
     var preventAppRemoval = true
     /// Beginn der laufenden Sperre: gesetzt bei der Einrichtung und bei jedem erneuten Sperren. nil bei älteren Ständen.
     var protectedSince: Date?
-    /// Die geführte Einrichtung wurde einmal vollständig abgeschlossen. Erst danach schaltet Omen Apples Filter ein:
+    /// Die geführte Einrichtung wurde einmal vollständig abgeschlossen. Erst danach schaltet Poleward Apples Filter ein:
     /// Solange der Filter läuft, sperrt iOS die Schalter der Safari-Erweiterungen in den Einstellungen.
     var setupCompleted = false
 
@@ -104,5 +104,42 @@ enum ProtectionStreak {
         case 1: return "1 Tag geschützt"
         default: return "\(days) Tage geschützt"
         }
+    }
+}
+
+/// Meilensteine der laufenden Sperre: eine Woche, ein Monat, drei Monate, ein halbes Jahr, ein Jahr.
+enum Milestone {
+    static let steps = [7, 30, 90, 180, 365]
+
+    /// Der zuletzt erreichte Meilenstein; nil vor dem ersten.
+    static func reached(days: Int) -> Int? { steps.last(where: { $0 <= days }) }
+
+    /// Der nächste Meilenstein; nil nach dem letzten.
+    static func next(days: Int) -> Int? { steps.first(where: { $0 > days }) }
+
+    /// Weg vom letzten zum nächsten Meilenstein, 0 bis 1; 1 nach dem letzten.
+    static func progress(days: Int) -> Double {
+        guard let goal = next(days: days) else { return 1 }
+        let from = reached(days: days) ?? 0
+        return Double(max(0, days) - from) / Double(goal - from)
+    }
+
+    static func title(_ step: Int) -> String {
+        switch step {
+        case 7: return "1 Woche"
+        case 30: return "1 Monat"
+        case 90: return "3 Monate"
+        case 180: return "6 Monate"
+        case 365: return "1 Jahr"
+        default: return "\(step) Tage"
+        }
+    }
+
+    /// Ein Satz zum Stand: der erreichte Meilenstein am Tag selbst, sonst der Weg zum nächsten.
+    static func sentence(days: Int) -> String {
+        if let step = reached(days: days), step == days { return "Meilenstein erreicht: \(title(step))." }
+        guard let goal = next(days: days) else { return "Über ein Jahr auf Kurs." }
+        let left = goal - days
+        return left == 1 ? "Noch 1 Tag bis \(title(goal))." : "Noch \(left) Tage bis \(title(goal))."
     }
 }

@@ -20,7 +20,7 @@ struct JournalView: View {
                 }
             }
             Section {
-                Text("Das Protokoll bleibt auf diesem iPhone. Omen erkennt abgeschaltete Bausteine erst beim nächsten Öffnen der App. Wird Omen gelöscht, geht das Protokoll verloren; die erneute Einrichtung wird dann als Warnung vermerkt.")
+                Text("Das Protokoll bleibt auf diesem iPhone. Poleward erkennt abgeschaltete Bausteine erst beim nächsten Öffnen der App. Wird Poleward gelöscht, geht das Protokoll verloren; die erneute Einrichtung wird dann als Warnung vermerkt.")
             }.font(.footnote).foregroundStyle(.secondary)
         }.navigationTitle("Protokoll")
     }

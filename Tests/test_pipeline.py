@@ -244,8 +244,8 @@ class ProjectTests(unittest.TestCase):
                 'Kein Zugriff. Andere Browser, In-App-Browser und Apps bleiben ungefiltert.','Noch nicht erlaubt.','Zugriff erteilt. Die Einrichtung ist offen.',
                 'So lange ruhen Systemfilter, App-Sperren und Löschschutz.','Der Löschschutz ist aus.',
                 'Zuerst legt deine Vertrauensperson ihr Passwort fest.',
-                'Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Omen die Regeln neu geladen hat.',
-                'Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Omen.',
+                'Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Poleward die Regeln neu geladen hat.',
+                'Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Poleward.',
                 'Der Schutz wirkt nur teilweise, bis die offenen Bauteile wieder aktiv sind.','Safari hat die aktuellen Regeln noch nicht bestätigt.',
                 'Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert.',
                 'Kein Bauteil offen','Alle Bauteile freigegeben','Safari wartet auf neue Regeln','Bestätigt','Störung','Freigegeben','Nicht eingerichtet']:
@@ -253,14 +253,14 @@ class ProjectTests(unittest.TestCase):
         # Das Testlabor zeigt noch die frühere Aufteilung (drei Teile einer Liste). Die App beschreibt jede Ebene eigens:
         # kein Satz kommt zweimal vor.
         for sentence in ['Sperrt Online-Casinos, Sportwetten und Poker in Safari.','Filtert Suchbegriffe, verdächtige Wörter in Adressen und deine eigenen Sperren.',
-                'Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Omen.','Du bist geschützt.','Der Schutz ist pausiert.']:
+                'Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Poleward.','Du bist geschützt.','Der Schutz ist pausiert.']:
             self.assertEqual(swift.count(sentence),1,sentence)
         # Die Namen der Erweiterungen stehen einmal im Kern und passen zu den Targets.
         core=(ROOT/'Omen/Core/Blocklist.swift').read_text(encoding='utf8')
         names={'1':'Pornografie Blocker 1','2':'Pornografie Blocker 2','3':'Casino Blocker','personal':'Wort Filter'}
         for slot,title in names.items():
             key='personalSlot' if slot=='personal' else f'"{slot}"'
-            self.assertIn(f'case {key}: return "Omen {title}"',core)
+            self.assertIn(f'case {key}: return "Poleward {title}"',core)
         # In den Safari-Einstellungen setzt iOS den App-Namen davor; die Erweiterung trägt deshalb nur den Rest.
         for title in names.values(): self.assertIn(f'"OMEN_BLOCKER_DISPLAY_NAME" = "{title}"',self.pbx())
     def test_status_object_moves_only_with_confirmed_changes(self):
@@ -278,7 +278,7 @@ class ProjectTests(unittest.TestCase):
     def test_mark_geometry_is_the_same_in_app_website_and_icon(self):
         swift=(ROOT/'Omen/UI/OmenMark.swift').read_text(encoding='utf8')
         web=(ROOT/'Preview/buehne/omen-zeichen.js').read_text(encoding='utf8')
-        icon=(ROOT/'tools/make_app_icon.py').read_text(encoding='utf8')
+        icon=(ROOT/'tools/make_omen_mark_icon.py').read_text(encoding='utf8')
         def value(text,pattern): return float(re.search(pattern,text).group(1))
         for name,in_swift,in_web,in_icon in [('ring inside',r'ringInner: CGFloat = ([\d.]+)',r'ringIn: ([\d.]+)',r'RING_IN=([\d.]+)'),
                 ('ring outside',r'ringOuter: CGFloat = ([\d.]+)',r'ringOut: ([\d.]+)',r'RING_OUT=([\d.]+)'),

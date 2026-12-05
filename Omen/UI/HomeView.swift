@@ -8,6 +8,8 @@ struct HomeFigures: Equatable {
     var apps: Int
     /// Zähler der laufenden Sperre als Satz; nil während einer Freigabe oder ohne bekannten Beginn.
     var streak: String?
+    /// Volle Tage der laufenden Sperre; nil während einer Pause oder ohne bekannten Beginn.
+    var days: Int? = nil
     var warnings: Int
     var listRetrieved: Date?
     var lastReload: Date?
@@ -35,7 +37,7 @@ struct HomeView: View {
         .navigationTitle("Übersicht").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("OMEN").font(.headline).tracking(5).accessibilityLabel("Omen").accessibilityAddTraits(.isHeader)
+                PolewardWordmark(size: 20)
             }
         }
     }
@@ -45,7 +47,7 @@ struct HomeView: View {
         return HomeFigures(domains: model.domainCount, casinoDomains: model.casinoCount,
                            manualDomains: state.policy.manualDomains.count,
                            apps: (try? model.selectedApps(essential: false).count) ?? 0,
-                           streak: ProtectionStreak.label(days: days),
+                           streak: ProtectionStreak.label(days: days), days: days,
                            warnings: model.events.filter { $0.level == .warning }.count,
                            listRetrieved: state.baseline.retrievedAt, lastReload: model.lastSafariReload, lastCheck: model.lastListCheck)
     }
@@ -77,6 +79,10 @@ struct HomeContent: View {
                     PartPanel(part: part, action: PartPanel.suggestion(for: part, openSafari: openSafari,
                                                                    allowScreenTime: allowScreenTime, reloadSafari: reloadSafari))
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
+                // Der Zähler steht nur neben einem bestätigten Schutz.
+                if let days = figures.days, snapshot.tone == .confirmed {
+                    MilestoneCard(days: days)
                 }
                 mainAction
                 tiles
@@ -135,20 +141,14 @@ struct HomeContent: View {
                 Circle()
                     .fill(RadialGradient(colors: [colour.opacity(0.3), colour.opacity(0)], center: .center, startRadius: 12, endRadius: 160))
                     .frame(width: 320, height: 320)
-                OmenMark(snapshot: snapshot, highlight: selected, onSelect: { id in select(id ?? selected) })
-                    .frame(width: 214, height: 214)
+                LayerChart(snapshot: snapshot, highlight: selected, onSelect: { id in select(id ?? selected) })
+                    .frame(width: 250, height: 250)
             }
-            .frame(height: 244)
+            .frame(height: 262)
             .accessibilityHidden(true)
             CategoryChips(snapshot: snapshot, selected: selected, select: { id in select(id) })
             Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
-            // Der Zähler steht nur neben einem bestätigten Schutz.
-            if let streak = figures.streak, snapshot.tone == .confirmed {
-                Text(streak).font(.subheadline.weight(.semibold)).foregroundStyle(OmenTheme.color(.confirmed))
-                    .padding(.horizontal, 16).padding(.vertical, 9)
-                    .background(OmenTheme.color(.confirmed).opacity(0.14), in: Capsule())
-            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -353,7 +353,7 @@ struct ReleaseSheet: View {
                         Text("Unbegrenzt").tag(0)
                     }
                 } footer: {
-                    Text("Die Pause öffnet alle gesperrten Websites und Apps gleichzeitig. Nach Ablauf sperrt Omen wieder: die Bildschirmzeit sofort, Safari beim nächsten Öffnen von Omen.")
+                    Text("Die Pause öffnet alle gesperrten Websites und Apps gleichzeitig. Nach Ablauf sperrt Poleward wieder: die Bildschirmzeit sofort, Safari beim nächsten Öffnen von Poleward.")
                 }
                 Section {
                     Button("Jetzt pausieren", role: .destructive) {
@@ -373,3 +373,107 @@ struct ReleaseSheet: View {
         .presentationDetents([.medium, .large])
     }
 }
+
+/// Der Weg der laufenden Sperre: Tage als grosse Zahl in einem Ring, der sich zum nächsten Meilenstein füllt,
+/// darunter die Meilensteine als Marken. Am Tag eines Meilensteins sprühen Funken.
+struct MilestoneCard: View {
+    var days: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Double = 0
+
+    /// Farbe eines Meilensteins: je weiter, desto wärmer.
+    static func colour(_ step: Int) -> Color {
+        switch step {
+        case 7: return OmenTheme.words
+        case 30: return OmenTheme.screenTime
+        case 90: return OmenTheme.casino
+        case 180: return Color(red: 1.0, green: 0.78, blue: 0.25)
+        default: return Color(red: 1.0, green: 0.55, blue: 0.75)
+        }
+    }
+
+    private var goal: Int { Milestone.next(days: days) ?? Milestone.steps.last ?? 365 }
+    private var celebrating: Bool { Milestone.reached(days: days) == days }
+
+    var body: some View {
+        let colour = MilestoneCard.colour(celebrating ? days : goal)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 18) {
+                ring(colour)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(days == 1 ? "Tag auf Kurs" : "Tage auf Kurs").font(.caption.weight(.bold)).tracking(1.4)
+                        .textCase(.uppercase).foregroundStyle(colour)
+                    Text(Milestone.sentence(days: days))
+                        .font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 8) {
+                ForEach(Milestone.steps.prefix(4), id: \.self) { step in
+                    marker(step)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(18)
+        .background(
+            LinearGradient(colors: [colour.opacity(0.22), OmenTheme.graphiteRaised], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(colour.opacity(0.5), lineWidth: 1.2) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(days) Tage auf Kurs. \(Milestone.sentence(days: days))")
+        .onAppear {
+            if reduceMotion { shown = Milestone.progress(days: days) }
+            else { withAnimation(.easeOut(duration: 1.3)) { shown = Milestone.progress(days: days) } }
+        }
+    }
+
+    private func ring(_ colour: Color) -> some View {
+        ZStack {
+            Circle().stroke(OmenTheme.line, lineWidth: 8)
+            Circle().trim(from: 0, to: CGFloat(max(0.02, celebrating ? 1 : shown)))
+                .stroke(AngularGradient(colors: [colour.opacity(0.5), colour], center: .center),
+                        style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .shadow(color: colour.opacity(0.6), radius: 6)
+            Text("\(days)").font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(Color.white)
+                .minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, 12)
+            if celebrating && !reduceMotion { sparks(colour) }
+        }
+        .frame(width: 92, height: 92)
+    }
+
+    /// Funken, die am Tag eines Meilensteins vom Ring wegsprühen.
+    private func sparks(_ colour: Color) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            let time: Double = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+            ZStack {
+                ForEach(0..<14, id: \.self) { index in
+                    let phase: Double = LayerMotion.phase(time + Double(index) * 0.13, period: 1.6)
+                    let angle: Double = Double(index) * (2 * Double.pi / 14)
+                    let reach: Double = 46 + 30 * phase
+                    Circle().fill(index % 2 == 0 ? colour : Color.white)
+                        .frame(width: 4, height: 4)
+                        .opacity(1 - phase)
+                        .offset(x: CGFloat(cos(angle) * reach), y: CGFloat(sin(angle) * reach))
+                }
+            }
+        }
+    }
+
+    private func marker(_ step: Int) -> some View {
+        let done = days >= step
+        let colour = MilestoneCard.colour(step)
+        return VStack(spacing: 4) {
+            Image(systemName: done ? "flag.checkered" : "flag")
+                .font(.footnote.weight(.bold)).foregroundStyle(done ? colour : OmenTheme.steel)
+            Text(Milestone.title(step)).font(.caption2.weight(.semibold))
+                .foregroundStyle(done ? Color.white : OmenTheme.steel).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, minHeight: 46)
+        .background((done ? colour : OmenTheme.line).opacity(done ? 0.2 : 0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(colour.opacity(done ? 0.8 : 0), lineWidth: 1) }
+    }
+}
+

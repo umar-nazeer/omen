@@ -22,7 +22,7 @@ def plist(path, value):
 
 def suffix(slot): return 'Personal' if slot==PERSONAL else slot
 def blocker(slot): return 'OmenBlocker'+suffix(slot)
-# iOS setzt den App-Namen selbst davor («Omen — Casino Blocker»).
+# iOS setzt den App-Namen selbst davor («Poleward — Casino Blocker»).
 BLOCKER_TITLES={'1':'Pornografie Blocker 1','2':'Pornografie Blocker 2','3':'Casino Blocker',PERSONAL:'Wort Filter'}
 def blocker_title(slot): return BLOCKER_TITLES.get(slot,'Blocker '+slot)
 
@@ -36,7 +36,7 @@ def main():
     common={'CFBundleDevelopmentRegion':'de','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)',
             'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundleShortVersionString':'1.2','CFBundleVersion':'$(OMEN_BUILD)',
             'OmenAppGroup':'$(APP_GROUP_IDENTIFIER)'}
-    plist(Path('Omen/Info.plist'),common|{'CFBundleDisplayName':'Omen','ITSAppUsesNonExemptEncryption':False,'CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
+    plist(Path('Omen/Info.plist'),common|{'CFBundleDisplayName':'Poleward','ITSAppUsesNonExemptEncryption':False,'CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
         'UILaunchScreen':{},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait'],
         'OmenBlockerPrefix':'$(OMEN_BUNDLE_ID).Blocker','OmenBaselineShards':str(SHARDS),
         'OmenRefreshTaskID':'$(OMEN_BUNDLE_ID).refresh','BGTaskSchedulerPermittedIdentifiers':['$(OMEN_BUNDLE_ID).refresh'],
@@ -45,7 +45,7 @@ def main():
     plist(Path('ContentBlocker/Info.plist'),common|{'CFBundleDisplayName':'$(OMEN_BLOCKER_DISPLAY_NAME)','CFBundlePackageType':'XPC!',
         'OmenRuleSlot':'$(OMEN_RULE_SLOT)',
         'NSExtension':{'NSExtensionPointIdentifier':'com.apple.Safari.content-blocker','NSExtensionPrincipalClass':'$(PRODUCT_MODULE_NAME).ContentBlockerRequestHandler'}})
-    plist(Path('ActivityMonitor/Info.plist'),common|{'CFBundleDisplayName':'Omen Freigabe-Wächter','CFBundlePackageType':'XPC!',
+    plist(Path('ActivityMonitor/Info.plist'),common|{'CFBundleDisplayName':'Poleward Freigabe-Wächter','CFBundlePackageType':'XPC!',
         'NSExtension':{'NSExtensionPointIdentifier':'com.apple.deviceactivity.monitor-extension','NSExtensionPrincipalClass':'$(PRODUCT_MODULE_NAME).OmenActivityMonitor'}})
     groups=['$(APP_GROUP_IDENTIFIER)']
     plist(Path('Omen/Omen.entitlements'),{'com.apple.developer.family-controls':True,'com.apple.security.application-groups':groups})
@@ -56,7 +56,7 @@ def main():
     assets=ROOT/'Omen/Resources/Assets.xcassets';(assets/'AppIcon.appiconset').mkdir(parents=True,exist_ok=True)
     info={'author':'xcode','version':1}
     (assets/'Contents.json').write_text(json.dumps({'info':info}))
-    # The mark inside the app is drawn in SwiftUI (Omen/UI/OmenMark.swift); the icon comes from tools/make_app_icon.py.
+    # The logo inside the app is drawn in SwiftUI (Omen/UI/PolewardLogo.swift); the icon comes from tools/make_app_icon.py.
     (assets/'AppIcon.appiconset/Contents.json').write_text(json.dumps({'images':[{'filename':'icon-1024.png','idiom':'universal','platform':'ios','size':'1024x1024'}],'info':info}))
 
     refs={}; rootchildren=[]

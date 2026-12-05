@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Stand der Einrichtung. Omen lässt sich erst bedienen, wenn alle drei Schritte erledigt sind.
+/// Stand der Einrichtung. Poleward lässt sich erst bedienen, wenn alle drei Schritte erledigt sind.
 struct SetupProgress: Equatable {
     struct Extension: Equatable, Identifiable {
         var id: String
@@ -11,7 +11,7 @@ struct SetupProgress: Equatable {
     enum Step: Int, CaseIterable { case password, screenTime, safari }
 
     var passwordSet: Bool
-    /// Auf diesem iPhone liegt bereits ein Omen-Passwort (Neuinstallation).
+    /// Auf diesem iPhone liegt bereits ein Poleward-Passwort (Neuinstallation).
     var passwordExists: Bool
     var screenTime: Bool
     var extensions: [Extension]
@@ -59,7 +59,7 @@ struct OnboardingView: View {
             OmenTheme.graphite.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 26) {
-                    OmenMark(snapshot: progress.complete ? snapshot : calm).frame(width: 168, height: 168).padding(.top, 24)
+                    LayerChart(snapshot: progress.complete ? snapshot : calm).frame(width: 210, height: 210).padding(.top, 16)
                     if !started && !progress.complete && progress.current == .password { welcome }
                     else if let step = progress.current { stepper(step); page(step) }
                     else { finished }
@@ -93,9 +93,9 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 22) {
-            Text("OMEN").font(.title2.weight(.semibold)).tracking(10).foregroundStyle(OmenTheme.ink)
+            PolewardWordmark(size: 30, alive: true)
             Text("Sperrt, was dich zurückwirft.").font(.title.bold()).multilineTextAlignment(.center).foregroundStyle(OmenTheme.ink)
-            Text("Omen sperrt Websites und ausgewählte Apps. Öffnen kann sie nur eine Person, der du vertraust.")
+            Text("Poleward sperrt Websites und ausgewählte Apps. Öffnen kann sie nur eine Person, der du vertraust.")
                 .font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
             VStack(alignment: .leading, spacing: 16) {
                 preview("lock.fill", "Passwort festlegen", "Deine Vertrauensperson verwahrt es.")
@@ -104,7 +104,7 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
             .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            Text("Omen startet erst, wenn alle drei Schritte erledigt sind.").font(.footnote).foregroundStyle(OmenTheme.steel)
+            Text("Poleward startet erst, wenn alle drei Schritte erledigt sind.").font(.footnote).foregroundStyle(OmenTheme.steel)
             primary("Einrichtung starten") { started = true }
         }
     }
@@ -157,7 +157,7 @@ struct OnboardingView: View {
         VStack(spacing: 22) {
             heading(.password, "Passwort festlegen",
                     progress.passwordExists
-                        ? "Auf diesem iPhone liegt bereits ein Omen-Passwort. Deine Vertrauensperson gibt es jetzt ein."
+                        ? "Auf diesem iPhone liegt bereits ein Poleward-Passwort. Deine Vertrauensperson gibt es jetzt ein."
                         : "Gib das iPhone deiner Vertrauensperson. Sie legt das Passwort fest und verwahrt es.")
             VStack(spacing: 12) {
                 field("Passwort der Vertrauensperson", text: $password)
@@ -197,7 +197,7 @@ struct OnboardingView: View {
     private var screenTimePage: some View {
         VStack(spacing: 22) {
             heading(.screenTime, "Bildschirmzeit erlauben",
-                    "Damit sperrt Omen ausgewählte Apps, schaltet Apples Filter in allen Browsern ein und schützt sich vor dem Löschen.")
+                    "Damit sperrt Poleward ausgewählte Apps, schaltet Apples Filter in allen Browsern ein und schützt sich vor dem Löschen.")
             Text("iOS fragt gleich nach deiner Zustimmung. Tippe dort auf «Fortfahren».")
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
             primary("Bildschirmzeit erlauben", action: allowScreenTime)
@@ -207,17 +207,17 @@ struct OnboardingView: View {
     private var safariPage: some View {
         VStack(spacing: 22) {
             heading(.safari, "Safari-Erweiterungen einschalten",
-                    "iOS lässt das nur dich selbst tun. Omen erkennt jeden Schalter, sobald du zurückkommst. Danach sperrt iOS die Schalter gegen das Ausschalten.")
+                    "iOS lässt das nur dich selbst tun. Poleward erkennt jeden Schalter, sobald du zurückkommst. Danach sperrt iOS die Schalter gegen das Ausschalten.")
             VStack(alignment: .leading, spacing: 12) {
                 if directSafariLink {
                     way(1, "Tippe unten auf «Safari-Erweiterungen öffnen».")
-                    way(2, "Tippe jeden der vier Einträge «Omen — …» an und schalte ihn ein.")
-                    way(3, "Komm zurück zu Omen.")
+                    way(2, "Tippe jeden der vier Einträge «Poleward — …» an und schalte ihn ein.")
+                    way(3, "Komm zurück zu Poleward.")
                 } else {
                     way(1, "Tippe unten auf «Einstellungen öffnen».")
                     way(2, "Tippe oben links auf den Pfeil zurück. Du bist jetzt in der Liste «Apps».")
                     way(3, "Tippe auf «Safari» und scrolle zu «Erweiterungen». Nicht «Erweitert».")
-                    way(4, "Schalte jeden der vier Omen-Einträge ein und komm zurück.")
+                    way(4, "Schalte jeden der vier Poleward-Einträge ein und komm zurück.")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
