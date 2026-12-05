@@ -28,6 +28,7 @@ struct DebugGallery: View {
         case "pause": ReleaseSheet { _, _ in }
         case "meilenstein": ZStack { OmenTheme.graphite.ignoresSafeArea(); VStack(spacing: 16) { MilestoneCard(days: 12); MilestoneCard(days: 30); MilestoneCard(days: 200) }.padding(20) }
         case "schaubild": ZStack { OmenTheme.graphite.ignoresSafeArea(); VStack(spacing: 20) { LayerChart(snapshot: .sample()); LayerChart(snapshot: .sample(disabled: ["2"], screenTime: false)) }.padding(30) }
+        case "sog": ZStack { OmenTheme.graphite.ignoresSafeArea(); LayerChart(snapshot: .sample(), busy: true).padding(40) }
         case "intro": IntroView(onDone: {})
         case "sterne": ZStack { Color.black; VortexField(time: 1.5) }.ignoresSafeArea()
         case "start": setup(password: false, screenTime: false, enabled: 0, started: false)

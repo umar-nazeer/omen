@@ -13,6 +13,9 @@ struct LayerChart: View {
     var highlight: String? = nil
     /// Meldet die Kennung des angetippten Bauteils, nil neben den Knoten.
     var onSelect: ((String?) -> Void)? = nil
+    /// true, während Poleward arbeitet: die Knoten werden wie von einem schwarzen Loch in die Mitte gezogen und
+    /// kreisen dort; ist die Arbeit getan, springen sie zurück an ihren Platz.
+    var busy: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tilt: CGSize = .zero
     @State private var pressed = false
@@ -45,6 +48,7 @@ struct LayerChart: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: snapshot.parts)
+        .animation(.spring(response: 0.7, dampingFraction: 0.5), value: busy)
         .animation(.easeOut(duration: 0.25), value: highlight)
         .accessibilityHidden(true)
     }
@@ -103,22 +107,42 @@ struct LayerChart: View {
         let parts: [PartStatus] = snapshot.parts
         let count: Int = parts.count
         let ring: CGFloat = LayerChart.orbit * 2 * unit
+        // Während der Arbeit: Knoten nah an der Mitte, kleiner, und die ganze Runde kreist.
+        let pull: CGFloat = busy ? 0.52 : 1
+        let swirl: Double = busy ? (time * 150).truncatingRemainder(dividingBy: 360) : 0
+        let sink: CGFloat = (LayerChart.hub * 2 + 26) * unit
+        let wheel = AngularGradient(colors: [OmenTheme.porn, OmenTheme.casino, OmenTheme.words, OmenTheme.screenTime, OmenTheme.porn],
+                                    center: .center, angle: .degrees(-time * 220))
         return ZStack {
             Circle().stroke(OmenTheme.line, style: StrokeStyle(lineWidth: 1.2 * unit, dash: [3 * unit, 5 * unit]))
                 .frame(width: ring, height: ring)
-            ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
-                link(part, spot: LayerChart.centre(index, of: count), unit: unit, size: size,
-                     phase: calm ? -1 : LayerMotion.phase(time + Double(index) * 0.41, period: 2.3))
-                    .opacity(emphasis(part.id))
+                .scaleEffect(busy ? 0.6 : 1)
+            ZStack {
+                ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                    link(part, spot: LayerChart.centre(index, of: count), unit: unit, size: size,
+                         phase: calm ? -1 : LayerMotion.phase(time + Double(index) * 0.41, period: 2.3))
+                        .opacity(emphasis(part.id))
+                }
             }
+            .opacity(busy ? 0 : 1)
+            // Der Sog: ein Farbring, der sich um die Mitte dreht, solange gearbeitet wird.
+            Circle().stroke(wheel, lineWidth: 5 * unit)
+                .frame(width: sink, height: sink)
+                .blur(radius: 2 * unit)
+                .scaleEffect(busy ? 1 + 0.08 * CGFloat(LayerMotion.wave(time, period: 0.9)) : 0.6)
+                .opacity(busy ? 0.9 : 0)
             compass(unit: unit, time: time, calm: calm)
-            ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
-                let spot: CGPoint = LayerChart.centre(index, of: count)
-                knot(part, unit: unit, glow: LayerMotion.wave(time + Double(index) * 0.6, period: 2.6), march: calm ? 0 : time)
-                    .scaleEffect(highlight == part.id ? 1.2 : 1)
-                    .opacity(emphasis(part.id))
-                    .offset(x: spot.x * unit, y: spot.y * unit)
+            ZStack {
+                ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                    let spot: CGPoint = LayerChart.centre(index, of: count)
+                    knot(part, unit: unit, glow: LayerMotion.wave(time + Double(index) * 0.6, period: 2.6), march: calm ? 0 : time)
+                        .scaleEffect((highlight == part.id ? 1.2 : 1) * (busy ? 0.62 : 1))
+                        .opacity(emphasis(part.id))
+                        .offset(x: spot.x * unit * pull, y: spot.y * unit * pull)
+                }
             }
+            .frame(width: size.width, height: size.height)
+            .rotationEffect(.degrees(swirl))
         }
         .frame(width: size.width, height: size.height)
     }
@@ -220,6 +244,7 @@ struct LayerChart: View {
 
     /// Ausschlag der Nadel in Grad.
     private func sway(time: Double, calm: Bool) -> Double {
+        if busy { return (time * 420).truncatingRemainder(dividingBy: 360) }
         if calm { return 0 }
         switch snapshot.tone {
         case .confirmed: return 4 * sin(time * 0.9)

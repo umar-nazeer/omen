@@ -31,7 +31,8 @@ struct HomeView: View {
                             updateList: { model.run { try await model.updateList() } },
                             reloadSafari: { model.run { try await model.reloadSafari() } },
                             openSafari: { SafariSettingsLink.openOrSettings() },
-                            allowScreenTime: { model.run { try await model.authorizeApps() } })
+                            allowScreenTime: { model.run { try await model.authorizeApps() } },
+                            busy: model.busy)
             } else {
                 OmenTheme.graphite.ignoresSafeArea()
             }
@@ -68,6 +69,8 @@ struct HomeContent: View {
     var reloadSafari: () -> Void
     var openSafari: () -> Void = {}
     var allowScreenTime: () -> Void = {}
+    /// true, während Poleward arbeitet: das Schaubild zeigt den Sog.
+    var busy: Bool = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Im Zeichen angewähltes Bauteil. Reine Darstellung, kein Zustand des Schutzes.
     @State private var selected: String? = nil
@@ -180,11 +183,16 @@ struct HomeContent: View {
                 Circle()
                     .fill(RadialGradient(colors: [colour.opacity(0.3), colour.opacity(0)], center: .center, startRadius: 12, endRadius: 160))
                     .frame(width: 320, height: 320)
-                LayerChart(snapshot: snapshot, highlight: selected, onSelect: { id in select(id ?? selected) })
+                LayerChart(snapshot: snapshot, highlight: selected, onSelect: { id in select(id ?? selected) }, busy: busy)
                     .frame(width: 250, height: 250)
             }
             .frame(height: 262)
             .accessibilityHidden(true)
+            if busy {
+                Label("Poleward arbeitet. Du kannst weiter scrollen und tippen.", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.ice)
+                    .transition(.opacity)
+            }
             CategoryChips(snapshot: snapshot, selected: selected, select: { id in select(id) })
             Text(snapshot.explanation).font(.subheadline).multilineTextAlignment(.center)
                 .foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)

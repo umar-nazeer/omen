@@ -11,7 +11,8 @@ struct ProtectionDetailView: View {
                 ProtectionPartsList(snapshot: snapshot,
                                     openSafari: { SafariSettingsLink.openOrSettings() },
                                     allowScreenTime: { model.run { try await model.authorizeApps() } },
-                                    reloadSafari: { model.run { try await model.reloadSafari() } })
+                                    reloadSafari: { model.run { try await model.reloadSafari() } },
+                                    busy: model.busy)
             }
         }
         .navigationTitle("Bauteile")
@@ -24,6 +25,7 @@ struct ProtectionPartsList: View {
     var openSafari: () -> Void = {}
     var allowScreenTime: () -> Void = {}
     var reloadSafari: () -> Void = {}
+    var busy: Bool = false
     /// Angewähltes Bauteil. Reine Darstellung, kein Zustand des Schutzes.
     @State private var selected: String? = nil
 
@@ -69,7 +71,7 @@ struct ProtectionPartsList: View {
                 Circle()
                     .fill(RadialGradient(colors: [colour.opacity(0.34), colour.opacity(0)], center: .center, startRadius: 12, endRadius: 170))
                     .frame(width: 340, height: 340)
-                LayerChart(snapshot: snapshot, highlight: current?.id, onSelect: { id in select(id) })
+                LayerChart(snapshot: snapshot, highlight: current?.id, onSelect: { id in select(id) }, busy: busy)
                     .frame(width: 270, height: 270)
             }
             .frame(height: 282)
