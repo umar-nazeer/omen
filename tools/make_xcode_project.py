@@ -23,7 +23,7 @@ def plist(path, value):
 def suffix(slot): return 'Personal' if slot==PERSONAL else slot
 def blocker(slot): return 'OmenBlocker'+suffix(slot)
 # iOS setzt den App-Namen selbst davor («Poleward — Casino Blocker»).
-BLOCKER_TITLES={'1':'Pornografie Blocker 1','2':'Pornografie Blocker 2','3':'Casino Blocker',PERSONAL:'Wort Filter'}
+BLOCKER_TITLES={'1':'Porn Blocker 1','2':'Porn Blocker 2','3':'Casino Blocker',PERSONAL:'Word Filter'}
 def blocker_title(slot): return BLOCKER_TITLES.get(slot,'Blocker '+slot)
 
 APP='com.apple.product-type.application'; EXT='com.apple.product-type.app-extension'; TEST='com.apple.product-type.bundle.unit-test'
@@ -33,7 +33,7 @@ def swift(*folders):
 
 def main():
     project=ROOT/'Omen.xcodeproj';(project/'xcshareddata/xcschemes').mkdir(parents=True,exist_ok=True)
-    common={'CFBundleDevelopmentRegion':'de','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)',
+    common={'CFBundleDevelopmentRegion':'en','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)',
             'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundleShortVersionString':'1.2','CFBundleVersion':'$(OMEN_BUILD)',
             'OmenAppGroup':'$(APP_GROUP_IDENTIFIER)'}
     plist(Path('Omen/Info.plist'),common|{'CFBundleDisplayName':'Poleward','ITSAppUsesNonExemptEncryption':False,'CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
@@ -126,7 +126,7 @@ def main():
     for variant in ['Debug','Release']:
         configs.append(obj('projectconfig:'+variant,'isa = XCBuildConfiguration; buildSettings = '+settings({'CLANG_ENABLE_MODULES':'YES','CLANG_ENABLE_OBJC_ARC':'YES','SWIFT_VERSION':'5.0','IPHONEOS_DEPLOYMENT_TARGET':'17.0','DEBUG_INFORMATION_FORMAT':'dwarf' if variant=='Debug' else 'dwarf-with-dsym','GCC_OPTIMIZATION_LEVEL':'0' if variant=='Debug' else 's'})+'; name = '+variant+';'))
     configlist=obj('projectconfigs','isa = XCConfigurationList; buildConfigurations = '+array(configs)+'; defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;')
-    root=obj('project','isa = PBXProject; attributes = {LastUpgradeCheck = 1500;}; buildConfigurationList = '+configlist+'; compatibilityVersion = "Xcode 14.0"; developmentRegion = de; hasScannedForEncodings = 0; knownRegions = (de,Base,en); mainGroup = '+group+'; productRefGroup = '+productgroup+'; projectDirPath = ""; projectRoot = ""; targets = '+array(targets)+';')
+    root=obj('project','isa = PBXProject; attributes = {LastUpgradeCheck = 1500;}; buildConfigurationList = '+configlist+'; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (de,Base,en); mainGroup = '+group+'; productRefGroup = '+productgroup+'; projectDirPath = ""; projectRoot = ""; targets = '+array(targets)+';')
     (project/'project.pbxproj').write_text('// !$*UTF8*$!\n{archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+''.join(k+' = {'+v+'};\n' for k,v in objects.items())+'}; rootObject = '+root+';}',encoding='utf8')
     def buildref(name): return f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{targetids[name]}" BuildableName="{name}.app" BlueprintName="{name}" ReferencedContainer="container:Omen.xcodeproj"/>'
     scheme=f'''<?xml version="1.0" encoding="UTF-8"?><Scheme LastUpgradeVersion="1500" version="1.3"><BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">{buildref('Omen')}</BuildActionEntry></BuildActionEntries></BuildAction><TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES"><Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{targetids['OmenTests']}" BuildableName="OmenTests.xctest" BlueprintName="OmenTests" ReferencedContainer="container:Omen.xcodeproj"/></TestableReference></Testables></TestAction><LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES"><BuildableProductRunnable runnableDebuggingMode="0">{buildref('Omen')}</BuildableProductRunnable></LaunchAction><ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES"><BuildableProductRunnable runnableDebuggingMode="0">{buildref('Omen')}</BuildableProductRunnable></ProfileAction><AnalyzeAction buildConfiguration="Debug"/><ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/></Scheme>'''

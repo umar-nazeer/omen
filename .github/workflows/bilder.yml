@@ -31,9 +31,11 @@ jobs:
           runtimes = json.load(sys.stdin)['devices']
           for runtime in sorted(runtimes, reverse=True):
               if 'iOS' not in runtime: continue
-              for device in runtimes[runtime]:
-                  if 'iPhone' in device['name']:
-                      print(device['udid']); sys.exit(0)
+              phones = [device for device in runtimes[runtime] if 'iPhone' in device['name']]
+              # Das grösste iPhone zuerst: der App Store verlangt Bildschirmfotos im 6,9-Zoll-Format.
+              phones.sort(key=lambda device: 'Pro Max' not in device['name'])
+              if phones:
+                  print(phones[0]['udid']); sys.exit(0)
           sys.exit('Kein iPhone-Simulator gefunden')
           ")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"

@@ -24,7 +24,7 @@ struct ProtectionStatusCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if snapshot.canRelock {
-                Button("Alle Poleward-Sperren aktivieren", systemImage: "lock.fill", action: relock)
+                Button(L("Turn on all Poleward blocks", "Alle Poleward-Sperren aktivieren"), systemImage: "lock.fill", action: relock)
                     .buttonStyle(.bordered)
             }
             NavigationLink {
@@ -48,7 +48,7 @@ struct ProtectionStatusCard: View {
         return layout {
             OmenMark(snapshot: snapshot).frame(width: side, height: side)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Bauteile ansehen").font(.headline)
+                Text(L("View parts", "Bauteile ansehen")).font(.headline)
                 Text(snapshot.openSummary).font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

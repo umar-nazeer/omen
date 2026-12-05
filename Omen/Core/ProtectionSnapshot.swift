@@ -16,11 +16,11 @@ enum PartTone: String, Equatable, CaseIterable {
 
     var word: String {
         switch self {
-        case .confirmed: return "Bestätigt"
-        case .fault: return "Störung"
-        case .released: return "Freigegeben"
-        case .pending: return "Offen"
-        case .idle: return "Nicht eingerichtet"
+        case .confirmed: return L("Confirmed", "Bestätigt")
+        case .fault: return L("Fault", "Störung")
+        case .released: return L("Unlocked", "Freigegeben")
+        case .pending: return L("Open", "Offen")
+        case .idle: return L("Not set up", "Nicht eingerichtet")
         }
     }
 }
@@ -86,30 +86,30 @@ struct ProtectionSnapshot: Equatable {
     /// Ablauf der Frist steht der Grund da, sonst jedes offene oder unbestätigte Bauteil beim Namen.
     var openSummary: String {
         switch phase {
-        case .released: return "Alle Bauteile freigegeben"
-        case .expired: return "Safari wartet auf neue Regeln"
+        case .released: return L("All parts unlocked", "Alle Bauteile freigegeben")
+        case .expired: return L("Safari is waiting for new rules", "Safari wartet auf neue Regeln")
         case .setup, .locked: break
         }
         let names = parts.filter { !$0.seated || $0.tone == .pending }.map { $0.title }
-        if names.isEmpty { return "Kein Bauteil offen" }
-        if names.count == parts.count { return "Alle \(names.count) Bauteile offen" }
-        return "Offen: " + names.joined(separator: ", ")
+        if names.isEmpty { return L("No part open", "Kein Bauteil offen") }
+        if names.count == parts.count { return L("All \(names.count) parts open", "Alle \(names.count) Bauteile offen") }
+        return L("Open: ", "Offen: ") + names.joined(separator: ", ")
     }
 
     /// Ein kurzer Satz für die grosse Zeile der Übersicht: was jetzt zu tun ist, oder dass nichts zu tun ist.
     var callToAction: String {
         switch phase {
-        case .setup: return "Richte Poleward ein."
-        case .released: return "Der Schutz ist pausiert."
-        case .expired: return "Der Schutz startet neu."
+        case .setup: return L("Set up Poleward.", "Richte Poleward ein.")
+        case .released: return L("Protection is paused.", "Der Schutz ist pausiert.")
+        case .expired: return L("Protection is restarting.", "Der Schutz startet neu.")
         case .locked: break
         }
         let missing = safari.filter { !$0.seated }.count
-        if missing == 1 { return "Schalte 1 Erweiterung in Safari ein." }
-        if missing > 1 { return "Schalte \(missing) Erweiterungen in Safari ein." }
-        if !screenTime.seated { return "Erlaube die Bildschirmzeit." }
-        if tone == .confirmed { return "Du bist geschützt." }
-        return "Safari lädt die Regeln."
+        if missing == 1 { return L("Turn on 1 extension in Safari.", "Schalte 1 Erweiterung in Safari ein.") }
+        if missing > 1 { return L("Turn on \(missing) extensions in Safari.", "Schalte \(missing) Erweiterungen in Safari ein.") }
+        if !screenTime.seated { return L("Allow Screen Time.", "Erlaube die Bildschirmzeit.") }
+        if tone == .confirmed { return L("You are protected.", "Du bist geschützt.") }
+        return L("Safari is loading the rules.", "Safari lädt die Regeln.")
     }
 
     /// true, solange eine Freigabe im gespeicherten Stand steht: laufend oder abgelaufen und noch nicht umgeschrieben.
@@ -130,7 +130,7 @@ struct ProtectionSnapshot: Equatable {
         } else {
             phase = .locked
         }
-        let release = facts.releasedUntil.map { "Freigegeben bis " + format($0) } ?? "Unbegrenzt freigegeben"
+        let release = facts.releasedUntil.map { L("Unlocked until ", "Freigegeben bis ") + format($0) } ?? L("Unlocked with no limit", "Unbegrenzt freigegeben")
         let safari = facts.slots.map { Self.safariPart($0, facts: facts, phase: phase, release: release) }
         let screenTime = Self.screenTimePart(facts: facts, phase: phase, release: release)
         let all = safari + [screenTime]
@@ -142,40 +142,40 @@ struct ProtectionSnapshot: Equatable {
         self.screenTime = screenTime
         switch phase {
         case .setup:
-            headline = "Noch nicht eingerichtet"
+            headline = L("Not set up yet", "Noch nicht eingerichtet")
             tone = .idle
-            explanation = "Zuerst legt deine Vertrauensperson ihr Passwort fest."
+            explanation = L("First your trusted person sets their password.", "Zuerst legt deine Vertrauensperson ihr Passwort fest.")
         case .expired:
             headline = "Frist abgelaufen"
             tone = .pending
             explanation = facts.screenTime
-                ? "Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Poleward die Regeln neu geladen hat."
-                : "Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt."
+                ? L("Screen Time is already blocking again. Safari follows as soon as Poleward has reloaded the rules.", "Die Bildschirmzeit sperrt bereits wieder. Safari folgt, sobald Poleward die Regeln neu geladen hat.")
+                : L("Safari blocks again as soon as Poleward has reloaded the rules. Screen Time access is missing.", "Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat. Der Bildschirmzeit-Zugriff fehlt.")
         case .released(let until):
-            headline = "Alles freigegeben"
+            headline = L("Everything unlocked", "Alles freigegeben")
             tone = .released
             if let until {
                 explanation = facts.screenTime
-                    ? "Freigegeben bis \(format(until)). Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Poleward."
-                    : "Freigegeben bis \(format(until)). Danach sperrt Safari wieder, sobald du Poleward öffnest."
+                    ? L("Unlocked until \(format(until)). After that Screen Time blocks again at once, Safari the next time you open Poleward.", "Freigegeben bis \(format(until)). Danach sperrt die Bildschirmzeit sofort wieder, Safari beim nächsten Öffnen von Poleward.")
+                    : L("Unlocked until \(format(until)). After that Safari blocks again as soon as you open Poleward.", "Freigegeben bis \(format(until)). Danach sperrt Safari wieder, sobald du Poleward öffnest.")
             } else {
-                explanation = "Unbegrenzt freigegeben. Der Schutz ist aus, bis du ihn in der Übersicht wieder aktivierst."
+                explanation = L("Unlocked with no limit. Protection is off until you turn it back on in the overview.", "Unbegrenzt freigegeben. Der Schutz ist aus, bis du ihn in der Übersicht wieder aktivierst.")
             }
         case .locked:
             if safariConfirmed && facts.screenTime {
                 headline = "Schutz bestätigt"
                 tone = .confirmed
-                explanation = "Poleward filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone."
+                explanation = L("Poleward filters listed websites and selected search terms in Safari. Apple's filter also applies in all browsers. Check the effect on this iPhone.", "Poleward filtert gelistete Websites und ausgewählte Suchbegriffe in Safari. Apples Filter greift zusätzlich in allen Browsern. Prüfe die Wirkung auf diesem iPhone.")
             } else if safariConfirmed {
-                headline = "Safari bestätigt, System offen"
+                headline = L("Safari confirmed, system open", "Safari bestätigt, System offen")
                 tone = .fault
-                explanation = "Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert."
+                explanation = L("Without Screen Time access, other browsers, in-app browsers and apps stay unfiltered.", "Ohne Bildschirmzeit-Zugriff bleiben andere Browser, In-App-Browser und Apps ungefiltert.")
             } else {
-                headline = "Einrichtung prüfen"
+                headline = L("Check setup", "Einrichtung prüfen")
                 tone = all.contains(where: { $0.tone == .fault }) ? .fault : .pending
                 explanation = all.contains(where: { !$0.seated })
-                    ? "Der Schutz wirkt nur teilweise, bis die offenen Bauteile wieder aktiv sind."
-                    : "Safari hat die aktuellen Regeln noch nicht bestätigt."
+                    ? L("Protection only works in part until the open parts are active again.", "Der Schutz wirkt nur teilweise, bis die offenen Bauteile wieder aktiv sind.")
+                    : L("Safari has not confirmed the current rules yet.", "Safari hat die aktuellen Regeln noch nicht bestätigt.")
             }
         }
     }
@@ -188,83 +188,83 @@ struct ProtectionSnapshot: Equatable {
                        function: function(of: slot, slots: facts.slots), purpose: purpose(of: slot, slots: facts.slots))
         }
         guard let enabled = facts.enabled[slot] else {
-            return part(facts.initialized ? .pending : .idle, false, "Safari-Status ist nicht verfügbar.")
+            return part(facts.initialized ? .pending : .idle, false, L("Safari status is not available.", "Safari-Status ist nicht verfügbar."))
         }
         guard enabled else {
             return facts.initialized
-                ? part(.fault, false, "In Safari deaktiviert. Dieser Teil der Sperrliste wirkt dort nicht.")
-                : part(.idle, false, "In Safari noch nicht aktiviert.")
+                ? part(.fault, false, L("Turned off in Safari. This part of the blocklist has no effect there.", "In Safari deaktiviert. Dieser Teil der Sperrliste wirkt dort nicht."))
+                : part(.idle, false, L("Not turned on in Safari yet.", "In Safari noch nicht aktiviert."))
         }
         let confirmed = facts.confirmed.contains(slot)
         switch phase {
         case .setup:
             // Vor der Einrichtung liefert die Erweiterung den mitgelieferten Bestand.
-            return part(.pending, true, "Aktiviert mit dem mitgelieferten Bestand. Die Einrichtung ist offen.")
+            return part(.pending, true, L("Turned on with the bundled list. Setup is still open.", "Aktiviert mit dem mitgelieferten Bestand. Die Einrichtung ist offen."))
         case .expired:
-            return part(.pending, true, "Die Frist ist abgelaufen. Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat.")
+            return part(.pending, true, L("The time limit has expired. Safari blocks again as soon as Poleward has reloaded the rules.", "Die Frist ist abgelaufen. Safari sperrt wieder, sobald Poleward die Regeln neu geladen hat."))
         case .released:
             return confirmed
-                ? part(.released, true, release + ". So lange gelten hier keine Regeln.")
-                : part(.pending, true, "Aktiviert. Übernahme der Freigabe unbestätigt.")
+                ? part(.released, true, release + L(". Until then no rules apply here.", ". So lange gelten hier keine Regeln."))
+                : part(.pending, true, L("Turned on. Applying the unlock is unconfirmed.", "Aktiviert. Übernahme der Freigabe unbestätigt."))
         case .locked:
             return confirmed
-                ? part(.confirmed, true, "Aktiviert; aktuelle Regeln von Safari übernommen.")
-                : part(.pending, true, "Aktiviert. Übernahme der aktuellen Regeln unbestätigt.")
+                ? part(.confirmed, true, L("Turned on; Safari has applied the current rules.", "Aktiviert; aktuelle Regeln von Safari übernommen."))
+                : part(.pending, true, L("Turned on. Applying the current rules is unconfirmed.", "Aktiviert. Übernahme der aktuellen Regeln unbestätigt."))
         }
     }
 
     private static func screenTimePart(facts: ProtectionFacts, phase: Phase, release: String) -> PartStatus {
         func part(_ tone: PartTone, _ seated: Bool, _ detail: String) -> PartStatus {
-            PartStatus(id: PartStatus.screenTimeID, title: "Bildschirmzeit-Zugriff", tone: tone, seated: seated, detail: detail,
-                       function: "Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Poleward.",
-                       purpose: "Die vier Erweiterungen wirken nur in Safari. Mit diesem Zugriff greift Apples Filter auch in Chrome, Firefox und In-App-Browsern, gesperrte Apps bleiben zu, und solange Poleward sperrt, lässt sich auf diesem iPhone keine App löschen.")
+            PartStatus(id: PartStatus.screenTimeID, title: L("Screen Time access", "Bildschirmzeit-Zugriff"), tone: tone, seated: seated, detail: detail,
+                       function: L("Protects outside Safari: other browsers, apps and deleting Poleward.", "Schützt ausserhalb von Safari: andere Browser, Apps und das Löschen von Poleward."),
+                       purpose: L("The four extensions only work in Safari. With this access Apple's filter also applies in Chrome, Firefox and in-app browsers, blocked apps stay closed, and while Poleward is blocking, no app can be deleted on this iPhone.", "Die vier Erweiterungen wirken nur in Safari. Mit diesem Zugriff greift Apples Filter auch in Chrome, Firefox und In-App-Browsern, gesperrte Apps bleiben zu, und solange Poleward sperrt, lässt sich auf diesem iPhone keine App löschen."))
         }
         guard facts.screenTime else {
             return facts.initialized
-                ? part(.fault, false, "Kein Zugriff. Andere Browser, In-App-Browser und Apps bleiben ungefiltert.")
-                : part(.idle, false, "Noch nicht erlaubt.")
+                ? part(.fault, false, L("No access. Other browsers, in-app browsers and apps stay unfiltered.", "Kein Zugriff. Andere Browser, In-App-Browser und Apps bleiben ungefiltert."))
+                : part(.idle, false, L("Not allowed yet.", "Noch nicht erlaubt."))
         }
-        let shields = facts.preventAppRemoval ? "Systemfilter, App-Sperren und Löschschutz" : "Systemfilter und App-Sperren"
+        let shields = facts.preventAppRemoval ? L("System filter, app blocks and delete protection", "Systemfilter, App-Sperren und Löschschutz") : L("System filter and app blocks", "Systemfilter und App-Sperren")
         switch phase {
         case .setup:
-            return part(.pending, true, "Zugriff erteilt. Die Einrichtung ist offen.")
+            return part(.pending, true, L("Access granted. Setup is still open.", "Zugriff erteilt. Die Einrichtung ist offen."))
         case .expired:
             // Eine abgelaufene Freigabe zählt für die Bildschirmzeit bereits als gesperrt (AppModel.applyShields).
-            return part(.confirmed, true, "Die Frist ist abgelaufen: \(shields) gelten wieder.")
+            return part(.confirmed, true, L("The time limit has expired: \(shields) apply again.", "Die Frist ist abgelaufen: \(shields) gelten wieder."))
         case .released:
-            return part(.released, true, release + ". So lange ruhen Systemfilter, App-Sperren und Löschschutz.")
+            return part(.released, true, release + L(". Until then the system filter, app blocks and delete protection rest.", ". So lange ruhen Systemfilter, App-Sperren und Löschschutz."))
         case .locked:
             return part(.confirmed, true, facts.preventAppRemoval
-                ? "Zugriff erteilt: \(shields) sind gesetzt."
-                : "Zugriff erteilt: \(shields) sind gesetzt. Der Löschschutz ist aus.")
+                ? L("Access granted: \(shields) are set.", "Zugriff erteilt: \(shields) sind gesetzt.")
+                : L("Access granted: \(shields) are set. Delete protection is off.", "Zugriff erteilt: \(shields) sind gesetzt. Der Löschschutz ist aus."))
         }
     }
 
     /// Die Aufgabe einer Safari-Erweiterung in einem Satz.
     static func function(of slot: String, slots: [String]) -> String {
-        if slot == RulePlanner.personalSlot { return "Filtert Suchbegriffe, verdächtige Wörter in Adressen und deine eigenen Sperren." }
+        if slot == RulePlanner.personalSlot { return L("Filters search terms, suspicious words in addresses and your own blocks.", "Filtert Suchbegriffe, verdächtige Wörter in Adressen und deine eigenen Sperren.") }
         let lists = slots.filter { $0 != RulePlanner.personalSlot }
-        guard lists.count > 1, let index = lists.firstIndex(of: slot) else { return "Sperrt in Safari die Websites der Sperrliste." }
-        if index == lists.count - 1 { return "Sperrt Online-Casinos, Sportwetten und Poker in Safari." }
-        if lists.count == 2 { return "Sperrt in Safari die Websites der Pornografie-Liste." }
-        return "Sperrt in Safari Teil \(index + 1) von \(lists.count - 1) der Pornografie-Liste."
+        guard lists.count > 1, let index = lists.firstIndex(of: slot) else { return L("Blocks the websites of the blocklist in Safari.", "Sperrt in Safari die Websites der Sperrliste.") }
+        if index == lists.count - 1 { return L("Blocks online casinos, sports betting and poker in Safari.", "Sperrt Online-Casinos, Sportwetten und Poker in Safari.") }
+        if lists.count == 2 { return L("Blocks the websites of the pornography list in Safari.", "Sperrt in Safari die Websites der Pornografie-Liste.") }
+        return L("Blocks part \(index + 1) of \(lists.count - 1) of the pornography list in Safari.", "Sperrt in Safari Teil \(index + 1) von \(lists.count - 1) der Pornografie-Liste.")
     }
 
     /// Wozu eine Safari-Erweiterung dient, warum sie ein eigenes Bauteil ist und was sie bewirkt.
     static func purpose(of slot: String, slots: [String]) -> String {
         if slot == RulePlanner.personalSlot {
-            return "Fängt ab, was in keiner Liste steht: Suchanfragen nach Pornografie, Glücksspiel, Bordellen, Stripclubs und Escort, dazu Websites mit solchen Wörtern im Namen. Hier liegen auch die Websites, die du selbst sperrst."
+            return L("Catches what is in no list: searches for pornography, gambling, brothels, strip clubs and escorts, plus websites with such words in their name. The websites you block yourself live here too.", "Fängt ab, was in keiner Liste steht: Suchanfragen nach Pornografie, Glücksspiel, Bordellen, Stripclubs und Escort, dazu Websites mit solchen Wörtern im Namen. Hier liegen auch die Websites, die du selbst sperrst.")
         }
         let lists = slots.filter { $0 != RulePlanner.personalSlot }
         guard lists.count > 1, let index = lists.firstIndex(of: slot) else {
-            return "Bekannte Websites laden gar nicht erst, auch nicht über Links oder Unterseiten."
+            return L("Known websites do not load at all, not even through links or subpages.", "Bekannte Websites laden gar nicht erst, auch nicht über Links oder Unterseiten.")
         }
         if index == lists.count - 1 {
-            return "Eine eigene Liste mit Zehntausenden Glücksspiel-Seiten, getrennt von der Pornografie, damit jede Kategorie für sich geprüft werden kann. Zusätzlich bleibt jede Adresse leer, die Wörter wie «casino» oder «poker» im Namen trägt."
+            return L("A separate list with tens of thousands of gambling sites, kept apart from pornography so each category can be checked on its own. In addition, every address with words like “casino” or “poker” in its name stays blank.", "Eine eigene Liste mit Zehntausenden Glücksspiel-Seiten, getrennt von der Pornografie, damit jede Kategorie für sich geprüft werden kann. Zusätzlich bleibt jede Adresse leer, die Wörter wie «casino» oder «poker» im Namen trägt.")
         }
         if index == 0 {
-            return "Bekannte Porno-Seiten laden gar nicht erst, auch nicht über Links oder Unterseiten. Die Liste ist sehr gross; in Teilen lädt Safari sie schnell und zuverlässig. Dieser Teil trägt den Anfang der Liste."
+            return L("Known porn sites do not load at all, not even through links or subpages. The list is very large; split into parts, Safari loads it quickly and reliably. This part carries the beginning of the list.", "Bekannte Porno-Seiten laden gar nicht erst, auch nicht über Links oder Unterseiten. Die Liste ist sehr gross; in Teilen lädt Safari sie schnell und zuverlässig. Dieser Teil trägt den Anfang der Liste.")
         }
-        return "Setzt die Pornografie-Liste fort. Fehlt ein Teil, bleibt dieser Abschnitt der Liste offen: nur zusammen sind die Teile vollständig."
+        return L("Continues the pornography list. If one part is missing, that section of the list stays open: only together are the parts complete.", "Setzt die Pornografie-Liste fort. Fehlt ein Teil, bleibt dieser Abschnitt der Liste offen: nur zusammen sind die Teile vollständig.")
     }
 }

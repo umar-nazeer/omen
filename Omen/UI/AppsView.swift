@@ -45,7 +45,7 @@ struct AppsView: View {
     var body: some View {
         List {
             Section {
-                ScreenHeader(title: "Apps sperren.", text: "Wähle in den Gruppen an, was gesperrt werden soll. Freigeben kann es nur deine Vertrauensperson.")
+                ScreenHeader(title: L("Block apps.", "Apps sperren."), text: L("Pick in the groups what should be blocked. Only your trusted person can unlock it.", "Wähle in den Gruppen an, was gesperrt werden soll. Freigeben kann es nur deine Vertrauensperson."))
                     .staggered(0, shown: appeared)
                 if !model.appAccess { accessCard.staggered(1, shown: appeared) }
                 ForEach(Array(AppCatalog.groups.enumerated()), id: \.element.id) { index, group in
@@ -62,16 +62,16 @@ struct AppsView: View {
                         .staggered(index + 2, shown: appeared)
                 }
                 othersCard.staggered(AppCatalog.groups.count + 2, shown: appeared)
-                Text("iOS sperrt die Apps aus den Gruppen und blendet sie aus. Prüfe nach dem Sperren den Home-Bildschirm: Ist eine App noch da und lässt sich öffnen, wähle sie über «Weitere Apps».")
+                Text(L("iOS blocks the apps from the groups and hides them. Check your Home Screen after blocking: if an app is still there and opens, choose it under “More apps”.", "iOS sperrt die Apps aus den Gruppen und blendet sie aus. Prüfe nach dem Sperren den Home-Bildschirm: Ist eine App noch da und lässt sich öffnen, wähle sie über «Weitere Apps»."))
                     .font(.footnote).foregroundStyle(OmenTheme.steel)
             }
             .listRowBackground(Color.clear).listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
 
             if hasDraft {
-                Section("Auswahl prüfen") {
-                    Text("\(selection.applicationTokens.count) Apps ausgewählt")
-                    Button("Jetzt sperren") {
+                Section(L("Check selection", "Auswahl prüfen")) {
+                    Text(L("\(selection.applicationTokens.count) apps selected", "\(selection.applicationTokens.count) Apps ausgewählt"))
+                    Button(L("Block now", "Jetzt sperren")) {
                         let draft = selection
                         model.run {
                             try await model.addApps(draft, essential: false)
@@ -79,7 +79,7 @@ struct AppsView: View {
                         }
                     }
                     .font(.body.weight(.semibold))
-                    Button("Auswahl verwerfen") { hasDraft = false }
+                    Button(L("Discard selection", "Auswahl verwerfen")) { hasDraft = false }
                 }
             }
         }
@@ -89,7 +89,7 @@ struct AppsView: View {
         .onAppear { appeared = true }
         .navigationTitle("Apps").navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) {
-            if toast { BlockToast(text: "Gesperrt.", colour: OmenTheme.screenTime).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if toast { BlockToast(text: L("Blocked.", "Gesperrt."), colour: OmenTheme.screenTime).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .onChange(of: blockedCount) { old, new in
             guard new > old else { return }
@@ -104,32 +104,32 @@ struct AppsView: View {
         .onChange(of: showPicker) { _, visible in
             if !visible { hasDraft = !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
         }
-        .alert("App freigeben", isPresented: Binding(get: { removing != nil || unblocking != nil },
+        .alert(L("Unlock app", "App freigeben"), isPresented: Binding(get: { removing != nil || unblocking != nil },
                                                      set: { if !$0 { removing = nil; unblocking = nil; password = "" } })) {
-            SecureField("Passwort der Vertrauensperson", text: $password)
-            Button("Sperre entfernen", role: .destructive) {
+            SecureField(L("Trusted person's password", "Passwort der Vertrauensperson"), text: $password)
+            Button(L("Remove block", "Sperre entfernen"), role: .destructive) {
                 let token = removing, bundle = unblocking, value = password
                 removing = nil; unblocking = nil; password = ""
                 if let token { model.run { try await model.removeApp(token, essential: false, password: value) } }
                 if let bundle { model.run { try await model.unblockBundle(bundle, password: value) } }
             }
-            Button("Abbrechen", role: .cancel) { removing = nil; unblocking = nil; password = "" }
+            Button(L("Cancel", "Abbrechen"), role: .cancel) { removing = nil; unblocking = nil; password = "" }
         } message: {
-            Text(unblocking.map { AppCatalog.name(of: $0) + " wird wieder nutzbar." } ?? "Die App wird wieder nutzbar.")
+            Text(unblocking.map { AppCatalog.name(of: $0) + L(" can be used again.", " wird wieder nutzbar.") } ?? L("The app can be used again.", "Die App wird wieder nutzbar."))
         }
     }
 
     /// Ohne Bildschirmzeit-Zugriff lässt sich keine App sperren: der Knopf holt ihn.
     private var accessCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Zuerst die Bildschirmzeit erlauben", systemImage: "hourglass")
+            Label(L("Allow Screen Time first", "Zuerst die Bildschirmzeit erlauben"), systemImage: "hourglass")
                 .font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
-            Text("Ohne diesen Zugriff kann Poleward keine App sperren. iOS fragt einmal nach.")
+            Text(L("Without this access Poleward cannot block any app. iOS asks once.", "Ohne diesen Zugriff kann Poleward keine App sperren. iOS fragt einmal nach."))
                 .font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
             Button {
                 model.run { try await model.authorizeApps() }
             } label: {
-                Text("Bildschirmzeit erlauben").font(.headline).foregroundStyle(OmenTheme.graphite)
+                Text(L("Allow Screen Time", "Bildschirmzeit erlauben")).font(.headline).foregroundStyle(OmenTheme.graphite)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14)).tint(OmenTheme.screenTime)
@@ -163,12 +163,12 @@ struct AppsView: View {
                     .background(colour.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Alle anderen Apps").font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
-                    Text(apps.count == 1 ? "1 gesperrt" : "\(apps.count) gesperrt").font(.footnote.weight(.semibold)).foregroundStyle(colour)
+                    Text(L("All other apps", "Alle anderen Apps")).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    Text(apps.count == 1 ? L("1 blocked", "1 gesperrt") : L("\(apps.count) blocked", "\(apps.count) gesperrt")).font(.footnote.weight(.semibold)).foregroundStyle(colour)
                 }
                 Spacer(minLength: 0)
             }
-            Text("Nicht in den Gruppen dabei? iOS zeigt dir jede App auf deinem iPhone. Was du dort wählst, ist gesperrt.")
+            Text(L("Not in the groups? iOS shows you every app on your iPhone. Whatever you choose there is blocked.", "Nicht in den Gruppen dabei? iOS zeigt dir jede App auf deinem iPhone. Was du dort wählst, ist gesperrt."))
                 .font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
             ForEach(apps, id: \.self) { token in
                 HStack(spacing: 10) {
@@ -179,14 +179,14 @@ struct AppsView: View {
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Sperre entfernen")
-                    .accessibilityHint("Braucht das Passwort der Vertrauensperson.")
+                    .accessibilityLabel(L("Remove block", "Sperre entfernen"))
+                    .accessibilityHint(L("Needs the trusted person's password.", "Braucht das Passwort der Vertrauensperson."))
                 }
                 .padding(.leading, 12)
                 .background(colour.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             Button(action: openPicker) {
-                Label("App auswählen", systemImage: "plus.circle.fill")
+                Label(L("Choose app", "App auswählen"), systemImage: "plus.circle.fill")
                     .font(.subheadline.weight(.bold)).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(.borderedProminent).tint(colour)
@@ -231,7 +231,7 @@ struct CatalogCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(group.title).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
-                    Text("\(blockedHere) von \(group.apps.count) gesperrt").font(.footnote.weight(.semibold)).foregroundStyle(colour)
+                    Text(L("\(blockedHere) of \(group.apps.count) blocked", "\(blockedHere) von \(group.apps.count) gesperrt")).font(.footnote.weight(.semibold)).foregroundStyle(colour)
                 }
                 Spacer(minLength: 0)
             }
@@ -242,12 +242,12 @@ struct CatalogCard: View {
                 }
             }
             HStack(spacing: 10) {
-                Button("Weitere Apps", action: more)
+                Button(L("More apps", "Weitere Apps"), action: more)
                     .buttonStyle(.bordered).tint(colour)
                 Button {
                     block(chosen)
                 } label: {
-                    Label(chosen.isEmpty ? "Sperren" : "\(chosen.count) sperren", systemImage: "lock.fill")
+                    Label(chosen.isEmpty ? L("Block", "Sperren") : L("Block \(chosen.count)", "\(chosen.count) sperren"), systemImage: "lock.fill")
                         .font(.subheadline.weight(.bold)).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent).tint(colour)
@@ -291,7 +291,7 @@ struct CatalogCard: View {
         .buttonStyle(.plain)
         .disabled(!enabled && !locked)
         .accessibilityLabel(app.name)
-        .accessibilityValue(locked ? "Gesperrt" : (marked ? "Angewählt" : "Nicht gesperrt"))
-        .accessibilityHint(locked ? "Freigeben braucht das Passwort der Vertrauensperson." : "Wählt die App zum Sperren an.")
+        .accessibilityValue(locked ? L("Blocked", "Gesperrt") : (marked ? L("Selected", "Angewählt") : L("Not blocked", "Nicht gesperrt")))
+        .accessibilityHint(locked ? L("Unlocking needs the trusted person's password.", "Freigeben braucht das Passwort der Vertrauensperson.") : L("Selects the app for blocking.", "Wählt die App zum Sperren an."))
     }
 }

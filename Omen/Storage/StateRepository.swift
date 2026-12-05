@@ -54,7 +54,7 @@ final class StateRepository: @unchecked Sendable {
 
     static func live() throws -> StateRepository {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: OmenConfiguration.groupID) else {
-            throw OmenError.message("Die App-Group-Berechtigung fehlt. Die vollständige App muss mit passenden Apple-Profilen signiert werden.")
+            throw OmenError.message(L("The App Group entitlement is missing. The full app must be signed with matching Apple profiles.", "Die App-Group-Berechtigung fehlt. Die vollständige App muss mit passenden Apple-Profilen signiert werden."))
         }
         return try StateRepository(root: container.appendingPathComponent("Omen", isDirectory: true))
     }
@@ -72,10 +72,10 @@ final class StateRepository: @unchecked Sendable {
         guard FileManager.default.fileExists(atPath: activeURL.path) else { return nil }
         let data = try Data(contentsOf: activeURL)
         if let pointer = try? decoder.decode(GenerationPointer.self, from: data) {
-            guard UUID(uuidString: pointer.generation) != nil else { throw OmenError.message("Ungültiger Speicherstand. Kein automatisches Zurücksetzen.") }
+            guard UUID(uuidString: pointer.generation) != nil else { throw OmenError.message(L("Invalid saved state. No automatic reset.", "Ungültiger Speicherstand. Kein automatisches Zurücksetzen.")) }
             for hash in Set(pointer.files.values) {
                 guard Self.isHash(hash), let rules = try? Data(contentsOf: blobURL(hash), options: .mappedIfSafe), Self.hash(rules) == hash else {
-                    throw OmenError.message("Die gespeicherten Filterregeln sind beschädigt. Schutzstatus unbestätigt.")
+                    throw OmenError.message(L("The saved filter rules are damaged. Protection status unconfirmed.", "Die gespeicherten Filterregeln sind beschädigt. Schutzstatus unbestätigt."))
                 }
             }
             return LoadedState(state: try loadState(pointer.generation), pointer: pointer)
@@ -83,13 +83,13 @@ final class StateRepository: @unchecked Sendable {
         // Früheres Format: { generation, ruleHash } mit einer einzigen rules.json im Generationsordner.
         struct LegacyPointer: Decodable { var generation: String; var ruleHash: String }
         let legacy = try decoder.decode(LegacyPointer.self, from: data)
-        guard UUID(uuidString: legacy.generation) != nil else { throw OmenError.message("Ungültiger Speicherstand. Kein automatisches Zurücksetzen.") }
+        guard UUID(uuidString: legacy.generation) != nil else { throw OmenError.message(L("Invalid saved state. No automatic reset.", "Ungültiger Speicherstand. Kein automatisches Zurücksetzen.")) }
         return LoadedState(state: try loadState(legacy.generation), pointer: nil)
     }
 
     private func loadState(_ generation: String) throws -> SavedState {
         let state = try decoder.decode(SavedState.self, from: Data(contentsOf: stateURL(generation)))
-        guard state.schema == 1 else { throw OmenError.message("Unbekanntes Speicherformat. Die vorhandenen Daten bleiben erhalten.") }
+        guard state.schema == 1 else { throw OmenError.message(L("Unknown storage format. The existing data stays in place.", "Unbekanntes Speicherformat. Die vorhandenen Daten bleiben erhalten.")) }
         return state
     }
 

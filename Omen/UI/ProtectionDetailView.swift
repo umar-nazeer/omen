@@ -15,7 +15,7 @@ struct ProtectionDetailView: View {
                                     busy: model.busy)
             }
         }
-        .navigationTitle("Bauteile")
+        .navigationTitle(L("Parts", "Bauteile"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -38,7 +38,7 @@ struct ProtectionPartsList: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                ScreenHeader(title: "So schützt dich Poleward.", text: "Fünf Bauteile greifen ineinander. Tippe eines an und lies, wozu es da ist.")
+                ScreenHeader(title: L("How Poleward protects you.", "So schützt dich Poleward."), text: L("Five parts work together. Tap one and read what it is for.", "Fünf Bauteile greifen ineinander. Tippe eines an und lies, wozu es da ist."))
                 stage
                 picker
                 if let part = current {
@@ -47,7 +47,7 @@ struct ProtectionPartsList: View {
                         .id(part.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
-                Text("Tippe einen Knoten im Schaubild oder ein Feld an. Ziehe am Schaubild, um es zu kippen. Jeder Knoten ist ein Bauteil; die Nadel in der Mitte hält Kurs, solange alle aktiv sind.")
+                Text(L("Tap a node in the chart or a field. Drag the chart to tilt it. Each node is a part; the needle in the middle holds its course as long as all are active.", "Tippe einen Knoten im Schaubild oder ein Feld an. Ziehe am Schaubild, um es zu kippen. Jeder Knoten ist ein Bauteil; die Nadel in der Mitte hält Kurs, solange alle aktiv sind."))
                     .font(.footnote).foregroundStyle(OmenTheme.steel).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -143,10 +143,10 @@ struct PartPanel: View {
                        reloadSafari: @escaping () -> Void) -> Action? {
         if part.tone == .released { return nil }
         if part.id == PartStatus.screenTimeID {
-            return part.seated ? nil : Action(title: "Bildschirmzeit erlauben", symbol: "hourglass", run: allowScreenTime)
+            return part.seated ? nil : Action(title: L("Allow Screen Time", "Bildschirmzeit erlauben"), symbol: "hourglass", run: allowScreenTime)
         }
-        if !part.seated { return Action(title: "In Safari einschalten", symbol: "safari", run: openSafari) }
-        if part.tone == .pending { return Action(title: "Regeln neu laden", symbol: "arrow.clockwise", run: reloadSafari) }
+        if !part.seated { return Action(title: L("Turn on in Safari", "In Safari einschalten"), symbol: "safari", run: openSafari) }
+        if part.tone == .pending { return Action(title: L("Reload rules", "Regeln neu laden"), symbol: "arrow.clockwise", run: reloadSafari) }
         return nil
     }
 
@@ -197,10 +197,10 @@ struct PartPanel: View {
 }
 
 #if DEBUG
-#Preview("Bauteile") {
+#Preview(L("Parts", "Bauteile")) {
     NavigationStack {
         ProtectionPartsList(snapshot: .sample(disabled: ["2"]))
-            .navigationTitle("Bauteile")
+            .navigationTitle(L("Parts", "Bauteile"))
             .navigationBarTitleDisplayMode(.inline)
     }
 }

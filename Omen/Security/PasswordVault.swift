@@ -29,7 +29,7 @@ struct KeychainCredentialStorage: CredentialStorage {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(q as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw OmenError.message("Der Schlüsselbund ist nicht zugänglich (\(status)). Kein Passwort-Reset ausgeführt.") }
+        guard status == errSecSuccess, let data = result as? Data else { throw OmenError.message(L("The keychain is not accessible (\(status)). No password reset was performed.", "Der Schlüsselbund ist nicht zugänglich (\(status)). Kein Passwort-Reset ausgeführt.")) }
         return data
     }
     func write(_ data: Data) throws {
@@ -38,8 +38,8 @@ struct KeychainCredentialStorage: CredentialStorage {
         let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             let added = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
-            guard added == errSecSuccess else { throw OmenError.message("Passwort konnte nicht im Schlüsselbund gespeichert werden (\(added)).") }
-        } else if status != errSecSuccess { throw OmenError.message("Schlüsselbund-Fehler (\(status)).") }
+            guard added == errSecSuccess else { throw OmenError.message(L("The password could not be saved to the keychain (\(added)).", "Passwort konnte nicht im Schlüsselbund gespeichert werden (\(added)).")) }
+        } else if status != errSecSuccess { throw OmenError.message(L("Keychain error (\(status)).", "Schlüsselbund-Fehler (\(status)).")) }
     }
 }
 
@@ -56,7 +56,7 @@ actor PasswordVault {
 
     private func validate(_ password: String) throws {
         guard password.trimmingCharacters(in: .whitespacesAndNewlines).count >= 12, password.utf8.count <= 1024 else {
-            throw OmenError.message("Das Passwort braucht mindestens 12 Zeichen und höchstens 1024 UTF-8-Bytes.")
+            throw OmenError.message(L("The password needs at least 12 characters and at most 1024 UTF-8 bytes.", "Das Passwort braucht mindestens 12 Zeichen und höchstens 1024 UTF-8-Bytes."))
         }
     }
 
@@ -69,20 +69,20 @@ actor PasswordVault {
         guard let data = try storage.read() else { return nil }
         let record = try JSONDecoder().decode(PasswordRecord.self, from: data)
         guard (100_000...2_000_000).contains(record.rounds), record.salt.count == 32, record.derivedKey.count == 32,
-              (0...100).contains(record.failures) else { throw OmenError.message("Ungültiger Schlüsselbundeintrag.") }
+              (0...100).contains(record.failures) else { throw OmenError.message(L("Invalid keychain entry.", "Ungültiger Schlüsselbundeintrag.")) }
         return record
     }
 
     func createPassword(_ password: String, initialized: Bool) throws {
-        guard !initialized, try !exists() else { throw OmenError.message("Die Verwaltung ist bereits eingerichtet.") }
+        guard !initialized, try !exists() else { throw OmenError.message(L("Poleward is already set up.", "Die Verwaltung ist bereits eingerichtet.")) }
         try validate(password)
         try storage.write(JSONEncoder().encode(try makeRecord(password)))
     }
 
     func verifyPassword(_ password: String, now: Date = Date()) throws {
-        guard password.utf8.count <= 1024, var record = try loadRecord() else { throw OmenError.message("Passwortprüfung nicht möglich.") }
+        guard password.utf8.count <= 1024, var record = try loadRecord() else { throw OmenError.message(L("The password cannot be checked.", "Passwortprüfung nicht möglich.")) }
         if let until = record.lockedUntil, until > now {
-            throw OmenError.message("Zu viele Fehlversuche. Bitte noch \(Int(ceil(until.timeIntervalSince(now)))) Sekunden warten.")
+            throw OmenError.message(L("Too many failed attempts. Please wait another \(Int(ceil(until.timeIntervalSince(now)))) seconds.", "Zu viele Fehlversuche. Bitte noch \(Int(ceil(until.timeIntervalSince(now)))) Sekunden warten."))
         }
         let result = try Self.derive(password, salt: record.salt, rounds: record.rounds)
         let passwordMatches = Self.constantTimeEqual(result, record.derivedKey)
@@ -93,7 +93,7 @@ actor PasswordVault {
                 record.lockedUntil = now.addingTimeInterval(delay)
             }
             try storage.write(JSONEncoder().encode(record))
-            throw OmenError.message("Das Passwort stimmt nicht.")
+            throw OmenError.message(L("The password is not correct.", "Das Passwort stimmt nicht."))
         }
         // Wer das Passwort kennt, braucht kein Zurücksetzen: eine offene Anfrage verfällt.
         record.failures = 0; record.lockedUntil = nil; record.resetRequestedAt = nil
@@ -108,7 +108,7 @@ actor PasswordVault {
 
     /// Startet die Wartefrist. Gibt den Zeitpunkt zurück, ab dem ein neues Passwort gesetzt werden darf.
     func requestReset(now: Date = Date()) throws -> Date {
-        guard var record = try loadRecord() else { throw OmenError.message("Es ist noch kein Passwort eingerichtet.") }
+        guard var record = try loadRecord() else { throw OmenError.message(L("No password has been set yet.", "Es ist noch kein Passwort eingerichtet.")) }
         if let requested = record.resetRequestedAt { return requested.addingTimeInterval(Self.resetDelay) }
         record.resetRequestedAt = now
         try storage.write(JSONEncoder().encode(record))
@@ -121,17 +121,17 @@ actor PasswordVault {
 
     func completeReset(newPassword: String, now: Date = Date()) throws {
         guard let record = try loadRecord(), let requested = record.resetRequestedAt else {
-            throw OmenError.message("Es wurde kein Zurücksetzen angefragt.")
+            throw OmenError.message(L("No reset has been requested.", "Es wurde kein Zurücksetzen angefragt."))
         }
         guard now >= requested.addingTimeInterval(Self.resetDelay) else {
-            throw OmenError.message("Die Wartefrist von 7 Tagen ist noch nicht abgelaufen.")
+            throw OmenError.message(L("The 7-day waiting period has not passed yet.", "Die Wartefrist von 7 Tagen ist noch nicht abgelaufen."))
         }
         try validate(newPassword)
         try storage.write(JSONEncoder().encode(try makeRecord(newPassword)))
     }
     private static func randomSalt() throws -> Data {
         var salt = [UInt8](repeating: 0, count: 32)
-        guard SecRandomCopyBytes(kSecRandomDefault, salt.count, &salt) == errSecSuccess else { throw OmenError.message("Sicherer Zufall ist nicht verfügbar.") }
+        guard SecRandomCopyBytes(kSecRandomDefault, salt.count, &salt) == errSecSuccess else { throw OmenError.message(L("Secure randomness is not available.", "Sicherer Zufall ist nicht verfügbar.")) }
         return Data(salt)
     }
     static func derive(_ password: String, salt: Data, rounds: UInt32) throws -> Data {
@@ -143,7 +143,7 @@ actor PasswordVault {
                     CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), rounds, &output, 32)
             }
         }
-        guard result == kCCSuccess else { throw OmenError.message("Passwortableitung fehlgeschlagen.") }
+        guard result == kCCSuccess else { throw OmenError.message(L("Password derivation failed.", "Passwortableitung fehlgeschlagen.")) }
         return Data(output)
     }
     static func constantTimeEqual(_ a: Data, _ b: Data) -> Bool {

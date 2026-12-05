@@ -16,7 +16,7 @@ enum SafariController {
             SFContentBlockerManager.getStateOfContentBlocker(withIdentifier: OmenConfiguration.blockerID(slot)) { state, error in
                 if let error = error { continuation.resume(throwing: error) }
                 else if let state = state { continuation.resume(returning: state.isEnabled) }
-                else { continuation.resume(throwing: OmenError.message("Safari meldet keinen Inhaltsblocker-Status.")) }
+                else { continuation.resume(throwing: OmenError.message(L("Safari reports no content blocker status.", "Safari meldet keinen Inhaltsblocker-Status."))) }
             }
         }
     }

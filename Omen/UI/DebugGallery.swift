@@ -19,8 +19,8 @@ struct DebugGallery: View {
         case "bauteile": parts(.sample(disabled: ["2"]))
         case "bauteile-ok": parts(.sample())
         case "verwaltung": rows
-        case "home": home(.sample(), streak: "12 Tage geschützt")
-        case "home-stoerung": home(.sample(disabled: ["2"]), streak: "12 Tage geschützt")
+        case "home": home(.sample(), streak: L("12 days protected", "12 Tage geschützt"))
+        case "home-stoerung": home(.sample(disabled: ["2"]), streak: L("12 days protected", "12 Tage geschützt"))
         case "home-freigabe": home(.sample(paused: true, releasedUntil: Date().addingTimeInterval(900)), streak: nil)
         case "home-neu": home(.sample(disabled: ["1", "2", "3", "personal"], screenTime: false, initialized: false), streak: nil)
         case "logo": ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 36) { PolewardLogo(alive: true).frame(width: 200, height: 200); PolewardWordmark(size: 46); PolewardWordmark(size: 20) } }
@@ -59,7 +59,7 @@ struct DebugGallery: View {
                         figures: HomeFigures(domains: 92_278, casinoDomains: 53_232, manualDomains: 4, apps: 6, streak: streak, days: streak == nil ? nil : 30, warnings: 1,
                                              listRetrieved: Date().addingTimeInterval(-86_400 * 3), lastReload: Date().addingTimeInterval(-3_600), lastCheck: nil),
                         relock: {}, updateList: {}, reloadSafari: {})
-                .navigationTitle("Übersicht").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(L("Overview", "Übersicht")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .principal) { PolewardWordmark(size: 20) } }
         }
     }
@@ -68,14 +68,14 @@ struct DebugGallery: View {
         NavigationStack {
             ScrollView { ProtectionStatusCard(snapshot: snapshot, relock: {}).padding(20) }
                 .background(Color(uiColor: .systemGroupedBackground))
-                .navigationTitle("Übersicht")
+                .navigationTitle(L("Overview", "Übersicht"))
         }
     }
 
     private func parts(_ snapshot: ProtectionSnapshot) -> some View {
         NavigationStack {
             ProtectionPartsList(snapshot: snapshot)
-                .navigationTitle("Bauteile")
+                .navigationTitle(L("Parts", "Bauteile"))
                 .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -87,7 +87,7 @@ struct DebugGallery: View {
                 Section { ProtectionStatusRow(snapshot: .sample(paused: true, releasedUntil: Date().addingTimeInterval(900))) }
                 Section { ProtectionStatusRow(snapshot: .sample(disabled: ["personal"])) }
             }
-            .navigationTitle("Verwaltung")
+            .navigationTitle(L("Administration", "Verwaltung"))
         }
     }
 }

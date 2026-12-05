@@ -39,16 +39,16 @@ struct DomainNormalizer {
         guard !text.isEmpty, text.utf8.count <= 4096,
               !text.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.union(.controlCharacters).contains($0) }),
               !text.contains("\\"), !text.contains("*") else {
-            throw OmenError.message("Bitte eine gültige Domain oder eine vollständige http/https-URL eingeben.")
+            throw OmenError.message(L("Please enter a valid domain or a full http/https URL.", "Bitte eine gültige Domain oder eine vollständige http/https-URL eingeben."))
         }
         let candidate = text.contains("://") ? text : "https://" + text
         guard let parts = URLComponents(string: candidate),
               let scheme = parts.scheme?.lowercased(), ["http", "https"].contains(scheme),
               parts.user == nil, parts.password == nil,
               let url = parts.url, var host = url.host?.lowercased() else {
-            throw OmenError.message("Die Adresse ist ungültig. Zugangsdaten und andere URL-Protokolle sind nicht erlaubt.")
+            throw OmenError.message(L("The address is invalid. Credentials and other URL schemes are not allowed.", "Die Adresse ist ungültig. Zugangsdaten und andere URL-Protokolle sind nicht erlaubt."))
         }
-        if let port = parts.port, !(1...65535).contains(port) { throw OmenError.message("Ungültige Portnummer.") }
+        if let port = parts.port, !(1...65535).contains(port) { throw OmenError.message(L("Invalid port number.", "Ungültige Portnummer.")) }
         // Foundation converts international hostnames to ASCII/IDNA. Never decode percent-escaped hosts.
         if host.hasSuffix(".") { host.removeLast() }
         if host.hasPrefix("www."), !suffixes.isPublicSuffix(String(host.dropFirst(4))) { host = String(host.dropFirst(4)) }
@@ -61,7 +61,7 @@ struct DomainNormalizer {
                   label.unicodeScalars.allSatisfy { allowed.contains($0) }
               }), let last = labels.last, !last.allSatisfy(\.isNumber),
               !suffixes.isPublicSuffix(host) else {
-            throw OmenError.message("Bitte eine vollständige Website-Domain eingeben. IP-Adressen, Platzhalter und öffentliche Domain-Endungen sind nicht zulässig.")
+            throw OmenError.message(L("Please enter a full website domain. IP addresses, wildcards and public domain suffixes are not allowed.", "Bitte eine vollständige Website-Domain eingeben. IP-Adressen, Platzhalter und öffentliche Domain-Endungen sind nicht zulässig."))
         }
         return host
     }

@@ -126,12 +126,12 @@ struct MilestoneCelebration: View {
                     .animation(.easeOut(duration: 1.4), value: shown)
                 Text(Milestone.title(step)).font(.system(size: 52, weight: .heavy, design: .rounded)).foregroundStyle(Color.white)
                     .minimumScaleFactor(0.5).lineLimit(1)
-                Text("auf Kurs.").font(.system(.title, design: .rounded).weight(.bold)).foregroundStyle(colour)
-                Text("Du hast gehalten, was du dir vorgenommen hast. Weiter so.")
+                Text(L("on course.", "auf Kurs.")).font(.system(.title, design: .rounded).weight(.bold)).foregroundStyle(colour)
+                Text(L("You kept what you set out to do. Keep going.", "Du hast gehalten, was du dir vorgenommen hast. Weiter so."))
                     .font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
-                    Text("Weiter").font(.headline).foregroundStyle(Color.black).frame(maxWidth: .infinity, minHeight: 52)
+                    Text(L("Continue", "Weiter")).font(.headline).foregroundStyle(Color.black).frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).tint(colour)
                 .padding(.top, 10)

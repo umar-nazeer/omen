@@ -19,9 +19,9 @@ struct RootView: View {
         Group {
             if let error = model.startupError {
                 VStack(alignment: .leading, spacing: 20) {
-                    Label("Poleward braucht eine gültige Einrichtung", systemImage: "exclamationmark.shield").font(.title2.bold())
+                    Label(L("Poleward needs a valid setup", "Poleward braucht eine gültige Einrichtung"), systemImage: "exclamationmark.shield").font(.title2.bold())
                     Text(error)
-                    Text("Die lokalen Safari-Regeln konnten nicht geladen werden. Ein aktiver Website-Schutz ist nicht bestätigt.")
+                    Text(L("The local Safari rules could not be loaded. Active website protection is not confirmed.", "Die lokalen Safari-Regeln konnten nicht geladen werden. Ein aktiver Website-Schutz ist nicht bestätigt."))
                 }.padding(28)
             } else if let progress = model.setupProgress, let snapshot = model.snapshot(),
                       model.needsSetup || (setupSeen && !setupAcknowledged) {
@@ -46,7 +46,7 @@ struct RootView: View {
             } else {
                 TabView(selection: $tab) {
                     NavigationStack { HomeView() }.tabEntrance(active: tab == 0)
-                        .tabItem { Label("Übersicht", systemImage: "safari") }.tag(0)
+                        .tabItem { Label(L("Overview", "Übersicht"), systemImage: "safari") }.tag(0)
                     NavigationStack { WebsitesView() }.tabEntrance(active: tab == 1)
                         .tabItem { Label("Websites", systemImage: "globe") }.tag(1)
                     NavigationStack { AppsView() }.tabEntrance(active: tab == 2)
@@ -58,17 +58,19 @@ struct RootView: View {
                 .sensoryFeedback(.selection, trigger: tab)
             }
         }
+        // Nach einem Sprachwechsel baut sich die Oberfläche neu auf, damit jeder Text in der neuen Sprache steht.
+        .id(model.language)
         // Die Oberfläche bleibt bedienbar, während Poleward arbeitet: weitere Änderungen stellen sich hinten an.
         .overlay(alignment: .top) {
             if model.busy {
-                HStack { ProgressView(); Text("Poleward arbeitet …").font(.footnote) }
+                HStack { ProgressView(); Text(L("Poleward is working …", "Poleward arbeitet …")).font(.footnote) }
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(.regularMaterial, in: Capsule()).padding(.top)
                     .allowsHitTesting(false)
             }
         }
         .alert("Poleward", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button("Verstanden", role: .cancel) { model.message = nil }
+            Button(L("OK", "Verstanden"), role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }
         // Läuft eine befristete Freigabe ab, während Poleward geöffnet ist, wird sofort wieder gesperrt.
         .task(id: model.state?.policy.releasedUntil) {

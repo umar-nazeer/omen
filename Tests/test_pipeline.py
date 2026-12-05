@@ -257,7 +257,7 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(swift.count(sentence),1,sentence)
         # Die Namen der Erweiterungen stehen einmal im Kern und passen zu den Targets.
         core=(ROOT/'Omen/Core/Blocklist.swift').read_text(encoding='utf8')
-        names={'1':'Pornografie Blocker 1','2':'Pornografie Blocker 2','3':'Casino Blocker','personal':'Wort Filter'}
+        names={'1':'Porn Blocker 1','2':'Porn Blocker 2','3':'Casino Blocker','personal':'Word Filter'}
         for slot,title in names.items():
             key='personalSlot' if slot=='personal' else f'"{slot}"'
             self.assertIn(f'case {key}: return "Poleward {title}"',core)

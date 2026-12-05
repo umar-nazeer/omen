@@ -68,11 +68,11 @@ enum OmenTheme {
     /// Kategorie eines Bauteils als Wort.
     static func category(_ id: String) -> String {
         switch id {
-        case "1", "2": return "Pornografie"
+        case "1", "2": return L("Pornography", "Pornografie")
         case "3": return "Casino"
-        case RulePlanner.personalSlot: return "Wort-Filter"
-        case PartStatus.screenTimeID: return "Bildschirmzeit"
-        default: return "Schutz"
+        case RulePlanner.personalSlot: return L("Word filter", "Wort-Filter")
+        case PartStatus.screenTimeID: return L("Screen Time", "Bildschirmzeit")
+        default: return L("Protection", "Schutz")
         }
     }
 

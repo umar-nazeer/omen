@@ -16,13 +16,13 @@ struct WebsitesView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                ScreenHeader(title: "Eigene Sperren.", text: "Sperre Websites, die in keiner Liste stehen. Entfernen kann sie nur deine Vertrauensperson.")
+                ScreenHeader(title: L("Your own blocks.", "Eigene Sperren."), text: L("Block websites that are in no list. Only your trusted person can remove them.", "Sperre Websites, die in keiner Liste stehen. Entfernen kann sie nur deine Vertrauensperson."))
                     .staggered(0, shown: appeared)
                 inputCard.staggered(1, shown: appeared)
                 listCard.staggered(2, shown: appeared)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Pornografie und Casino sind bereits gesperrt. Gesperrt wird die Domain mit allen Unterseiten und Unterdomains; www. wird entfernt.")
-                    Text("Die ersten \(ShieldEnforcer.maximumFilterDomains) Einträge gelten mit Bildschirmzeit-Zugriff auch in anderen Browsern.")
+                    Text(L("Pornography and casino are already blocked. The domain is blocked with all subpages and subdomains; www. is removed.", "Pornografie und Casino sind bereits gesperrt. Gesperrt wird die Domain mit allen Unterseiten und Unterdomains; www. wird entfernt."))
+                    Text(L("With Screen Time access the first \(ShieldEnforcer.maximumFilterDomains) entries also apply in other browsers.", "Die ersten \(ShieldEnforcer.maximumFilterDomains) Einträge gelten mit Bildschirmzeit-Zugriff auch in anderen Browsern."))
                 }
                 .font(.footnote).foregroundStyle(OmenTheme.steel).frame(maxWidth: .infinity, alignment: .leading)
                 .staggered(3, shown: appeared)
@@ -37,7 +37,7 @@ struct WebsitesView: View {
         .onAppear { appeared = true }
         .navigationTitle("Websites").navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) {
-            if toast { BlockToast(text: "Gesperrt.", colour: OmenTheme.words).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if toast { BlockToast(text: L("Blocked.", "Gesperrt."), colour: OmenTheme.words).padding(.bottom, 18).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .onChange(of: model.state?.policy.manualDomains.count ?? 0) { old, new in
             guard new > old else { return }
@@ -48,15 +48,15 @@ struct WebsitesView: View {
             }
         }
         .sensoryFeedback(.success, trigger: toast) { _, shown in shown }
-        .alert("Sperre entfernen", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil; password = "" } })) {
-            SecureField("Passwort der Vertrauensperson", text: $password)
-            Button("Entfernen", role: .destructive) {
+        .alert(L("Remove block", "Sperre entfernen"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil; password = "" } })) {
+            SecureField(L("Trusted person's password", "Passwort der Vertrauensperson"), text: $password)
+            Button(L("Remove", "Entfernen"), role: .destructive) {
                 let domain = removing, value = password
                 removing = nil; password = ""
                 if let domain { model.run { try await model.removeWebsite(domain, password: value) } }
             }
-            Button("Abbrechen", role: .cancel) { removing = nil; password = "" }
-        } message: { Text("\(removing ?? "Diese Website") wird wieder erreichbar.") }
+            Button(L("Cancel", "Abbrechen"), role: .cancel) { removing = nil; password = "" }
+        } message: { Text(L("\(removing ?? "This website") will be reachable again.", "\(removing ?? "Diese Website") wird wieder erreichbar.")) }
     }
 
     /// Eingabe einer neuen Sperre: ein blaues Feld mit pulsierendem Symbol.
@@ -70,8 +70,8 @@ struct WebsitesView: View {
                     .background(OmenTheme.words.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Website sperren").font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
-                    Text("Adresse eingeben, fertig.").font(.subheadline).foregroundStyle(OmenTheme.steel)
+                    Text(L("Block a website", "Website sperren")).font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    Text(L("Enter the address, done.", "Adresse eingeben, fertig.")).font(.subheadline).foregroundStyle(OmenTheme.steel)
                 }
             }
             TextField("beispiel.ch", text: $input)
@@ -81,9 +81,9 @@ struct WebsitesView: View {
                 .padding(.horizontal, 14).frame(minHeight: 50)
                 .background(OmenTheme.graphite, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(OmenTheme.words.opacity(typing ? 0.95 : 0.4), lineWidth: typing ? 1.6 : 1) }
-                .accessibilityLabel("Zusätzlich zu sperrende Website")
+                .accessibilityLabel(L("Additional website to block", "Zusätzlich zu sperrende Website"))
             Button(action: add) {
-                Label("Website sperren", systemImage: "lock.fill").font(.headline)
+                Label(L("Block a website", "Website sperren"), systemImage: "lock.fill").font(.headline)
                     .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14))
@@ -109,14 +109,14 @@ struct WebsitesView: View {
     private var listCard: some View {
         GraphiteCard {
             HStack {
-                Text("Von dir gesperrt").font(.headline).foregroundStyle(OmenTheme.ink)
+                Text(L("Blocked by you", "Von dir gesperrt")).font(.headline).foregroundStyle(OmenTheme.ink)
                 Spacer(minLength: 0)
                 Text(domains.count.formatted(.number)).font(.subheadline.weight(.bold)).foregroundStyle(OmenTheme.words)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(OmenTheme.words.opacity(0.16), in: Capsule())
             }
             if domains.isEmpty {
-                Text("Noch keine eigenen Sperren. Die erste erscheint hier.").font(.subheadline).foregroundStyle(OmenTheme.steel)
+                Text(L("No blocks of your own yet. The first one appears here.", "Noch keine eigenen Sperren. Die erste erscheint hier.")).font(.subheadline).foregroundStyle(OmenTheme.steel)
             }
             ForEach(domains, id: \.self) { domain in
                 HStack(spacing: 12) {
@@ -131,8 +131,8 @@ struct WebsitesView: View {
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(domain) entfernen")
-                    .accessibilityHint("Braucht das Passwort der Vertrauensperson.")
+                    .accessibilityLabel(L("Remove \(domain)", "\(domain) entfernen"))
+                    .accessibilityHint(L("Needs the trusted person's password.", "Braucht das Passwort der Vertrauensperson."))
                 }
                 .transition(.move(edge: .leading).combined(with: .opacity))
             }

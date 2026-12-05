@@ -94,18 +94,18 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(spacing: 22) {
             PolewardWordmark(size: 30, alive: true)
-            Text("Sperrt, was dich zurückwirft.").font(.title.bold()).multilineTextAlignment(.center).foregroundStyle(OmenTheme.ink)
-            Text("Poleward sperrt Websites und ausgewählte Apps. Öffnen kann sie nur eine Person, der du vertraust.")
+            Text(L("Blocks what sets you back.", "Sperrt, was dich zurückwirft.")).font(.title.bold()).multilineTextAlignment(.center).foregroundStyle(OmenTheme.ink)
+            Text(L("Poleward blocks websites and selected apps. Only a person you trust can open them.", "Poleward sperrt Websites und ausgewählte Apps. Öffnen kann sie nur eine Person, der du vertraust."))
                 .font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
             VStack(alignment: .leading, spacing: 16) {
-                preview("lock.fill", "Passwort festlegen", "Deine Vertrauensperson verwahrt es.")
-                preview("hourglass", "Bildschirmzeit erlauben", "Für App-Sperren und den Filter in allen Browsern.")
-                preview("safari.fill", "Safari-Erweiterungen einschalten", "Sie sperren die gelisteten Websites.")
+                preview("lock.fill", L("Set a password", "Passwort festlegen"), L("Your trusted person keeps it.", "Deine Vertrauensperson verwahrt es."))
+                preview("hourglass", L("Allow Screen Time", "Bildschirmzeit erlauben"), L("For app blocks and the filter in all browsers.", "Für App-Sperren und den Filter in allen Browsern."))
+                preview("safari.fill", L("Turn on Safari extensions", "Safari-Erweiterungen einschalten"), L("They block the listed websites.", "Sie sperren die gelisteten Websites."))
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
             .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            Text("Poleward startet erst, wenn alle drei Schritte erledigt sind.").font(.footnote).foregroundStyle(OmenTheme.steel)
-            primary("Einrichtung starten") { started = true }
+            Text(L("Poleward only starts once all three steps are done.", "Poleward startet erst, wenn alle drei Schritte erledigt sind.")).font(.footnote).foregroundStyle(OmenTheme.steel)
+            primary(L("Start setup", "Einrichtung starten")) { started = true }
         }
     }
 
@@ -131,7 +131,7 @@ struct OnboardingView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Schritt \(current.rawValue + 1) von \(SetupProgress.Step.allCases.count)")
+        .accessibilityLabel(L("Step \(current.rawValue + 1) of \(SetupProgress.Step.allCases.count)", "Schritt \(current.rawValue + 1) von \(SetupProgress.Step.allCases.count)"))
     }
 
     @ViewBuilder private func page(_ step: SetupProgress.Step) -> some View {
@@ -144,7 +144,7 @@ struct OnboardingView: View {
 
     private func heading(_ step: SetupProgress.Step, _ title: String, _ text: String) -> some View {
         VStack(spacing: 10) {
-            Text("Schritt \(step.rawValue + 1) von \(SetupProgress.Step.allCases.count)").font(.footnote.weight(.semibold))
+            Text(L("Step \(step.rawValue + 1) of \(SetupProgress.Step.allCases.count)", "Schritt \(step.rawValue + 1) von \(SetupProgress.Step.allCases.count)")).font(.footnote.weight(.semibold))
                 .foregroundStyle(OmenTheme.ice).accessibilityHidden(true)
             Text(title).font(.title2.bold()).multilineTextAlignment(.center).foregroundStyle(OmenTheme.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -155,18 +155,18 @@ struct OnboardingView: View {
 
     private var passwordPage: some View {
         VStack(spacing: 22) {
-            heading(.password, "Passwort festlegen",
+            heading(.password, L("Set a password", "Passwort festlegen"),
                     progress.passwordExists
-                        ? "Auf diesem iPhone liegt bereits ein Poleward-Passwort. Deine Vertrauensperson gibt es jetzt ein."
-                        : "Gib das iPhone deiner Vertrauensperson. Sie legt das Passwort fest und verwahrt es.")
+                        ? L("This iPhone already has a Poleward password. Your trusted person enters it now.", "Auf diesem iPhone liegt bereits ein Poleward-Passwort. Deine Vertrauensperson gibt es jetzt ein.")
+                        : L("Hand the iPhone to your trusted person. They set the password and keep it.", "Gib das iPhone deiner Vertrauensperson. Sie legt das Passwort fest und verwahrt es."))
             VStack(spacing: 12) {
-                field("Passwort der Vertrauensperson", text: $password)
-                if !progress.passwordExists { field("Passwort wiederholen", text: $confirmation) }
+                field(L("Trusted person's password", "Passwort der Vertrauensperson"), text: $password)
+                if !progress.passwordExists { field(L("Repeat password", "Passwort wiederholen"), text: $confirmation) }
             }
             if !progress.passwordExists {
                 Text(passwordHint).font(.footnote).foregroundStyle(OmenTheme.steel).frame(maxWidth: .infinity, alignment: .leading)
             }
-            primary(progress.passwordExists ? "Weiter" : "Passwort festlegen", disabled: !passwordReady) {
+            primary(progress.passwordExists ? L("Continue", "Weiter") : L("Set a password", "Passwort festlegen"), disabled: !passwordReady) {
                 let value = password, repeatValue = confirmation
                 password = ""; confirmation = ""
                 setPassword(value, repeatValue)
@@ -180,9 +180,9 @@ struct OnboardingView: View {
     }
 
     private var passwordHint: String {
-        if password.trimmingCharacters(in: .whitespacesAndNewlines).count < 12 { return "Mindestens 12 Zeichen." }
-        if password != confirmation { return "Wiederhole das Passwort im zweiten Feld." }
-        return "Die Passwörter stimmen überein."
+        if password.trimmingCharacters(in: .whitespacesAndNewlines).count < 12 { return L("At least 12 characters.", "Mindestens 12 Zeichen.") }
+        if password != confirmation { return L("Repeat the password in the second field.", "Wiederhole das Passwort im zweiten Feld.") }
+        return L("The passwords match.", "Die Passwörter stimmen überein.")
     }
 
     private func field(_ title: String, text: Binding<String>) -> some View {
@@ -196,28 +196,28 @@ struct OnboardingView: View {
 
     private var screenTimePage: some View {
         VStack(spacing: 22) {
-            heading(.screenTime, "Bildschirmzeit erlauben",
-                    "Damit sperrt Poleward ausgewählte Apps, schaltet Apples Filter in allen Browsern ein und schützt sich vor dem Löschen.")
-            Text("iOS fragt gleich nach deiner Zustimmung. Tippe dort auf «Fortfahren».")
+            heading(.screenTime, L("Allow Screen Time", "Bildschirmzeit erlauben"),
+                    L("With it Poleward blocks selected apps, turns on Apple's filter in all browsers and protects itself from being deleted.", "Damit sperrt Poleward ausgewählte Apps, schaltet Apples Filter in allen Browsern ein und schützt sich vor dem Löschen."))
+            Text(L("iOS will ask for your consent in a moment. Tap “Continue” there.", "iOS fragt gleich nach deiner Zustimmung. Tippe dort auf «Fortfahren»."))
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
-            primary("Bildschirmzeit erlauben", action: allowScreenTime)
+            primary(L("Allow Screen Time", "Bildschirmzeit erlauben"), action: allowScreenTime)
         }
     }
 
     private var safariPage: some View {
         VStack(spacing: 22) {
-            heading(.safari, "Safari-Erweiterungen einschalten",
-                    "iOS lässt das nur dich selbst tun. Poleward erkennt jeden Schalter, sobald du zurückkommst. Danach sperrt iOS die Schalter gegen das Ausschalten.")
+            heading(.safari, L("Turn on Safari extensions", "Safari-Erweiterungen einschalten"),
+                    L("iOS only lets you do this yourself. Poleward notices every switch as soon as you come back. After that iOS locks the switches against being turned off.", "iOS lässt das nur dich selbst tun. Poleward erkennt jeden Schalter, sobald du zurückkommst. Danach sperrt iOS die Schalter gegen das Ausschalten."))
             VStack(alignment: .leading, spacing: 12) {
                 if directSafariLink {
-                    way(1, "Tippe unten auf «Safari-Erweiterungen öffnen».")
-                    way(2, "Tippe jeden der vier Einträge «Poleward — …» an und schalte ihn ein.")
-                    way(3, "Komm zurück zu Poleward.")
+                    way(1, L("Tap “Open Safari extensions” below.", "Tippe unten auf «Safari-Erweiterungen öffnen»."))
+                    way(2, L("Tap each of the four “Poleward …” entries and turn it on.", "Tippe jeden der vier Einträge «Poleward — …» an und schalte ihn ein."))
+                    way(3, L("Come back to Poleward.", "Komm zurück zu Poleward."))
                 } else {
-                    way(1, "Tippe unten auf «Einstellungen öffnen».")
-                    way(2, "Tippe oben links auf den Pfeil zurück. Du bist jetzt in der Liste «Apps».")
-                    way(3, "Tippe auf «Safari» und scrolle zu «Erweiterungen». Nicht «Erweitert».")
-                    way(4, "Schalte jeden der vier Poleward-Einträge ein und komm zurück.")
+                    way(1, L("Tap “Open Settings” below.", "Tippe unten auf «Einstellungen öffnen»."))
+                    way(2, L("Tap the back arrow at the top left. You are now in the “Apps” list.", "Tippe oben links auf den Pfeil zurück. Du bist jetzt in der Liste «Apps»."))
+                    way(3, L("Tap “Safari” and scroll to “Extensions”. Not “Advanced”.", "Tippe auf «Safari» und scrolle zu «Erweiterungen». Nicht «Erweitert»."))
+                    way(4, L("Turn on each of the four Poleward entries and come back.", "Schalte jeden der vier Poleward-Einträge ein und komm zurück."))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,7 +230,7 @@ struct OnboardingView: View {
                             .foregroundStyle(item.enabled == true ? OmenTheme.layer(item.id) : OmenTheme.color(tone)).frame(width: 22)
                         Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(OmenTheme.ink)
                         Spacer(minLength: 8)
-                        Text(item.enabled == true ? "Ein" : (item.enabled == nil ? "Unbekannt" : "Aus"))
+                        Text(item.enabled == true ? L("On", "Ein") : (item.enabled == nil ? L("Unknown", "Unbekannt") : L("Off", "Aus")))
                             .font(.footnote).foregroundStyle(OmenTheme.steel)
                     }
                     .accessibilityElement(children: .combine)
@@ -238,10 +238,10 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
             .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            Text("\(enabledCount) von \(progress.extensions.count) eingeschaltet" + (checkedAt.map { " · geprüft um " + $0.formatted(date: .omitted, time: .standard) } ?? ""))
+            Text(L("\(enabledCount) of \(progress.extensions.count) turned on", "\(enabledCount) von \(progress.extensions.count) eingeschaltet") + (checkedAt.map { L(" · checked at ", " · geprüft um ") + $0.formatted(date: .omitted, time: .standard) } ?? ""))
                 .font(.footnote).foregroundStyle(OmenTheme.steel)
-            primary(directSafariLink ? "Safari-Erweiterungen öffnen" : "Einstellungen öffnen", action: openSafariSettings)
-            Button("Erneut prüfen") { checkedAt = Date(); recheck() }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            primary(directSafariLink ? L("Open Safari extensions", "Safari-Erweiterungen öffnen") : L("Open Settings", "Einstellungen öffnen"), action: openSafariSettings)
+            Button(L("Check again", "Erneut prüfen")) { checkedAt = Date(); recheck() }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
         }
     }
 
@@ -260,11 +260,11 @@ struct OnboardingView: View {
 
     private var finished: some View {
         VStack(spacing: 22) {
-            Label("Schutz eingerichtet", systemImage: OmenTheme.symbol(.confirmed))
+            Label(L("Protection set up", "Schutz eingerichtet"), systemImage: OmenTheme.symbol(.confirmed))
                 .font(.title2.bold()).foregroundStyle(OmenTheme.color(.confirmed))
             Text(snapshot.explanation).font(.body).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel)
                 .fixedSize(horizontal: false, vertical: true)
-            primary("Zur Übersicht", action: finish)
+            primary(L("Go to overview", "Zur Übersicht"), action: finish)
         }
     }
 

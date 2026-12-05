@@ -6,6 +6,21 @@ import XCTest
 #endif
 
 final class CoreTests: XCTestCase {
+    /// Die Erwartungen unten sind deutsch; die Sprache wird dafür fest gesetzt.
+    override func setUp() { super.setUp(); AppLanguage.current = .german }
+    override func tearDown() { AppLanguage.current = .english; super.tearDown() }
+
+    func testEnglishIsTheDefaultAndGermanCanBeChosen() {
+        AppLanguage.current = .english
+        XCTAssertEqual(L("Blocked", "Gesperrt"), "Blocked")
+        XCTAssertEqual(ProtectionStreak.label(days: 12), "12 days protected")
+        XCTAssertEqual(Milestone.sentence(days: 0), "7 days left until 1 week.")
+        XCTAssertEqual(PartTone.allCases.map({ $0.word }), ["Confirmed", "Fault", "Unlocked", "Open", "Not set up"])
+        AppLanguage.current = .german
+        XCTAssertEqual(L("Blocked", "Gesperrt"), "Gesperrt")
+        XCTAssertEqual(ProtectionStreak.label(days: 12), "12 Tage geschützt")
+        XCTAssertEqual(AppLanguage.allCases.map({ $0.name }), ["English", "Deutsch"])
+    }
     let normalizer = DomainNormalizer(suffixes: PublicSuffixes(text: "com\norg\nch\nde\nuk\nco.uk\n*.ck\n!www.ck\n"))
     func baseline(_ domains: Set<String>) -> Baseline { Baseline(domains: domains, retrievedAt: Date(timeIntervalSince1970: 0), sourceVersion: "test", sourceSHA256: "test") }
 
@@ -215,7 +230,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(state.phase, .locked)
         XCTAssertEqual(state.headline, "Schutz bestätigt")
         XCTAssertEqual(state.tone, .confirmed)
-        XCTAssertEqual(state.parts.map({ $0.title }), ["Poleward Pornografie Blocker 1", "Poleward Pornografie Blocker 2", "Poleward Casino Blocker", "Poleward Wort Filter", "Bildschirmzeit-Zugriff"])
+        XCTAssertEqual(state.parts.map({ $0.title }), ["Poleward Porn Blocker 1", "Poleward Porn Blocker 2", "Poleward Casino Blocker", "Poleward Word Filter", "Bildschirmzeit-Zugriff"])
         XCTAssertTrue(state.parts.allSatisfy({ $0.seated && $0.tone == .confirmed }))
         XCTAssertEqual(state.openSummary, "Kein Bauteil offen")
         XCTAssertFalse(state.canRelock)
@@ -224,7 +239,7 @@ final class CoreTests: XCTestCase {
         let state = snapshot(facts(disabled: ["2"]))
         XCTAssertFalse(state.safari[1].seated)
         XCTAssertEqual(state.safari[1].tone, .fault)
-        XCTAssertEqual(state.openSummary, "Offen: Poleward Pornografie Blocker 2")
+        XCTAssertEqual(state.openSummary, "Offen: Poleward Porn Blocker 2")
         XCTAssertEqual(state.headline, "Einrichtung prüfen")
         XCTAssertEqual(state.tone, .fault)
         // Die übrigen Bauteile bleiben bestätigt.
@@ -237,7 +252,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(waiting.safari[3].tone, .pending)
         XCTAssertEqual(waiting.headline, "Einrichtung prüfen")
         XCTAssertEqual(waiting.tone, .pending)
-        XCTAssertEqual(waiting.openSummary, "Offen: Poleward Wort Filter")
+        XCTAssertEqual(waiting.openSummary, "Offen: Poleward Word Filter")
         var silent = facts()
         silent.enabled["1"] = nil
         let unknown = snapshot(silent)
@@ -281,7 +296,7 @@ final class CoreTests: XCTestCase {
     }
     func testEveryLayerKeepsItsOwnNameAndRow() {
         XCTAssertEqual(RulePlanner.slots(shards: 3).map({ RulePlanner.slotTitle($0) }),
-                       ["Poleward Pornografie Blocker 1", "Poleward Pornografie Blocker 2", "Poleward Casino Blocker", "Poleward Wort Filter"])
+                       ["Poleward Porn Blocker 1", "Poleward Porn Blocker 2", "Poleward Casino Blocker", "Poleward Word Filter"])
         XCTAssertEqual(RulePlanner.slotTitle("7"), "Poleward Blocker 7")
         XCTAssertEqual(snapshot(facts()).parts.count, 5)
     }

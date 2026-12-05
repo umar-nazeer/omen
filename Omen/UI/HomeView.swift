@@ -37,7 +37,7 @@ struct HomeView: View {
                 OmenTheme.graphite.ignoresSafeArea()
             }
         }
-        .navigationTitle("Übersicht").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("Overview", "Übersicht")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 PolewardWordmark(size: 20)
@@ -189,7 +189,7 @@ struct HomeContent: View {
             .frame(height: 262)
             .accessibilityHidden(true)
             if busy {
-                Label("Poleward arbeitet. Du kannst weiter scrollen und tippen.", systemImage: "arrow.triangle.2.circlepath")
+                Label(L("Poleward is working. You can keep scrolling and tapping.", "Poleward arbeitet. Du kannst weiter scrollen und tippen."), systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.ice)
                     .transition(.opacity)
             }
@@ -205,17 +205,17 @@ struct HomeContent: View {
     @ViewBuilder private var mainAction: some View {
         if snapshot.canRelock {
             Button(action: relock) {
-                Label("Schutz wieder aktivieren", systemImage: "lock.fill").font(.headline)
+                Label(L("Turn protection back on", "Schutz wieder aktivieren"), systemImage: "lock.fill").font(.headline)
                     .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16))
         } else if snapshot.phase == .locked {
             Button { releasing = true } label: {
-                Label("Schutz pausieren", systemImage: "lock.open").font(.headline)
+                Label(L("Pause protection", "Schutz pausieren"), systemImage: "lock.open").font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
             .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 16))
-            .accessibilityHint("Fragt nach dem Passwort der Vertrauensperson und der Dauer.")
+            .accessibilityHint(L("Asks for the trusted person's password and the duration.", "Fragt nach dem Passwort der Vertrauensperson und der Dauer."))
         }
     }
 
@@ -224,11 +224,11 @@ struct HomeContent: View {
     private var tiles: some View {
         let columns = dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
         return LazyVGrid(columns: columns, spacing: 10) {
-            tile(figures.domains, "Pornografie-Websites gesperrt", OmenTheme.porn)
-            tile(figures.casinoDomains, "Casino-Websites gesperrt", OmenTheme.casino)
-            tile(figures.wordRules, "Wortfilter-Regeln aktiv", OmenTheme.words)
+            tile(figures.domains, L("pornography websites blocked", "Pornografie-Websites gesperrt"), OmenTheme.porn)
+            tile(figures.casinoDomains, L("casino websites blocked", "Casino-Websites gesperrt"), OmenTheme.casino)
+            tile(figures.wordRules, L("word filter rules active", "Wortfilter-Regeln aktiv"), OmenTheme.words)
             tile(figures.manualDomains + figures.apps,
-                 "eigene Sperren: \(figures.manualDomains) " + (figures.manualDomains == 1 ? "Website" : "Websites")
+                 L("own blocks: \(figures.manualDomains) ", "eigene Sperren: \(figures.manualDomains) ") + (figures.manualDomains == 1 ? "Website" : "Websites")
                     + ", \(figures.apps) " + (figures.apps == 1 ? "App" : "Apps"), OmenTheme.screenTime)
         }
     }
@@ -253,17 +253,17 @@ struct HomeContent: View {
 
     private var partsCard: some View {
         GraphiteCard {
-            Text("Bauteile").font(.headline).foregroundStyle(OmenTheme.ink)
+            Text(L("Parts", "Bauteile")).font(.headline).foregroundStyle(OmenTheme.ink)
             ForEach(snapshot.parts) { part in
                 Button { select(part.id) } label: {
                     StatusLine(title: part.title, detail: part.detail, tone: part.tone, layer: OmenTheme.layer(part.id))
                         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Zeigt, wozu dieses Bauteil dient.")
+                .accessibilityHint(L("Shows what this part is for.", "Zeigt, wozu dieses Bauteil dient."))
             }
             Rectangle().fill(OmenTheme.line).frame(height: 1).accessibilityHidden(true)
-            NavigationLink { ProtectionDetailView() } label: { row("circle.hexagongrid", "Bauteile ansehen und anfassen", snapshot.openSummary) }
+            NavigationLink { ProtectionDetailView() } label: { row("circle.hexagongrid", L("View and touch the parts", "Bauteile ansehen und anfassen"), snapshot.openSummary) }
                 .buttonStyle(.plain)
         }
     }
@@ -272,10 +272,10 @@ struct HomeContent: View {
 
     private var toolsCard: some View {
         GraphiteCard {
-            Button(action: updateList) { row("arrow.down.circle", "Sperrliste aktualisieren", date("Stand", figures.listRetrieved), chevron: false) }
+            Button(action: updateList) { row("arrow.down.circle", L("Update blocklist", "Sperrliste aktualisieren"), date(L("As of", "Stand"), figures.listRetrieved), chevron: false) }
                 .buttonStyle(.plain)
             Button(action: reloadSafari) {
-                row("arrow.clockwise", "Safari-Regeln neu laden", date("Zuletzt übernommen", figures.lastReload) ?? "Noch nicht bestätigt", chevron: false)
+                row("arrow.clockwise", L("Reload Safari rules", "Safari-Regeln neu laden"), date(L("Last applied", "Zuletzt übernommen"), figures.lastReload) ?? L("Not confirmed yet", "Noch nicht bestätigt"), chevron: false)
             }.buttonStyle(.plain)
         }
     }
@@ -285,13 +285,14 @@ struct HomeContent: View {
     private var quietLinks: some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 4) {
-                NavigationLink { PasswordView() } label: { quiet("Passwort ändern") }
-                NavigationLink { JournalView() } label: { quiet(figures.warnings == 0 ? "Protokoll" : "Protokoll (\(figures.warnings) Warnungen)") }
-                NavigationLink { LimitsView() } label: { quiet("Reichweite und Datenschutz") }
+                NavigationLink { PasswordView() } label: { quiet(L("Change password", "Passwort ändern")) }
+                NavigationLink { JournalView() } label: { quiet(figures.warnings == 0 ? L("Log", "Protokoll") : L("Log (\(figures.warnings) warnings)", "Protokoll (\(figures.warnings) Warnungen)")) }
+                NavigationLink { LimitsView() } label: { quiet(L("Reach and privacy", "Reichweite und Datenschutz")) }
+                LanguageRow()
             }
             .padding(.top, 6)
         } label: {
-            Text("Weitere Einstellungen").font(.footnote).foregroundStyle(OmenTheme.steel)
+            Text(L("More settings", "Weitere Einstellungen")).font(.footnote).foregroundStyle(OmenTheme.steel)
         }
         .tint(OmenTheme.steel)
         .padding(.horizontal, 6)
@@ -380,7 +381,7 @@ struct CategoryChips: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
-        .accessibilityValue(complete ? "Aktiv" : "Unvollständig")
+        .accessibilityValue(complete ? L("Active", "Aktiv") : L("Incomplete", "Unvollständig"))
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
@@ -397,19 +398,19 @@ struct ReleaseSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField("Passwort der Vertrauensperson", text: $password)
+                    SecureField(L("Trusted person's password", "Passwort der Vertrauensperson"), text: $password)
                         .textContentType(.password)
-                    Picker("Dauer", selection: $minutes) {
-                        Text("15 Minuten").tag(15)
-                        Text("1 Stunde").tag(60)
-                        Text("4 Stunden").tag(240)
-                        Text("Unbegrenzt").tag(0)
+                    Picker(L("Duration", "Dauer"), selection: $minutes) {
+                        Text(L("15 minutes", "15 Minuten")).tag(15)
+                        Text(L("1 hour", "1 Stunde")).tag(60)
+                        Text(L("4 hours", "4 Stunden")).tag(240)
+                        Text(L("No limit", "Unbegrenzt")).tag(0)
                     }
                 } footer: {
-                    Text("Die Pause öffnet alle gesperrten Websites und Apps gleichzeitig. Nach Ablauf sperrt Poleward wieder: die Bildschirmzeit sofort, Safari beim nächsten Öffnen von Poleward.")
+                    Text(L("The pause opens all blocked websites and apps at once. When it ends, Poleward blocks again: Screen Time at once, Safari the next time you open Poleward.", "Die Pause öffnet alle gesperrten Websites und Apps gleichzeitig. Nach Ablauf sperrt Poleward wieder: die Bildschirmzeit sofort, Safari beim nächsten Öffnen von Poleward."))
                 }
                 Section {
-                    Button("Jetzt pausieren", role: .destructive) {
+                    Button(L("Pause now", "Jetzt pausieren"), role: .destructive) {
                         let value = password
                         let duration = minutes
                         password = ""
@@ -418,9 +419,9 @@ struct ReleaseSheet: View {
                     .disabled(password.isEmpty)
                 }
             }
-            .navigationTitle("Schutz pausieren").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L("Pause protection", "Schutz pausieren")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { password = ""; dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel", "Abbrechen")) { password = ""; dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])
@@ -454,7 +455,7 @@ struct MilestoneCard: View {
             HStack(spacing: 18) {
                 ring(colour)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(days == 1 ? "Tag auf Kurs" : "Tage auf Kurs").font(.caption.weight(.bold)).tracking(1.4)
+                    Text(days == 1 ? L("day on course", "Tag auf Kurs") : L("days on course", "Tage auf Kurs")).font(.caption.weight(.bold)).tracking(1.4)
                         .textCase(.uppercase).foregroundStyle(colour)
                     Text(Milestone.sentence(days: days))
                         .font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
@@ -475,7 +476,7 @@ struct MilestoneCard: View {
         )
         .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(colour.opacity(0.5), lineWidth: 1.2) }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(days) Tage auf Kurs. \(Milestone.sentence(days: days))")
+        .accessibilityLabel(L("\(days) days on course. \(Milestone.sentence(days: days))", "\(days) Tage auf Kurs. \(Milestone.sentence(days: days))"))
         .onAppear {
             if OmenTheme.still(reduceMotion) { shown = Milestone.progress(days: days) }
             else { withAnimation(.easeOut(duration: 1.3)) { shown = Milestone.progress(days: days) } }
@@ -544,12 +545,12 @@ struct MissionCarousel: View {
     }
 
     private var slides: [Slide] {
-        [Slide(id: 0, symbol: "safari.fill", label: "Die Idee", sentence: "Du entscheidest einmal. Poleward hält den Kurs.", colour: OmenTheme.ice),
-         Slide(id: 1, symbol: "key.fill", label: "Der Schlüssel", sentence: "Öffnen kann nur deine Vertrauensperson.", colour: Color(red: 1.0, green: 0.84, blue: 0.3)),
-         Slide(id: 2, symbol: OmenTheme.glyph("1"), label: "Pornografie", sentence: "Über \(domains.formatted(.number)) Seiten bleiben leer.", colour: OmenTheme.porn),
-         Slide(id: 3, symbol: OmenTheme.glyph("3"), label: "Casino", sentence: "Casinos, Wetten und Poker sind gesperrt.", colour: OmenTheme.casino),
-         Slide(id: 4, symbol: OmenTheme.glyph(RulePlanner.personalSlot), label: "Wort-Filter", sentence: "Suchbegriffe und verdächtige Adressen werden abgefangen.", colour: OmenTheme.words),
-         Slide(id: 5, symbol: OmenTheme.glyph(PartStatus.screenTimeID), label: "Bildschirmzeit", sentence: "Der Schutz gilt auch in anderen Browsern und in Apps.", colour: OmenTheme.screenTime)]
+        [Slide(id: 0, symbol: "safari.fill", label: L("The idea", "Die Idee"), sentence: L("You decide once. Poleward holds the course.", "Du entscheidest einmal. Poleward hält den Kurs."), colour: OmenTheme.ice),
+         Slide(id: 1, symbol: "key.fill", label: L("The key", "Der Schlüssel"), sentence: L("Only your trusted person can open it.", "Öffnen kann nur deine Vertrauensperson."), colour: Color(red: 1.0, green: 0.84, blue: 0.3)),
+         Slide(id: 2, symbol: OmenTheme.glyph("1"), label: L("Pornography", "Pornografie"), sentence: L("More than \(domains.formatted(.number)) sites stay blank.", "Über \(domains.formatted(.number)) Seiten bleiben leer."), colour: OmenTheme.porn),
+         Slide(id: 3, symbol: OmenTheme.glyph("3"), label: "Casino", sentence: L("Casinos, betting and poker are blocked.", "Casinos, Wetten und Poker sind gesperrt."), colour: OmenTheme.casino),
+         Slide(id: 4, symbol: OmenTheme.glyph(RulePlanner.personalSlot), label: L("Word filter", "Wort-Filter"), sentence: L("Search terms and suspicious addresses are caught.", "Suchbegriffe und verdächtige Adressen werden abgefangen."), colour: OmenTheme.words),
+         Slide(id: 5, symbol: OmenTheme.glyph(PartStatus.screenTimeID), label: L("Screen Time", "Bildschirmzeit"), sentence: L("The protection also applies in other browsers and in apps.", "Der Schutz gilt auch in anderen Browsern und in Apps."), colour: OmenTheme.screenTime)]
     }
 
     var body: some View {
@@ -605,3 +606,22 @@ struct MissionCarousel: View {
     }
 }
 
+
+
+/// Sprachwahl: Englisch ist der Standard, Deutsch lässt sich hier einschalten.
+struct LanguageRow: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        HStack {
+            Text(L("Language", "Sprache")).font(.footnote).foregroundStyle(OmenTheme.steel)
+            Spacer(minLength: 0)
+            Picker(L("Language", "Sprache"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+                ForEach(AppLanguage.allCases) { language in Text(language.name).tag(language) }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 190)
+        }
+        .frame(minHeight: 44)
+    }
+}
