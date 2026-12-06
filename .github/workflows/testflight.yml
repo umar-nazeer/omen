@@ -1,4 +1,4 @@
-# Baut Omen für den Vertrieb, signiert mit dem Apple-Konto und lädt den Build zu App Store Connect (TestFlight) hoch.
+# Baut Poleward für den Vertrieb, signiert mit dem Apple-Konto und lädt den Build zu App Store Connect (TestFlight) hoch.
 # Start nur von Hand: Actions → "TestFlight" → Run workflow. Veröffentlicht nichts im App Store.
 # Braucht die Repository-Secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
 name: TestFlight

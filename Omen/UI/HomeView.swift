@@ -268,10 +268,9 @@ struct HomeContent: View {
                 // Ohne Passwort öffnet sich das Fenster zum Festlegen; mit Passwort beginnt die Sperre.
                 if snapshot.canRelock { relock() } else { settingPassword = true }
             } label: {
-                Label(L("ACTIVATE Protection", "Schutz AKTIVIEREN"), systemImage: "lock.fill").font(.headline)
-                    .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
+                PulsingActionLabel(title: L("ACTIVATE Protection", "Schutz AKTIVIEREN"), symbol: "lock.fill")
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16))
+            .buttonStyle(.plain)
         }
     }
 
@@ -348,8 +347,8 @@ struct HomeContent: View {
                 }
                 NavigationLink { UltimateLockView() } label: {
                     HStack {
-                        Image(systemName: "dice.fill").foregroundStyle(GoldenDie.gold)
-                        Text("Ultimate Lock").font(.footnote.weight(.semibold)).foregroundStyle(GoldenDie.gold)
+                        Image(systemName: "dice.fill").foregroundStyle(OmenTheme.porn)
+                        Text("Ultimate Lock").font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.porn)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.caption2).foregroundStyle(OmenTheme.line).accessibilityHidden(true)
                     }

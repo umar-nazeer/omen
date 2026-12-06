@@ -34,15 +34,25 @@ struct GoldenDie: View {
     }
 }
 
-/// Ultimate Lock: Das Passwort wird durch einen Zufallscode ersetzt, den niemand kennt.
+/// Ultimate Lock: Poleward zieht selbst einen Zufallscode als Passwort, den niemand kennt, und sperrt sofort.
 /// Gedacht für alle ohne Vertrauensperson und für alle, die sich selbst nicht trauen.
+/// Ausgelöst wird es, indem man die Würfel zwei Sekunden lang hält; davor steht eine rote Warnung.
 struct UltimateLockView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var password = ""
     @State private var poses: [DiePose] = [DiePose(value: 6), DiePose(value: 5)]
     @State private var rolls = 0
     @State private var asking = false
+    /// Beginn des Haltens; nil, solange kein Finger auf den Würfeln liegt.
+    @State private var holdStart: Date?
+    @State private var holdTask: Task<Void, Never>?
+    @State private var blocked = false
+
+    /// So lange müssen die Würfel gehalten werden.
+    static let holdSeconds: Double = 2
+
+    /// true, wenn schon ein Passwort besteht: dann muss es zuerst entfernt werden.
+    private var hasPassword: Bool { model.credentialExists || model.state?.policy.adminInitialized == true }
 
     var body: some View {
         ScrollView {
@@ -51,75 +61,89 @@ struct UltimateLockView: View {
                              text: L("For everyone without a trusted person, and for everyone who fears falling back. The dice draw a code nobody knows. Not even you.",
                                      "Für alle ohne Vertrauensperson, und für alle, die einen Rückfall fürchten. Die Würfel ziehen einen Code, den niemand kennt. Auch du nicht."))
                 dice
-                Text(L("Tap the dice.", "Tippe auf die Würfel.")).font(.footnote).foregroundStyle(OmenTheme.steel)
+                Text(L("Hold the dice for 2 seconds.", "Halte die Würfel 2 Sekunden lang."))
+                    .font(.headline).foregroundStyle(GoldenDie.gold)
+                if hasPassword {
+                    Label(L("Remove your existing password first. Ultimate Lock sets its own.", "Entferne zuerst dein bestehendes Passwort. Ultimate Lock legt ein eigenes fest."),
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.porn)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                }
                 GraphiteCard {
                     Text(L("What happens", "Was passiert")).font(.headline).foregroundStyle(OmenTheme.ink)
                     point("number", L("Poleward draws a random 12-digit code and makes it the password. It is never shown.",
                                       "Poleward zieht einen zufälligen 12-stelligen Code und macht ihn zum Passwort. Er wird nie angezeigt."))
-                    point("lock.fill", L("Everything you have set is blocked at once. Pausing, unlocking and removing blocks are no longer possible.",
-                                         "Alles, was du eingestellt hast, wird sofort gesperrt. Pausieren, Freigeben und Sperren entfernen gehen nicht mehr."))
+                    point("lock.fill", L("Everything you have set is blocked at once. Deactivating, unlocking and removing blocks are no longer possible.",
+                                         "Alles, was du eingestellt hast, wird sofort gesperrt. Deaktivieren, Freigeben und Sperren entfernen gehen nicht mehr."))
                     point("clock.arrow.circlepath", L("The only way back: request a password reset under “Change password” and wait 7 days.",
                                                       "Der einzige Weg zurück: unter «Passwort ändern» das Zurücksetzen anfragen und 7 Tage warten."))
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    SecureField(L("Current password", "Bisheriges Passwort"), text: $password)
-                        .textContentType(.password).padding(14)
-                        .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(GoldenDie.gold.opacity(0.35), lineWidth: 1) }
-                    Button { asking = true } label: {
-                        Label(L("Activate Ultimate Lock", "Ultimate Lock aktivieren"), systemImage: "lock.shield.fill").font(.headline)
-                            .foregroundStyle(Color.black).frame(maxWidth: .infinity, minHeight: 52)
-                    }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).tint(GoldenDie.gold)
-                    .disabled(password.isEmpty)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
             .frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
         .background(ZStack { OmenTheme.graphite; StarBackdrop() }.ignoresSafeArea())
         .tint(GoldenDie.gold)
         .environment(\.colorScheme, .dark)
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.impact(weight: .medium), trigger: rolls)
         .sheet(isPresented: $asking) { warning }
-        .onDisappear { password = "" }
+        .alert(L("Remove your password first", "Entferne zuerst dein Passwort"), isPresented: $blocked) {
+            Button(L("OK", "Verstanden"), role: .cancel) {}
+        } message: {
+            Text(L("Ultimate Lock chooses its own password. Remove your existing password under “More settings” → “Remove password”, then come back.",
+                   "Ultimate Lock wählt sein eigenes Passwort. Entferne dein bestehendes Passwort unter «Weitere Einstellungen» → «Passwort entfernen» und komm dann zurück."))
+        }
+        .onDisappear { release() }
     }
 
-    /// Zwei Würfel im Raum: sie schweben leicht und überschlagen sich beim Antippen um beide Achsen.
+    /// Zwei Würfel im Raum: sie schweben leicht, überschlagen sich beim Antippen und beben, solange man sie hält.
     private var dice: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
             let now: Date = timeline.date
             let time: Double = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-            HStack(spacing: 44) {
-                ForEach(0..<2, id: \.self) { index in
-                    let pose: DiePose = poses[index]
-                    let progress: Double = pose.progress(at: now)
-                    let eased: Double = 1 - pow(1 - progress, 3)
-                    let sway: Double = Double(index) * 1.9
-                    let pitch: Double = pose.fromPitch + (pose.toPitch - pose.fromPitch) * eased + 0.07 * sin(time * 1.1 + sway)
-                    let yaw: Double = pose.fromYaw + (pose.toYaw - pose.fromYaw) * eased + 0.09 * sin(time * 0.8 + sway)
-                    let jump: Double = sin(Double.pi * progress)
-                    let lift: Double = -52 * jump + 6 * sin(time * 1.3 + sway)
-                    Button { roll(index) } label: {
+            let held: Double = holdStart.map { min(1, max(0, now.timeIntervalSince($0) / UltimateLockView.holdSeconds)) } ?? 0
+            VStack(spacing: 10) {
+                HStack(spacing: 44) {
+                    ForEach(0..<2, id: \.self) { index in
+                        let pose: DiePose = poses[index]
+                        let progress: Double = pose.progress(at: now)
+                        let eased: Double = 1 - pow(1 - progress, 3)
+                        let sway: Double = Double(index) * 1.9
+                        // Beim Halten beben die Würfel immer stärker.
+                        let tremble: Double = held * 0.35 * sin(time * 38 + sway)
+                        let pitch: Double = pose.fromPitch + (pose.toPitch - pose.fromPitch) * eased + 0.07 * sin(time * 1.1 + sway) + tremble
+                        let yaw: Double = pose.fromYaw + (pose.toYaw - pose.fromYaw) * eased + 0.09 * sin(time * 0.8 + sway) - tremble
+                        let jump: Double = sin(Double.pi * progress)
+                        let lift: Double = -52 * jump + 6 * sin(time * 1.3 + sway)
                         ZStack {
-                            // Schatten am Boden: wird kleiner und blasser, wenn der Würfel hochspringt.
-                            Ellipse().fill(GoldenDie.gold.opacity(0.22 - 0.12 * jump))
-                                .frame(width: 92 - 30 * CGFloat(jump), height: 16)
+                            Ellipse().fill(GoldenDie.gold.opacity(0.22 - 0.12 * jump + 0.4 * held))
+                                .frame(width: 92 - 30 * CGFloat(jump) + 40 * CGFloat(held), height: 16 + 14 * CGFloat(held))
                                 .blur(radius: 9)
                                 .offset(y: 78)
                             Die3D(pitch: pitch, yaw: yaw, time: time, seed: sway)
+                                .scaleEffect(1 + 0.12 * CGFloat(held))
                                 .offset(y: CGFloat(lift))
                         }
                         .frame(width: 130, height: 170)
                         .contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 0)
+                            .onChanged { _ in press() }
+                            .onEnded { _ in letGo(index) })
+                        .accessibilityLabel(L("Die", "Würfel"))
+                        .accessibilityAddTraits(.isButton)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L("Die", "Würfel"))
                 }
+                .frame(height: 190)
+                // Balken, der zeigt, wie lange noch gehalten werden muss.
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.1)).frame(width: 220, height: 6)
+                    Capsule().fill(GoldenDie.gold).frame(width: 220 * CGFloat(held), height: 6)
+                        .shadow(color: GoldenDie.gold.opacity(0.8), radius: 6)
+                }
+                .opacity(held > 0 ? 1 : 0.35)
+                .accessibilityHidden(true)
             }
-            .frame(height: 190)
         }
     }
 
@@ -128,6 +152,40 @@ struct UltimateLockView: View {
             Image(systemName: symbol).foregroundStyle(GoldenDie.gold).frame(width: 22)
             Text(text).font(.subheadline).foregroundStyle(OmenTheme.ink).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// Finger liegt auf einem Würfel: die zwei Sekunden beginnen.
+    private func press() {
+        guard holdStart == nil else { return }
+        holdStart = Date()
+        holdTask?.cancel()
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(UltimateLockView.holdSeconds * 1_000_000_000))
+            guard !Task.isCancelled, holdStart != nil else { return }
+            holdStart = nil
+            triggered()
+        }
+    }
+
+    /// Finger hebt ab: ein kurzes Antippen lässt den Würfel rollen, ein abgebrochenes Halten zählt nicht.
+    private func letGo(_ index: Int) {
+        let pressed: Double = holdStart.map { Date().timeIntervalSince($0) } ?? UltimateLockView.holdSeconds
+        release()
+        if pressed < 0.35 { roll(index) }
+    }
+
+    private func release() {
+        holdTask?.cancel()
+        holdTask = nil
+        holdStart = nil
+    }
+
+    /// Zwei Sekunden gehalten: beide Würfel rollen, danach kommt die rote Warnung.
+    private func triggered() {
+        roll(0)
+        roll(1)
+        if hasPassword { blocked = true; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + DiePose.duration) { asking = true }
     }
 
     private func roll(_ index: Int) {
@@ -144,9 +202,11 @@ struct UltimateLockView: View {
         return VStack(spacing: 18) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 54)).foregroundStyle(red)
             Text(L("Are you sure?", "Bist du sicher?")).font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.white)
-            Text(L("There is no coming back from this. Nobody will know the password, not even you. Everything stays blocked. The only way out is the password reset with a waiting period of 7 days.",
-                   "Von hier gibt es kein Zurück. Niemand kennt das Passwort, auch du nicht. Alles bleibt gesperrt. Der einzige Ausweg ist das Zurücksetzen des Passworts mit 7 Tagen Wartefrist."))
+            Text(L("Once you activate this, there is no way back. Nobody will know the password, not even you. Everything you set stays blocked. The only exit is the password reset with a waiting period of 7 days.",
+                   "Wenn du das aktivierst, gibt es kein Zurück mehr. Niemand kennt das Passwort, auch du nicht. Alles, was du eingestellt hast, bleibt gesperrt. Der einzige Ausweg ist das Zurücksetzen des Passworts mit 7 Tagen Wartefrist."))
                 .font(.body).multilineTextAlignment(.center).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
+            Text(L("Your level up can begin today.", "Dein Level-up kann heute beginnen."))
+                .font(.headline).multilineTextAlignment(.center).foregroundStyle(GoldenDie.gold)
             Button(role: .destructive) { activate() } label: {
                 Text(L("Yes, lock for good", "Ja, endgültig sperren")).font(.headline).frame(maxWidth: .infinity, minHeight: 52)
             }
@@ -164,15 +224,11 @@ struct UltimateLockView: View {
     }
 
     private func activate() {
-        let current: String = password
-        password = ""
         asking = false
-        roll(0)
-        roll(1)
         model.run {
-            try await model.ultimateLock(current: current)
-            model.message = L("Ultimate Lock is active. Nobody knows the password. The way back is the reset with 7 days of waiting.",
-                              "Ultimate Lock ist aktiv. Niemand kennt das Passwort. Der Weg zurück ist das Zurücksetzen mit 7 Tagen Wartefrist.")
+            try await model.ultimateLock()
+            model.message = L("Ultimate Lock is active. Nobody knows the password. Your level up begins today.",
+                              "Ultimate Lock ist aktiv. Niemand kennt das Passwort. Dein Level-up beginnt heute.")
         }
         dismiss()
     }
@@ -363,5 +419,23 @@ struct GuideView: View {
                 Text(text).font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+}
+
+/// Pochender Knopf in Schwarz mit weissem Text und weissem Schein: für «ACTIVATE Protection» in der Übersicht.
+struct PulsingActionLabel: View {
+    var title: String
+    var symbol: String
+    @State private var glowing = false
+
+    var body: some View {
+        Label(title, systemImage: symbol).font(.headline)
+            .foregroundStyle(Color.white)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(Color.black, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(glowing ? 0.95 : 0.35), lineWidth: 1.6) }
+            .shadow(color: Color.white.opacity(glowing ? 0.7 : 0.2), radius: glowing ? 22 : 8)
+            .scaleEffect(glowing ? 1.015 : 1)
+            .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { glowing = true } }
     }
 }

@@ -1,20 +1,52 @@
-# Omen für iPhone
+# Poleward for iPhone
 
-Omen kombiniert Safari-Sperren mit Apples Bildschirmzeit. Eine Vertrauensperson richtet ein Passwort ein. Ihr Passwort öffnet alle Omen-Sperren gemeinsam, wahlweise für 15 Minuten, 1 Stunde, 4 Stunden oder unbegrenzt. Nach Ablauf sperrt Omen wieder.
+Poleward blocks what sets you back: pornography, gambling and distracting apps. Once protection is active, only the password opens it again, and that password is meant to be kept by a person you trust.
 
-- **Safari:** 92’278 vorinstallierte Pornografie-Domains und 870 Suchregeln, verteilt auf vier Safari-Erweiterungen (drei Teile Grundbestand, eine für eigene Sperren und Suchregeln). Erfasst sind Google, Bing, DuckDuckGo, Yahoo, Brave, Ecosia, Startpage, Qwant und Yandex bei unterstützten Suchadressen. Unbekannte Inhalte können durchkommen.
-- **Alle Browser:** Mit Bildschirmzeit-Zugriff schaltet Omen Apples Filter für nicht jugendfreie Websites ein. Er wirkt auch in anderen Browsern und in Browsern innerhalb von Apps. Die ersten 30 eigenen Domains gelten dort ebenfalls.
-- **Apps:** Einzelne von iOS angebotene Apps sperren, Pflicht-Apps freihalten. Die Sperrliste umfasst höchstens 50 App-Tokens.
-- **Härtung:** Solange Omen sperrt, verhindert der Löschschutz das Löschen von Apps und iOS verlangt die automatische Uhrzeit. Ein Protokoll hält Freigaben, Passwortereignisse und abgeschaltete Schutzbausteine fest.
-- **Verwaltung:** Einträge entfernen und den Löschschutz ausschalten braucht das Passwort. Das Passwort lässt sich ändern; ohne altes Passwort gilt eine Wartefrist von 7 Tagen.
-- **Aktualität:** Omen prüft die Sperrliste etwa wöchentlich bei GitHub. Bisherige Einträge bleiben erhalten.
-- **Passwort:** gesalzener PBKDF2-Ableitungswert im lokalen Schlüsselbund. Fehlversuche lösen eine Wartezeit aus.
-- **Eine Marke (v1.2):** Das atomare O ist Logo, App-Icon und Statusobjekt. Vier Ringsegmente stehen für die vier Safari-Erweiterungen, die Umlaufbahn für den Bildschirmzeit-Zugriff. Mint heisst bestätigt, Rot Störung, Sand gewollte Freigabe; der Zustand steht immer auch als Text da.
+## What it does
 
-Grenzen: Der Bildschirmzeit-Zugriff und die Safari-Erweiterungen lassen sich auf dem eigenen iPhone in den Einstellungen abschalten. Omen bemerkt das beim nächsten Öffnen und vermerkt es im Protokoll, kann es aber nicht verhindern.
+- **Pornography:** a bundled list of more than 130,000 known domains is blocked in Safari.
+- **Casino:** online casinos, sports betting and poker are blocked in Safari, by list and by words in the address.
+- **Word filter:** search terms and suspicious words in addresses are caught; websites you add yourself live here too.
+- **Screen Time:** with Screen Time access, Apple's filter for adult websites also applies in other browsers and in apps, selected apps are blocked, and apps cannot be deleted while Poleward is blocking.
+- **Password:** pausing, unlocking and removing blocks need the password. It is stored as a salted PBKDF2 value in the local keychain. Without the old password a reset takes 7 days.
+- **Ultimate Lock:** replaces the password with a random code nobody knows. The only way back is the 7-day reset.
+- **Languages:** English by default, German can be chosen in the app.
 
-**Ausprobieren:** [Preview/Omen-Testlabor.html](Preview/Omen-Testlabor.html) per Doppelklick öffnen, auf das O tippen und mit example.org prüfen, welche Schicht greift. Die Datei läuft offline und sperrt nichts auf dem Gerät. Bilder und ein kurzer Clip liegen in [Preview/Ansichten](Preview/Ansichten).
+## Limits
 
-**Stand:** Der Swift-Code ist nicht kompiliert und nicht auf einem iPhone getestet; das gilt auch für die neuen SwiftUI-Ansichten. Den ersten Build liefert GitHub Actions (siehe [START-HIER.txt](START-HIER.txt)). Die Vorschau ist im Browser geprüft, die Abläufe dazu liegen in [Tests/browser](Tests/browser).
+Screen Time access and the Safari extensions can be switched off in the iOS settings on your own iPhone. Poleward notices this the next time it is opened and records it in the log, but cannot prevent it. Unknown websites can get through: no list is complete.
 
-[Start](START-HIER.txt) · [Technik](docs/TECHNIK.md) · [Gerätetest](docs/IPHONE-TESTPLAN.md) · [Prüfstand](docs/PRUEFUNGEN.md) · [Quellen und Lizenzen](docs/QUELLEN.md) · [Testergebnisse](test-results.txt)
+## Privacy
+
+Poleward has no account, no tracking and no server. Settings, blocks and the log stay on the device. About once a week the app fetches the public blocklist from GitHub; nothing personal is sent.
+
+## Building
+
+There is no Mac involved: GitHub Actions builds and tests the app.
+
+- `CI` runs the Python data checks, the Swift tests and an unsigned simulator build on every push.
+- `TestFlight` builds, signs and uploads to App Store Connect. It is started by hand and needs the repository secrets.
+- `Bildschirmfotos` renders screenshots in the simulator. It is started by hand.
+
+After changing Swift files or data:
+
+```
+python tools/prepare_data.py --project .
+python tools/make_xcode_project.py
+python -m pytest -q Tests/test_pipeline.py
+```
+
+## A note on names
+
+The project started under the working title "Omen". The bundle identifier, the Xcode project and many names in the code still carry it. The product is called Poleward everywhere a user can see it.
+
+## Third-party data
+
+- **HaGeZi DNS blocklists** (NSFW and gambling lists), published under GPL-3.0: https://github.com/hagezi/dns-blocklists
+- **Public Suffix List**, published under MPL-2.0: https://publicsuffix.org
+
+Details, revisions and checksums: [docs/QUELLEN.md](docs/QUELLEN.md) (German).
+
+## More
+
+[Technical notes](docs/TECHNIK.md) · [iPhone test plan](docs/IPHONE-TESTPLAN.md) · [Sources and licences](docs/QUELLEN.md) · Website: https://umar-nazeer.github.io/poleward/

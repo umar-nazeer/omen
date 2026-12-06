@@ -427,19 +427,21 @@ final class AppModel: ObservableObject {
     /// Prüft das Passwort, ohne etwas zu ändern.
     func checkPassword(_ password: String) async throws { try await verify(password) }
 
-    /// Ultimate Lock: ersetzt das Passwort durch einen zufälligen 12-stelligen Code, der nirgends angezeigt oder gespeichert wird,
-    /// und schaltet alle Sperren ein. Zurück führt nur das Zurücksetzen mit Wartefrist.
-    func ultimateLock(current: String) async throws {
-        guard let state, state.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
-        let code: String = (0..<12).map { _ in String(Int.random(in: 0...9)) }.joined()
-        do { try await vault.changePassword(old: current, new: code) }
-        catch {
-            log(L("Failed attempt to activate Ultimate Lock.", "Fehlgeschlagener Versuch, Ultimate Lock zu aktivieren."), level: .warning)
-            throw error
+    /// Ultimate Lock: legt einen zufälligen 12-stelligen Code als Passwort fest, der nirgends angezeigt oder gespeichert wird,
+    /// und schaltet sofort alle Sperren ein. Zurück führt nur das Zurücksetzen mit Wartefrist.
+    /// Besteht schon ein Passwort, muss es zuerst entfernt werden: Ultimate Lock wählt sein eigenes.
+    func ultimateLock() async throws {
+        guard let current = state else { throw OmenError.message(L("Storage is not available.", "Der Speicher ist nicht verfügbar.")) }
+        let stored: Bool = try await vault.exists()
+        guard !stored, !current.policy.adminInitialized else {
+            throw OmenError.message(L("Remove your existing password first. Ultimate Lock sets its own.", "Entferne zuerst dein bestehendes Passwort. Ultimate Lock legt ein eigenes fest."))
         }
-        resetPossibleAt = nil
-        log(L("Ultimate Lock was activated. The password is now a random code nobody knows.", "Ultimate Lock wurde aktiviert. Das Passwort ist jetzt ein Zufallscode, den niemand kennt."), level: .warning)
-        if state.policy.paused { try await setReleased(false, password: "") }
+        let code: String = (0..<12).map { _ in String(Int.random(in: 0...9)) }.joined()
+        try await setup(password: code, confirmation: code)
+        log(L("Ultimate Lock was activated. The password is a random code nobody knows.", "Ultimate Lock wurde aktiviert. Das Passwort ist ein Zufallscode, den niemand kennt."), level: .warning)
+        // Ohne Bildschirmzeit-Zugriff greifen die Sperren nicht: iOS fragt hier einmal nach.
+        if !appAccess { try? await authorizeApps() }
+        try await setReleased(false, password: "")
     }
 
     func requestPasswordReset() async throws {

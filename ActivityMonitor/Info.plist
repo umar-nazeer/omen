@@ -19,7 +19,7 @@
 	<key>OmenAppGroup</key>
 	<string>$(APP_GROUP_IDENTIFIER)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Poleward Freigabe-Wächter</string>
+	<string>Poleward Release Monitor</string>
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>NSExtension</key>

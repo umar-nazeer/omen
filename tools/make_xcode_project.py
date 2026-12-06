@@ -36,7 +36,7 @@ def main():
     common={'CFBundleDevelopmentRegion':'en','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)',
             'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundleShortVersionString':'1.2','CFBundleVersion':'$(OMEN_BUILD)',
             'OmenAppGroup':'$(APP_GROUP_IDENTIFIER)'}
-    plist(Path('Omen/Info.plist'),common|{'CFBundleDisplayName':'Poleward','ITSAppUsesNonExemptEncryption':False,'CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
+    plist(Path('Omen/Info.plist'),common|{'CFBundleName':'Poleward','CFBundleDisplayName':'Poleward','ITSAppUsesNonExemptEncryption':False,'CFBundlePackageType':'APPL','LSRequiresIPhoneOS':True,
         'UILaunchScreen':{},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait'],
         'OmenBlockerPrefix':'$(OMEN_BUNDLE_ID).Blocker','OmenBaselineShards':str(SHARDS),
         'OmenRefreshTaskID':'$(OMEN_BUNDLE_ID).refresh','BGTaskSchedulerPermittedIdentifiers':['$(OMEN_BUNDLE_ID).refresh'],
@@ -45,7 +45,7 @@ def main():
     plist(Path('ContentBlocker/Info.plist'),common|{'CFBundleDisplayName':'$(OMEN_BLOCKER_DISPLAY_NAME)','CFBundlePackageType':'XPC!',
         'OmenRuleSlot':'$(OMEN_RULE_SLOT)',
         'NSExtension':{'NSExtensionPointIdentifier':'com.apple.Safari.content-blocker','NSExtensionPrincipalClass':'$(PRODUCT_MODULE_NAME).ContentBlockerRequestHandler'}})
-    plist(Path('ActivityMonitor/Info.plist'),common|{'CFBundleDisplayName':'Poleward Freigabe-Wächter','CFBundlePackageType':'XPC!',
+    plist(Path('ActivityMonitor/Info.plist'),common|{'CFBundleDisplayName':'Poleward Release Monitor','CFBundlePackageType':'XPC!',
         'NSExtension':{'NSExtensionPointIdentifier':'com.apple.deviceactivity.monitor-extension','NSExtensionPrincipalClass':'$(PRODUCT_MODULE_NAME).OmenActivityMonitor'}})
     groups=['$(APP_GROUP_IDENTIFIER)']
     plist(Path('Omen/Omen.entitlements'),{'com.apple.developer.family-controls':True,'com.apple.security.application-groups':groups})

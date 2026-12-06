@@ -1,4 +1,4 @@
-# Baut Omen signiert für registrierte iPhones (Entwicklungs-Build) und legt die IPA als Artefakt ab.
+# Baut Poleward signiert für registrierte iPhones (Entwicklungs-Build) und legt die IPA als Artefakt ab.
 # Start nur von Hand: Actions → "Signierter Build" → Run workflow.
 # Braucht drei Repository-Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (Inhalt der .p8-Datei).
 name: Signierter Build
@@ -80,7 +80,7 @@ jobs:
       - name: IPA sichern
         uses: actions/upload-artifact@v4
         with:
-          name: Omen-Entwicklung-ipa
+          name: Poleward-Entwicklung-ipa
           path: ${{ runner.temp }}/export/*.ipa
           if-no-files-found: error
           retention-days: 14
