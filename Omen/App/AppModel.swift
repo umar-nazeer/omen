@@ -400,17 +400,25 @@ final class AppModel: ObservableObject {
     /// Entfernt das Passwort nach geprüfter Eingabe. Der Schutz endet, eigene Sperren bleiben gespeichert,
     /// und Poleward steht wieder am Anfang: ohne Passwort, bis ein neues festgelegt wird.
     func removePassword(_ password: String) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("No password has been set yet.", "Es ist noch kein Passwort festgelegt.")) }
-        try await verify(password)
-        log(L("The password was removed. Protection is off until a new password is set and protection is activated.",
-              "Das Passwort wurde entfernt. Der Schutz ist aus, bis ein neues Passwort festgelegt und der Schutz aktiviert wird."), level: .warning)
-        next.policy.adminInitialized = false
-        next.policy.setupCompleted = false
-        next.policy.paused = false
-        next.policy.releasedUntil = nil
-        next.policy.protectedSince = nil
-        try await commit(next, authenticated: true)
-        ReleaseScheduler.cancel()
+        guard var next = state else { throw OmenError.message(L("Storage is not available.", "Der Speicher ist nicht verfügbar.")) }
+        let stored: Bool = try await vault.exists()
+        guard stored || next.policy.adminInitialized else {
+            throw OmenError.message(L("No password is set. You are already starting fresh.", "Es ist kein Passwort festgelegt. Du beginnst bereits von vorn."))
+        }
+        // Liegt ein Passwort vor, muss es stimmen. Fehlt es trotz eingerichtetem Stand, liesse sich sonst nie mehr etwas ändern.
+        if stored { try await verify(password) }
+        if next.policy.adminInitialized {
+            log(L("The password was removed. Protection is off until a new password is set and protection is activated.",
+                  "Das Passwort wurde entfernt. Der Schutz ist aus, bis ein neues Passwort festgelegt und der Schutz aktiviert wird."), level: .warning)
+            next.policy.adminInitialized = false
+            next.policy.setupCompleted = false
+            // Ohne Passwort gilt keine Sperre: der Stand ruht wie bei einer unbegrenzten Freigabe.
+            next.policy.paused = true
+            next.policy.releasedUntil = nil
+            next.policy.protectedSince = nil
+            try await commit(next, authenticated: true)
+            ReleaseScheduler.cancel()
+        }
         try await vault.wipe()
         credentialExists = false
         resetPossibleAt = nil
@@ -546,6 +554,16 @@ final class AppModel: ObservableObject {
         log(L("The block for \(AppCatalog.name(of: bundle)) was removed.", "Die Sperre für \(AppCatalog.name(of: bundle)) wurde entfernt."), level: .warning)
     }
 
+    /// Gibt mehrere beim Namen gesperrte Apps mit einer einzigen Passworteingabe frei.
+    func unblockBundles(_ bundles: [String], password: String) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
+        try await verify(password)
+        next.policy.blockedBundles.removeAll { bundles.contains($0) }
+        try await commit(next, authenticated: true)
+        let names: String = bundles.map { AppCatalog.name(of: $0) }.joined(separator: ", ")
+        log(L("The block was removed for: \(names).", "Die Sperre wurde entfernt für: \(names)."), level: .warning)
+    }
+
     func removeWebsite(_ domain: String, password: String) async throws {
         guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         try await verify(password)
@@ -659,7 +677,10 @@ final class AppModel: ObservableObject {
                 throw OmenError.message(L("Removing blocked apps needs the trusted person's password.", "Das Entfernen gesperrter Apps benötigt das Passwort der Vertrauensperson."))
             }
         }
-        guard proposed.policy.adminInitialized else { throw OmenError.message(L("Set up the password first.", "Zuerst das Verwaltungspasswort einrichten.")) }
+        // Ohne Passwort wird nichts gespeichert. Einzige Ausnahme: das Passwort wird gerade mit geprüfter Eingabe entfernt.
+        guard proposed.policy.adminInitialized || (authenticated && old.policy.adminInitialized) else {
+            throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest."))
+        }
         // Fehlt der Bildschirmzeit-Zugriff, wird Safari trotzdem gesperrt; die Übersicht meldet die Lücke.
         // Regeln erzeugen und schreiben kostet bei rund 92 000 Domains spürbar Zeit: nicht auf dem Hauptthread.
         let rules = searchRules

@@ -12,7 +12,9 @@ struct AppsView: View {
     @State private var hasDraft = false
     @State private var removing: ApplicationToken?
     /// Katalog-App, deren Sperre gerade mit Passwort entfernt wird.
-    @State private var unblocking: String?
+    @State private var unblocking: [String] = []
+    /// Gesperrte Katalog-Apps, die zum Freigeben angewählt sind.
+    @State private var releasing: Set<String> = []
     @State private var password = ""
     /// Im Katalog angewählte, noch nicht gesperrte Apps.
     @State private var picked: Set<String> = []
@@ -57,7 +59,8 @@ struct AppsView: View {
                                         picked.subtract(bundles)
                                     }
                                 },
-                                unblock: { bundle in unblocking = bundle },
+                                unblock: { bundles in unblocking = bundles },
+                                releasing: $releasing,
                                 more: openPicker)
                         .staggered(index + 2, shown: appeared)
                 }
@@ -104,18 +107,25 @@ struct AppsView: View {
         .onChange(of: showPicker) { _, visible in
             if !visible { hasDraft = !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty }
         }
-        .alert(L("Unlock app", "App freigeben"), isPresented: Binding(get: { removing != nil || unblocking != nil },
-                                                     set: { if !$0 { removing = nil; unblocking = nil; password = "" } })) {
+        .alert(unblocking.count > 1 ? L("Unblock \(unblocking.count) apps", "\(unblocking.count) Apps freigeben") : L("Unlock app", "App freigeben"),
+               isPresented: Binding(get: { removing != nil || !unblocking.isEmpty },
+                                    set: { if !$0 { removing = nil; unblocking = []; password = "" } })) {
             SecureField(L("Trusted person's password", "Passwort der Vertrauensperson"), text: $password)
             Button(L("Remove block", "Sperre entfernen"), role: .destructive) {
-                let token = removing, bundle = unblocking, value = password
-                removing = nil; unblocking = nil; password = ""
+                let token = removing, bundles: [String] = unblocking, value: String = password
+                removing = nil; unblocking = []; password = ""
                 if let token { model.run { try await model.removeApp(token, essential: false, password: value) } }
-                if let bundle { model.run { try await model.unblockBundle(bundle, password: value) } }
+                if !bundles.isEmpty {
+                    model.run {
+                        try await model.unblockBundles(bundles, password: value)
+                        releasing.subtract(bundles)
+                    }
+                }
             }
-            Button(L("Cancel", "Abbrechen"), role: .cancel) { removing = nil; unblocking = nil; password = "" }
+            Button(L("Cancel", "Abbrechen"), role: .cancel) { removing = nil; unblocking = []; password = "" }
         } message: {
-            Text(unblocking.map { AppCatalog.name(of: $0) + L(" can be used again.", " wird wieder nutzbar.") } ?? L("The app can be used again.", "Die App wird wieder nutzbar."))
+            Text(unblocking.isEmpty ? L("The app can be used again.", "Die App wird wieder nutzbar.")
+                 : unblocking.map { AppCatalog.name(of: $0) }.joined(separator: ", ") + L(" can be used again.", " wird wieder nutzbar."))
         }
     }
 
@@ -212,13 +222,17 @@ struct CatalogCard: View {
     @Binding var picked: Set<String>
     var enabled: Bool
     var block: ([String]) -> Void
-    var unblock: (String) -> Void
+    /// Gibt die angewählten gesperrten Apps dieser Gruppe frei; das Passwort wird danach einmal gefragt.
+    var unblock: ([String]) -> Void
+    /// Gesperrte Apps, die zum Freigeben angewählt sind.
+    @Binding var releasing: Set<String>
     /// Öffnet das Auswahlfenster von iOS für Apps, die nicht in der Gruppe stehen.
     var more: () -> Void = {}
 
     private var free: [String] { group.apps.map { $0.bundle }.filter { !blocked.contains($0) } }
     private var chosen: [String] { free.filter { picked.contains($0) } }
     private var blockedHere: Int { group.apps.count - free.count }
+    private var leaving: [String] { group.apps.map { $0.bundle }.filter { blocked.contains($0) && releasing.contains($0) } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -253,6 +267,18 @@ struct CatalogCard: View {
                 .buttonStyle(.borderedProminent).tint(colour)
                 .disabled(chosen.isEmpty || !enabled)
             }
+            // Erst alle Apps antippen, die wieder offen sein sollen, dann einmal das Passwort.
+            if !leaving.isEmpty {
+                Button {
+                    unblock(leaving)
+                } label: {
+                    Label(L("Unblock \(leaving.count)", "\(leaving.count) freigeben"), systemImage: "lock.open.fill")
+                        .font(.subheadline.weight(.bold)).frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered).tint(Color.white)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                .accessibilityHint(L("Unlocking needs the trusted person's password.", "Freigeben braucht das Passwort der Vertrauensperson."))
+            }
         }
         .padding(18)
         .background(
@@ -267,8 +293,13 @@ struct CatalogCard: View {
     private func chip(_ app: CatalogApp) -> some View {
         let locked = blocked.contains(app.bundle)
         let marked = picked.contains(app.bundle)
+        let going = locked && releasing.contains(app.bundle)
         return Button {
-            if locked { unblock(app.bundle) }
+            if locked {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                    if going { releasing.remove(app.bundle) } else { releasing.insert(app.bundle) }
+                }
+            }
             else {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                     if marked { picked.remove(app.bundle) } else { picked.insert(app.bundle) }
@@ -276,7 +307,7 @@ struct CatalogCard: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: locked ? "lock.fill" : (marked ? "checkmark.circle.fill" : "plus.circle"))
+                Image(systemName: going ? "lock.open.fill" : (locked ? "lock.fill" : (marked ? "checkmark.circle.fill" : "plus.circle")))
                     .font(.footnote.weight(.bold))
                 Text(app.name).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
@@ -284,7 +315,8 @@ struct CatalogCard: View {
             .foregroundStyle(locked ? OmenTheme.graphite : (marked ? Color.white : OmenTheme.ink.opacity(0.85)))
             .padding(.horizontal, 10).frame(minHeight: 44)
             .background(locked ? colour : colour.opacity(marked ? 0.34 : 0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(colour.opacity(marked || locked ? 1 : 0.35), lineWidth: marked ? 1.6 : 1) }
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(going ? Color.white : colour.opacity(marked || locked ? 1 : 0.35), lineWidth: marked || going ? 2 : 1) }
+            .opacity(going ? 0.7 : 1)
             .shadow(color: colour.opacity(locked || marked ? 0.45 : 0), radius: 7)
             .scaleEffect(marked ? 1.04 : 1)
         }

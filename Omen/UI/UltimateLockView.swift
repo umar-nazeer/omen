@@ -187,6 +187,14 @@ struct RemovePasswordView: View {
 
     var body: some View {
         Form {
+            if !model.credentialExists && model.state?.policy.adminInitialized != true {
+                Section {
+                    Label(L("No password is set. You are starting fresh.", "Es ist kein Passwort festgelegt. Du beginnst von vorn."), systemImage: "checkmark.seal.fill")
+                } footer: {
+                    Text(L("Add one in the overview: tap “ACTIVATE Protection” under the compass or “Add password” under “More settings”.",
+                           "Lege eines in der Übersicht fest: Tippe unter dem Kompass auf «Schutz AKTIVIEREN» oder unter «Weitere Einstellungen» auf «Passwort hinzufügen»."))
+                }
+            } else {
             Section {
                 SecureField(L("Current password", "Bisheriges Passwort"), text: $password)
                 Button(L("Remove password", "Passwort entfernen"), role: .destructive) {
@@ -202,6 +210,7 @@ struct RemovePasswordView: View {
             } footer: {
                 Text(L("This ends the protection at once: everything opens again. Your own websites and apps stay saved. Afterwards the button “Set Password to activate Poleward” appears in the overview, and a new trusted person can take over.",
                        "Das beendet den Schutz sofort: alles ist wieder offen. Deine eigenen Websites und Apps bleiben gespeichert. Danach erscheint in der Übersicht der Knopf «Set Password to activate Poleward», und eine neue Vertrauensperson kann übernehmen."))
+            }
             }
         }
         .navigationTitle(L("Remove password", "Passwort entfernen"))

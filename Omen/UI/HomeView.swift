@@ -264,7 +264,10 @@ struct HomeContent: View {
             .accessibilityHint(L("Asks for the trusted person's password and the duration.", "Fragt nach dem Passwort der Vertrauensperson und der Dauer."))
         } else {
             // Ohne Passwort gibt es nichts zu aktivieren: dann erklärt eine Meldung den ersten Schritt.
-            Button(action: snapshot.canRelock ? relock : passwordMissing) {
+            Button {
+                // Ohne Passwort öffnet sich das Fenster zum Festlegen; mit Passwort beginnt die Sperre.
+                if snapshot.canRelock { relock() } else { settingPassword = true }
+            } label: {
                 Label(L("ACTIVATE Protection", "Schutz AKTIVIEREN"), systemImage: "lock.fill").font(.headline)
                     .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
             }
@@ -340,6 +343,9 @@ struct HomeContent: View {
             VStack(alignment: .leading, spacing: 4) {
                 NavigationLink { PasswordView() } label: { quiet(L("Change password", "Passwort ändern")) }
                 NavigationLink { RemovePasswordView() } label: { quiet(L("Remove password", "Passwort entfernen")) }
+                if snapshot.phase == .setup {
+                    Button { settingPassword = true } label: { quiet(L("Add password", "Passwort hinzufügen")) }.buttonStyle(.plain)
+                }
                 NavigationLink { UltimateLockView() } label: {
                     HStack {
                         Image(systemName: "dice.fill").foregroundStyle(GoldenDie.gold)
