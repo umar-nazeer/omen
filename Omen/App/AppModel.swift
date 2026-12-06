@@ -114,6 +114,8 @@ final class AppModel: ObservableObject {
     /// Lesart des Schutzzustands für Übersicht, Statusobjekt und Bauteil-Ansicht. Es fliessen nur Werte ein, die das
     /// Modell nach einer bestätigten Änderung übernommen hat: eine abgelehnte Passworteingabe ändert die Darstellung nicht.
     /// Wechselt die Sprache; die Oberfläche baut sich danach neu auf.
+    static let installedKey = "PolewardInstalled"
+
     func setLanguage(_ language: AppLanguage) {
         guard language != self.language else { return }
         AppLanguage.choose(language)
@@ -160,6 +162,15 @@ final class AppModel: ObservableObject {
         adopt(boot.state)
         do {
             credentialExists = try await vault.exists()
+            // Der Schlüsselbund überlebt das Löschen der App. Nach einer frischen Installation beginnt jeder ohne Passwort:
+            // ein übrig gebliebenes wird entfernt, solange auf diesem Stand noch nichts eingerichtet ist.
+            if !UserDefaults.standard.bool(forKey: AppModel.installedKey) {
+                if credentialExists, !boot.state.policy.adminInitialized {
+                    try await vault.wipe()
+                    credentialExists = false
+                }
+                UserDefaults.standard.set(true, forKey: AppModel.installedKey)
+            }
             resetPossibleAt = try await vault.resetPossibleAt()
             if boot.state.policy.adminInitialized {
                 applyShields(boot.state)
@@ -332,18 +343,18 @@ final class AppModel: ObservableObject {
         }
         credentialExists = true
         next.policy.adminInitialized = true
-        next.policy.paused = false
+        // Das Passwort allein sperrt noch nichts: der Schutz beginnt mit «ACTIVATE Protection» in der Übersicht.
+        next.policy.paused = true
         next.policy.preventAppRemoval = true
         next.policy.releasedUntil = nil
-        next.policy.protectedSince = Date()
         try await commit(next, authenticated: true)
         log(reinstalled ? L("Poleward was set up again with the existing password. An earlier state on this device was lost or the app was reinstalled.", "Poleward wurde mit dem bestehenden Passwort neu eingerichtet. Ein früherer Stand auf diesem Gerät ging verloren oder die App wurde neu installiert.")
-                        : L("Poleward has been set up. All blocks are active.", "Poleward wurde eingerichtet. Alle Sperren sind aktiv."), level: reinstalled ? .warning : .info)
+                        : L("A password was set. Protection starts with “ACTIVATE Protection”.", "Ein Passwort wurde festgelegt. Der Schutz beginnt mit «ACTIVATE Protection»."), level: reinstalled ? .warning : .info)
     }
 
     /// `minutes == nil` gibt unbegrenzt frei, bis jemand wieder sperrt.
     func setReleased(_ released: Bool, password: String, minutes: Int? = nil) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         if released {
             if let minutes, minutes < ReleaseScheduler.minimumMinutes {
                 throw OmenError.message(L("The shortest unlock lasts \(ReleaseScheduler.minimumMinutes) minutes.", "Die kürzeste Freigabe dauert \(ReleaseScheduler.minimumMinutes) Minuten."))
@@ -368,7 +379,7 @@ final class AppModel: ObservableObject {
     }
 
     func setAppRemovalProtection(_ enabled: Bool, password: String) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         if !enabled { try await verify(password) }
         next.policy.preventAppRemoval = enabled
         try await commit(next, authenticated: !enabled)
@@ -386,13 +397,32 @@ final class AppModel: ObservableObject {
         log(L("The trusted person's password was changed.", "Das Passwort der Vertrauensperson wurde geändert."), level: .warning)
     }
 
+    /// Entfernt das Passwort nach geprüfter Eingabe. Der Schutz endet, eigene Sperren bleiben gespeichert,
+    /// und Poleward steht wieder am Anfang: ohne Passwort, bis ein neues festgelegt wird.
+    func removePassword(_ password: String) async throws {
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("No password has been set yet.", "Es ist noch kein Passwort festgelegt.")) }
+        try await verify(password)
+        log(L("The password was removed. Protection is off until a new password is set and protection is activated.",
+              "Das Passwort wurde entfernt. Der Schutz ist aus, bis ein neues Passwort festgelegt und der Schutz aktiviert wird."), level: .warning)
+        next.policy.adminInitialized = false
+        next.policy.setupCompleted = false
+        next.policy.paused = false
+        next.policy.releasedUntil = nil
+        next.policy.protectedSince = nil
+        try await commit(next, authenticated: true)
+        ReleaseScheduler.cancel()
+        try await vault.wipe()
+        credentialExists = false
+        resetPossibleAt = nil
+    }
+
     /// Prüft das Passwort, ohne etwas zu ändern.
     func checkPassword(_ password: String) async throws { try await verify(password) }
 
     /// Ultimate Lock: ersetzt das Passwort durch einen zufälligen 12-stelligen Code, der nirgends angezeigt oder gespeichert wird,
     /// und schaltet alle Sperren ein. Zurück führt nur das Zurücksetzen mit Wartefrist.
     func ultimateLock(current: String) async throws {
-        guard let state, state.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard let state, state.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         let code: String = (0..<12).map { _ in String(Int.random(in: 0...9)) }.joined()
         do { try await vault.changePassword(old: current, new: code) }
         catch {
@@ -435,7 +465,7 @@ final class AppModel: ObservableObject {
     }
 
     func addApps(_ selection: FamilyActivitySelection, essential: Bool) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         guard selection.categoryTokens.isEmpty, selection.webDomainTokens.isEmpty, !selection.applicationTokens.isEmpty else {
             throw OmenError.message(L("Please choose single apps. Whole categories may contain apps you need.", "Bitte einzelne Apps auswählen. Ganze Kategorien enthalten möglicherweise Pflicht-Apps."))
         }
@@ -459,7 +489,7 @@ final class AppModel: ObservableObject {
 
     /// Eine gesperrte App freizugeben schwächt den Schutz und braucht das Passwort. Pflicht-Apps lassen sich frei streichen.
     func removeApp(_ token: ApplicationToken, essential: Bool, password: String) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         if essential {
             var required = try tokens(next.essentialApps)
             required.remove(token)
@@ -496,7 +526,7 @@ final class AppModel: ObservableObject {
 
     /// Sperrt Apps aus dem Katalog beim Namen. Braucht den Bildschirmzeit-Zugriff, aber kein Passwort.
     func blockBundles(_ bundles: [String]) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         guard AuthorizationCenter.shared.authorizationStatus == .approved else {
             throw OmenError.message(L("App access is missing. Please allow Screen Time for Poleward.", "App-Zugriff fehlt. Bitte Bildschirmzeit für Poleward erlauben."))
         }
@@ -509,7 +539,7 @@ final class AppModel: ObservableObject {
 
     /// Gibt eine beim Namen gesperrte App wieder frei. Braucht das Passwort der Vertrauensperson.
     func unblockBundle(_ bundle: String, password: String) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         try await verify(password)
         next.policy.blockedBundles.removeAll { $0 == bundle }
         try await commit(next, authenticated: true)
@@ -517,7 +547,7 @@ final class AppModel: ObservableObject {
     }
 
     func removeWebsite(_ domain: String, password: String) async throws {
-        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard var next = state, next.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         try await verify(password)
         next.policy.manualDomains.removeAll { $0 == domain }
         try await commit(next, authenticated: true)
@@ -526,7 +556,7 @@ final class AppModel: ObservableObject {
 
     /// Lädt alle Safari-Regeln neu, ohne den Bestand zu ändern.
     func reloadSafari() async throws {
-        guard let state, state.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard let state, state.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         try await commit(state, authenticated: false, force: true)
         message = confirmedSlots.count == slots.count
             ? L("Safari has applied all Poleward rules again.", "Safari hat alle Poleward-Regeln neu übernommen.")
@@ -543,7 +573,7 @@ final class AppModel: ObservableObject {
 
     /// Übernimmt einen neuen Grundbestand. Bisherige Einträge bleiben erhalten, auch wenn die Quelle sie streicht.
     private func applyBaseline(_ incoming: Baseline) async throws -> Bool {
-        guard let current = state, current.policy.adminInitialized else { throw OmenError.message(L("Set up together first.", "Zuerst gemeinsam einrichten.")) }
+        guard let current = state, current.policy.adminInitialized else { throw OmenError.message(L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.")) }
         journal?.setListCheck(Date())
         lastListCheck = journal?.file.lastListCheck
         guard incoming.sourceVersion != current.baseline.sourceVersion else { return false }

@@ -24,7 +24,13 @@ struct HomeView: View {
         Group {
             if let state = model.state, let snapshot = model.snapshot() {
                 HomeContent(snapshot: snapshot, figures: figures(state),
-                            relock: { model.run { try await model.setReleased(false, password: "") } },
+                            relock: {
+                                model.run {
+                                    // Ohne Bildschirmzeit-Zugriff greifen die Sperren nicht: iOS fragt hier einmal nach.
+                                    if !model.appAccess { try? await model.authorizeApps() }
+                                    try await model.setReleased(false, password: "")
+                                }
+                            },
                             release: { password, minutes in
                                 model.run { try await model.setReleased(true, password: password, minutes: minutes) }
                             },
@@ -32,7 +38,9 @@ struct HomeView: View {
                             reloadSafari: { model.run { try await model.reloadSafari() } },
                             openSafari: { SafariSettingsLink.openOrSettings() },
                             allowScreenTime: { model.run { try await model.authorizeApps() } },
-                            busy: model.busy)
+                            busy: model.busy,
+                            passwordMissing: { model.message = L("Please set a password first.", "Bitte lege zuerst ein Passwort fest.") },
+                            passwordExists: model.credentialExists)
             } else {
                 OmenTheme.graphite.ignoresSafeArea()
             }
@@ -71,6 +79,14 @@ struct HomeContent: View {
     var allowScreenTime: () -> Void = {}
     /// true, während Poleward arbeitet: das Schaubild zeigt den Sog.
     var busy: Bool = false
+    /// Wird ausgelöst, wenn jemand den Schutz aktivieren will, bevor ein Passwort festgelegt ist.
+    var passwordMissing: () -> Void = {}
+    /// true, wenn auf diesem iPhone bereits ein Passwort liegt, der Stand aber noch nicht eingerichtet ist.
+    var passwordExists: Bool = false
+    /// Das Fenster zum Festlegen des Passworts.
+    @State private var settingPassword = false
+    /// Die Anleitung für den ersten Start.
+    @State private var guiding = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Im Zeichen angewähltes Bauteil. Reine Darstellung, kein Zustand des Schutzes.
     @State private var selected: String? = nil
@@ -93,6 +109,10 @@ struct HomeContent: View {
                 }
                 tiles.staggered(4, shown: appeared)
                 partsCard.staggered(5, shown: appeared)
+                // Ohne Passwort beginnt nichts: der Knopf dafür fällt bewusst auf.
+                if snapshot.phase == .setup {
+                    SetPasswordButton { settingPassword = true }.staggered(6, shown: appeared)
+                }
                 quietLinks.staggered(7, shown: appeared)
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
@@ -104,7 +124,14 @@ struct HomeContent: View {
         .onAppear {
             appeared = true
             celebrateIfDue()
+            // Wer neu ist, sieht einmal, welche Knöpfe wozu da sind.
+            if snapshot.phase == .setup, !UserDefaults.standard.bool(forKey: GuideView.seenKey) {
+                UserDefaults.standard.set(true, forKey: GuideView.seenKey)
+                guiding = true
+            }
         }
+        .sheet(isPresented: $settingPassword) { SetPasswordSheet(existing: passwordExists) }
+        .sheet(isPresented: $guiding) { GuideView { guiding = false } }
         .onChange(of: figures.days) { _, _ in celebrateIfDue() }
         // Sperren und Pausieren spürt man in der Hand.
         .sensoryFeedback(.impact(weight: .heavy), trigger: snapshot.canRelock)
@@ -155,12 +182,15 @@ struct HomeContent: View {
     private var headline: some View {
         let colour = OmenTheme.color(snapshot.tone)
         return VStack(spacing: 10) {
-            Text(snapshot.callToAction)
-                .font(.system(.title2, design: .rounded).weight(.heavy))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(OmenTheme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            // Während einer Pause sagt der Knopf darüber schon alles: dann rücken Feld und Erklärung nach oben.
+            if !snapshot.canRelock {
+                Text(snapshot.callToAction)
+                    .font(.system(.title2, design: .rounded).weight(.heavy))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(OmenTheme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
             Label {
                 Text(snapshot.headline)
             } icon: {
@@ -225,19 +255,20 @@ struct HomeContent: View {
     // MARK: Sperren und Pausieren
 
     @ViewBuilder private var mainAction: some View {
-        if snapshot.canRelock {
-            Button(action: relock) {
-                Label(L("Turn protection back on", "Schutz wieder aktivieren"), systemImage: "lock.fill").font(.headline)
-                    .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
-            }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16))
-        } else if snapshot.phase == .locked {
+        if snapshot.phase == .locked {
             Button { releasing = true } label: {
-                Label(L("Pause protection", "Schutz pausieren"), systemImage: "lock.open").font(.headline)
+                Label(L("DEACTIVATE Protection", "Schutz DEAKTIVIEREN"), systemImage: "lock.open").font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
             .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 16))
             .accessibilityHint(L("Asks for the trusted person's password and the duration.", "Fragt nach dem Passwort der Vertrauensperson und der Dauer."))
+        } else {
+            // Ohne Passwort gibt es nichts zu aktivieren: dann erklärt eine Meldung den ersten Schritt.
+            Button(action: snapshot.canRelock ? relock : passwordMissing) {
+                Label(L("ACTIVATE Protection", "Schutz AKTIVIEREN"), systemImage: "lock.fill").font(.headline)
+                    .foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16))
         }
     }
 
@@ -308,7 +339,7 @@ struct HomeContent: View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 4) {
                 NavigationLink { PasswordView() } label: { quiet(L("Change password", "Passwort ändern")) }
-                NavigationLink { HandoverView() } label: { quiet(L("Remove password: new trusted person", "Passwort entfernen: neue Vertrauensperson")) }
+                NavigationLink { RemovePasswordView() } label: { quiet(L("Remove password", "Passwort entfernen")) }
                 NavigationLink { UltimateLockView() } label: {
                     HStack {
                         Image(systemName: "dice.fill").foregroundStyle(GoldenDie.gold)

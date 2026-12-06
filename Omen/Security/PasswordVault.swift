@@ -15,10 +15,11 @@ struct PasswordRecord: Codable {
 protocol CredentialStorage {
     func read() throws -> Data?
     func write(_ data: Data) throws
+    func delete() throws
 }
 
 struct KeychainCredentialStorage: CredentialStorage {
-    private var query: [String: Any] {
+    fileprivate var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: "Omen.Administration.v1",
          kSecAttrAccount as String: "trusted-person",
@@ -40,6 +41,15 @@ struct KeychainCredentialStorage: CredentialStorage {
             let added = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
             guard added == errSecSuccess else { throw OmenError.message(L("The password could not be saved to the keychain (\(added)).", "Passwort konnte nicht im Schlüsselbund gespeichert werden (\(added)).")) }
         } else if status != errSecSuccess { throw OmenError.message(L("Keychain error (\(status)).", "Schlüsselbund-Fehler (\(status)).")) }
+    }
+}
+
+extension KeychainCredentialStorage {
+    func delete() throws {
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw OmenError.message(L("Keychain error (\(status)).", "Schlüsselbund-Fehler (\(status))."))
+        }
     }
 }
 
@@ -72,6 +82,9 @@ actor PasswordVault {
               (0...100).contains(record.failures) else { throw OmenError.message(L("Invalid keychain entry.", "Ungültiger Schlüsselbundeintrag.")) }
         return record
     }
+
+    /// Entfernt das gespeicherte Passwort ohne Prüfung. Nur für eine frische Installation und nach einer bereits geprüften Eingabe.
+    func wipe() throws { try storage.delete() }
 
     func createPassword(_ password: String, initialized: Bool) throws {
         guard !initialized, try !exists() else { throw OmenError.message(L("Poleward is already set up.", "Die Verwaltung ist bereits eingerichtet.")) }

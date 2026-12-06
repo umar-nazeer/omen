@@ -5,6 +5,7 @@ final class MemoryCredentials: CredentialStorage {
     var data: Data?
     func read() throws -> Data? { data }
     func write(_ data: Data) throws { self.data = data }
+    func delete() throws { data = nil }
 }
 
 final class PasswordAndStorageTests: XCTestCase {

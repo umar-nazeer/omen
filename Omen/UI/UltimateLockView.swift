@@ -40,8 +40,7 @@ struct UltimateLockView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var password = ""
-    @State private var faces: [Int] = [6, 5]
-    @State private var spins: [Double] = [0, 0]
+    @State private var poses: [DiePose] = [DiePose(value: 6), DiePose(value: 5)]
     @State private var rolls = 0
     @State private var asking = false
 
@@ -88,23 +87,39 @@ struct UltimateLockView: View {
         .onDisappear { password = "" }
     }
 
-    /// Zwei Würfel, die leicht schweben und sich beim Antippen überschlagen.
+    /// Zwei Würfel im Raum: sie schweben leicht und überschlagen sich beim Antippen um beide Achsen.
     private var dice: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            let time: Double = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-            HStack(spacing: 28) {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
+            let now: Date = timeline.date
+            let time: Double = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+            HStack(spacing: 44) {
                 ForEach(0..<2, id: \.self) { index in
-                    let lift: Double = 7 * sin(time * 1.3 + Double(index) * 1.9)
-                    let lean: Double = 5 * sin(time * 0.8 + Double(index) * 2.6)
-                    Button { roll(index) } label: { GoldenDie(face: faces[index]) }
-                        .buttonStyle(.plain)
-                        .rotation3DEffect(.degrees(spins[index]), axis: (x: 1, y: index == 0 ? 1 : -1, z: 0.2))
-                        .rotationEffect(.degrees(lean))
-                        .offset(y: CGFloat(lift))
-                        .accessibilityLabel(L("Die", "Würfel"))
+                    let pose: DiePose = poses[index]
+                    let progress: Double = pose.progress(at: now)
+                    let eased: Double = 1 - pow(1 - progress, 3)
+                    let sway: Double = Double(index) * 1.9
+                    let pitch: Double = pose.fromPitch + (pose.toPitch - pose.fromPitch) * eased + 0.07 * sin(time * 1.1 + sway)
+                    let yaw: Double = pose.fromYaw + (pose.toYaw - pose.fromYaw) * eased + 0.09 * sin(time * 0.8 + sway)
+                    let jump: Double = sin(Double.pi * progress)
+                    let lift: Double = -52 * jump + 6 * sin(time * 1.3 + sway)
+                    Button { roll(index) } label: {
+                        ZStack {
+                            // Schatten am Boden: wird kleiner und blasser, wenn der Würfel hochspringt.
+                            Ellipse().fill(GoldenDie.gold.opacity(0.22 - 0.12 * jump))
+                                .frame(width: 92 - 30 * CGFloat(jump), height: 16)
+                                .blur(radius: 9)
+                                .offset(y: 78)
+                            Die3D(pitch: pitch, yaw: yaw, time: time, seed: sway)
+                                .offset(y: CGFloat(lift))
+                        }
+                        .frame(width: 130, height: 170)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("Die", "Würfel"))
                 }
             }
-            .frame(height: 170)
+            .frame(height: 190)
         }
     }
 
@@ -116,10 +131,10 @@ struct UltimateLockView: View {
     }
 
     private func roll(_ index: Int) {
-        withAnimation(.spring(response: 0.7, dampingFraction: 0.55)) {
-            spins[index] += 720
-            faces[index] = Int.random(in: 1...6)
-        }
+        var next: Int = Int.random(in: 1...6)
+        // Ein Wurf soll sichtbar etwas ändern: dieselbe Augenzahl zweimal wirkt wie ein Hänger.
+        if next == poses[index].value { next = next % 6 + 1 }
+        poses[index].roll(to: next, direction: index == 0 ? 1 : -1, now: Date())
         rolls += 1
     }
 
@@ -163,54 +178,181 @@ struct UltimateLockView: View {
     }
 }
 
-/// Neue Vertrauensperson: Das bisherige Passwort wird geprüft, dann legt die neue Person ihr eigenes fest.
-/// Die Sperren bleiben dabei durchgehend aktiv.
-struct HandoverView: View {
+/// Passwort entfernen: nach geprüfter Eingabe steht Poleward wieder am Anfang, ohne Passwort.
+struct RemovePasswordView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @State private var old = ""
-    @State private var new = ""
-    @State private var confirmation = ""
-    @State private var removed = false
+    @State private var password = ""
 
     var body: some View {
         Form {
-            if !removed {
-                Section {
-                    SecureField(L("Current password", "Bisheriges Passwort"), text: $old)
-                    Button(L("Remove password", "Passwort entfernen"), role: .destructive) {
-                        let current: String = old
-                        model.run {
-                            try await model.checkPassword(current)
-                            removed = true
-                        }
-                    }.disabled(old.isEmpty)
-                } header: { Text(L("Step 1 of 2", "Schritt 1 von 2")) } footer: {
-                    Text(L("The current trusted person enters their password one last time. After that a new person takes over.",
-                           "Die bisherige Vertrauensperson gibt ihr Passwort ein letztes Mal ein. Danach übernimmt eine neue Person."))
-                }
-            } else {
-                Section {
-                    SecureField(L("New password", "Neues Passwort"), text: $new)
-                    SecureField(L("Repeat new password", "Neues Passwort wiederholen"), text: $confirmation)
-                    Button(L("Set a password", "Passwort festlegen")) {
-                        let previous: String = old, next: String = new, repeatValue: String = confirmation
-                        clear()
-                        model.run {
-                            try await model.changePassword(old: previous, new: next, confirmation: repeatValue)
-                            model.message = L("The new trusted person has taken over.", "Die neue Vertrauensperson hat übernommen.")
-                        }
-                    }.disabled(new.isEmpty || confirmation.isEmpty)
-                } header: { Text(L("Step 2 of 2", "Schritt 2 von 2")) } footer: {
-                    Text(L("Hand the iPhone to your new trusted person. They set the password and keep it. At least 12 characters. All blocks stay active the whole time.",
-                           "Gib das iPhone deiner neuen Vertrauensperson. Sie legt das Passwort fest und behält es. Mindestens 12 Zeichen. Alle Sperren bleiben die ganze Zeit aktiv."))
-                }
+            Section {
+                SecureField(L("Current password", "Bisheriges Passwort"), text: $password)
+                Button(L("Remove password", "Passwort entfernen"), role: .destructive) {
+                    let current: String = password
+                    password = ""
+                    model.run {
+                        try await model.removePassword(current)
+                        model.message = L("The password has been removed. Protection is off. Set a new password in the overview to start again.",
+                                          "Das Passwort wurde entfernt. Der Schutz ist aus. Lege in der Übersicht ein neues Passwort fest, um wieder zu beginnen.")
+                    }
+                    dismiss()
+                }.disabled(password.isEmpty)
+            } footer: {
+                Text(L("This ends the protection at once: everything opens again. Your own websites and apps stay saved. Afterwards the button “Set Password to activate Poleward” appears in the overview, and a new trusted person can take over.",
+                       "Das beendet den Schutz sofort: alles ist wieder offen. Deine eigenen Websites und Apps bleiben gespeichert. Danach erscheint in der Übersicht der Knopf «Set Password to activate Poleward», und eine neue Vertrauensperson kann übernehmen."))
             }
         }
-        .navigationTitle(L("New trusted person", "Neue Vertrauensperson"))
-        .onDisappear { clear() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { clear() } }
+        .navigationTitle(L("Remove password", "Passwort entfernen"))
+        .onDisappear { password = "" }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { password = "" } }
+    }
+}
+
+/// Der auffällige Knopf in der Übersicht, solange kein Passwort festgelegt ist.
+struct SetPasswordButton: View {
+    var action: () -> Void
+    @State private var glowing = false
+    @State private var pressed = false
+
+    var body: some View {
+        let gold = GoldenDie.gold
+        Button {
+            // Erst die Bewegung, dann das Fenster.
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { pressed = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                pressed = false
+                action()
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: pressed ? "lock.fill" : "lock.open.fill").font(.title3.weight(.bold))
+                    .rotationEffect(.degrees(pressed ? 360 : 0))
+                Text(L("Set Password to activate Poleward", "Passwort festlegen, um Poleward zu aktivieren"))
+                    .font(.headline).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Color.black)
+            .padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 60)
+            .background(LinearGradient(colors: [gold, Color(red: 1.0, green: 0.62, blue: 0.2)], startPoint: .leading, endPoint: .trailing),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(glowing ? 0.7 : 0.2), lineWidth: 1.5) }
+            .shadow(color: gold.opacity(glowing ? 0.75 : 0.25), radius: glowing ? 22 : 8)
+            .scaleEffect(pressed ? 0.94 : (glowing ? 1.015 : 1))
+        }
+        .buttonStyle(.plain)
+        .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { glowing = true } }
+    }
+}
+
+/// Fenster zum Festlegen des Passworts. Das Passwort allein sperrt noch nichts.
+struct SetPasswordSheet: View {
+    /// true, wenn auf diesem iPhone schon ein Passwort liegt: dann wird es nur noch einmal eingegeben.
+    var existing: Bool
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var confirmation = ""
+    @State private var arrived = false
+
+    var body: some View {
+        let gold = GoldenDie.gold
+        ScrollView {
+            VStack(spacing: 18) {
+                Image(systemName: "lock.shield.fill").font(.system(size: 58)).foregroundStyle(gold)
+                    .shadow(color: gold.opacity(0.7), radius: arrived ? 18 : 2)
+                    .scaleEffect(arrived ? 1 : 0.4).rotationEffect(.degrees(arrived ? 0 : -160))
+                Text(L("Set a password", "Passwort festlegen")).font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.white)
+                Text(existing
+                     ? L("This iPhone already has a Poleward password. Enter it once to continue.", "Auf diesem iPhone liegt bereits ein Poleward-Passwort. Gib es einmal ein, um weiterzumachen.")
+                     : L("Best: hand the iPhone to a person you trust. They choose the password and keep it. At least 12 characters.",
+                         "Am besten gibst du das iPhone einer Person, der du vertraust. Sie wählt das Passwort und behält es. Mindestens 12 Zeichen."))
+                    .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 10) {
+                    field(L("Password", "Passwort"), $password)
+                    if !existing { field(L("Repeat password", "Passwort wiederholen"), $confirmation) }
+                }
+                Button {
+                    let first: String = password, second: String = existing ? password : confirmation
+                    password = ""; confirmation = ""
+                    model.run {
+                        try await model.setup(password: first, confirmation: second)
+                        model.message = L("Password set. Now tap “ACTIVATE Protection” under the compass. Only then does the lock begin.",
+                                          "Passwort festgelegt. Tippe jetzt unter dem Kompass auf «Schutz AKTIVIEREN». Erst dann beginnt die Sperre.")
+                    }
+                    dismiss()
+                } label: {
+                    Text(L("Set password", "Passwort festlegen")).font(.headline).foregroundStyle(Color.black).frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).tint(gold)
+                .disabled(password.isEmpty || (!existing && confirmation.isEmpty))
+                Label(L("Next: activate the protection above, under the compass.", "Danach: Aktiviere den Schutz oben, unter dem Kompass."), systemImage: "arrow.up.circle.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(gold)
+            }
+            .padding(24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(OmenTheme.graphite.ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+        .presentationDetents([.large])
+        .onAppear { withAnimation(.spring(response: 0.7, dampingFraction: 0.6)) { arrived = true } }
+        .onDisappear { password = ""; confirmation = "" }
     }
 
-    private func clear() { old = ""; new = ""; confirmation = ""; removed = false }
+    private func field(_ title: String, _ text: Binding<String>) -> some View {
+        SecureField(title, text: text)
+            .textContentType(.newPassword).padding(14)
+            .background(OmenTheme.graphiteRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(GoldenDie.gold.opacity(0.35), lineWidth: 1) }
+    }
+}
+
+/// Anleitung für den ersten Start: welche Knöpfe es gibt und in welcher Reihenfolge sie zählen.
+struct GuideView: View {
+    static let seenKey = "PolewardGuideSeen"
+    var done: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                PolewardWordmark(size: 30).frame(maxWidth: .infinity)
+                Text(L("Three steps and the lock begins.", "Drei Schritte, dann beginnt die Sperre."))
+                    .font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
+                step(1, "lock.shield.fill", GoldenDie.gold, L("Set Password to activate Poleward", "Passwort festlegen"),
+                     L("The golden button in the overview, below the parts. Without a password nothing can be locked.",
+                       "Der goldene Knopf in der Übersicht, unter den Bauteilen. Ohne Passwort lässt sich nichts sperren."))
+                step(2, "lock.fill", OmenTheme.ice, L("ACTIVATE Protection", "Schutz AKTIVIEREN"),
+                     L("The button under the compass. From this moment everything is blocked. Before a password is set it only shows a message.",
+                       "Der Knopf unter dem Kompass. Ab diesem Moment ist alles gesperrt. Ohne Passwort zeigt er nur einen Hinweis."))
+                step(3, "safari.fill", OmenTheme.casino, L("Allow Screen Time, turn on Safari", "Bildschirmzeit erlauben, Safari einschalten"),
+                     L("iOS asks for Screen Time once. Then turn on the four Poleward extensions in Safari; the overview shows a button for it.",
+                       "iOS fragt einmal nach der Bildschirmzeit. Schalte danach die vier Poleward-Erweiterungen in Safari ein; die Übersicht zeigt dafür einen Knopf."))
+                Text(L("“DEACTIVATE Protection” and removing blocks always need the password. That is the point.",
+                       "«Schutz DEAKTIVIEREN» und das Entfernen von Sperren brauchen immer das Passwort. Genau darum geht es."))
+                    .font(.footnote).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+                Button(action: done) {
+                    Text(L("Got it", "Verstanden")).font(.headline).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).tint(OmenTheme.ice)
+            }
+            .padding(24)
+        }
+        .background(ZStack { OmenTheme.graphite; StarBackdrop() }.ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+        .presentationDetents([.large])
+    }
+
+    private func step(_ number: Int, _ symbol: String, _ colour: Color, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            ZStack {
+                Circle().fill(colour.opacity(0.18)).frame(width: 46, height: 46)
+                Image(systemName: symbol).font(.title3.weight(.bold)).foregroundStyle(colour)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(number). " + title).font(.headline).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
 }

@@ -23,24 +23,6 @@ struct RootView: View {
                     Text(error)
                     Text(L("The local Safari rules could not be loaded. Active website protection is not confirmed.", "Die lokalen Safari-Regeln konnten nicht geladen werden. Ein aktiver Website-Schutz ist nicht bestätigt."))
                 }.padding(28)
-            } else if let progress = model.setupProgress, let snapshot = model.snapshot(),
-                      model.needsSetup || (setupSeen && !setupAcknowledged) {
-                // Bis Passwort, Bildschirmzeit und alle Safari-Erweiterungen einmal stehen, bleibt Poleward bei der Einrichtung.
-                // Danach sperrt iOS die Schalter der Erweiterungen selbst; eine Lücke meldet dann die Übersicht.
-                OnboardingView(progress: progress, snapshot: snapshot,
-                               setPassword: { password, confirmation in model.run { try await model.setup(password: password, confirmation: confirmation) } },
-                               allowScreenTime: { model.run { try await model.authorizeApps() } },
-                               recheck: { Task { await model.refresh() } },
-                               openSafariSettings: {
-                                   Task { @MainActor in
-                                       if await SafariSettingsLink.open() { return }
-                                       if let url = URL(string: UIApplication.openSettingsURLString) { _ = await UIApplication.shared.open(url) }
-                                   }
-                               },
-                               directSafariLink: SafariSettingsLink.available,
-                               finish: { setupAcknowledged = true },
-                               started: progress.passwordSet)
-                    .onAppear { setupSeen = true }
             } else if model.state == nil {
                 OmenTheme.graphite.ignoresSafeArea()
             } else {
