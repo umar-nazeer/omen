@@ -185,8 +185,8 @@ struct HomeContent: View {
     private var headline: some View {
         let colour = OmenTheme.color(snapshot.tone)
         return VStack(spacing: 10) {
-            // Ohne aktiven Schutz sagt der Knopf darüber schon alles: dann rücken Feld und Erklärung nach oben.
-            if snapshot.phase == .locked {
+            // Der grosse Satz steht nur, wenn etwas zu tun ist. Ist der Schutz aus oder bestätigt, rückt das Statusfeld an seine Stelle.
+            if snapshot.phase == .locked, !snapshot.openParts.isEmpty {
                 Text(snapshot.callToAction)
                     .font(.system(.title2, design: .rounded).weight(.heavy))
                     .multilineTextAlignment(.center)
@@ -351,7 +351,7 @@ struct HomeContent: View {
                 if snapshot.phase != .setup {
                     NavigationLink { FactoryResetView() } label: { quiet(L("Factory Reset", "Factory Reset")) }
                 }
-                NavigationLink { JournalView() } label: { quiet(figures.warnings == 0 ? L("Log", "Protokoll") : L("Log (\(figures.warnings) warnings)", "Protokoll (\(figures.warnings) Warnungen)")) }
+                NavigationLink { JournalView() } label: { quiet("Logs") }
                 NavigationLink { LimitsView() } label: { quiet(L("Reach and privacy", "Reichweite und Datenschutz")) }
                 LanguageRow()
             }

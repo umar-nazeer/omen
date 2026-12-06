@@ -59,7 +59,7 @@ enum OmenTheme {
         switch id {
         case "1", "2": return "eye.slash.fill"
         case "3": return "suit.spade.fill"
-        case RulePlanner.personalSlot: return "textformat.abc"
+        case RulePlanner.personalSlot: return "magnifyingglass"
         case PartStatus.screenTimeID: return "hourglass"
         default: return "shield.fill"
         }

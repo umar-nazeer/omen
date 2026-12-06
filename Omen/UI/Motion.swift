@@ -97,18 +97,26 @@ struct StarBackdrop: View {
         }
     }
 
-    /// Ein ferner Planet mit Ring, kaum sichtbar, oben rechts.
+    /// Eine leuchtende Mondsichel oben rechts, mit weichem Schein, der langsam atmet.
     private static func drawPlanet(_ context: inout GraphicsContext, time: Double, width: Double, height: Double) {
         let centre = CGPoint(x: width * 0.84, y: height * 0.13 + 4 * sin(time * 0.07))
-        let radius: Double = 15
-        let body = CGRect(x: Double(centre.x) - radius, y: Double(centre.y) - radius, width: radius * 2, height: radius * 2)
-        let paint = Gradient(colors: [OmenTheme.screenTime.opacity(0.26), OmenTheme.words.opacity(0.07)])
-        context.fill(Path(ellipseIn: body), with: .linearGradient(paint, startPoint: CGPoint(x: body.minX, y: body.minY), endPoint: CGPoint(x: body.maxX, y: body.maxY)))
-        var ring = context
-        ring.translateBy(x: centre.x, y: centre.y)
-        ring.rotate(by: .degrees(-22))
-        let oval = CGRect(x: -radius * 2.1, y: -radius * 0.5, width: radius * 4.2, height: radius * 1.0)
-        ring.stroke(Path(ellipseIn: oval), with: .color(OmenTheme.ink.opacity(0.14)), lineWidth: 1.2)
+        let radius: Double = 19
+        let breath: Double = 0.8 + 0.2 * sin(time * 0.6)
+        let moon = Color(red: 1.0, green: 0.97, blue: 0.86)
+        // Schein um die Sichel.
+        let halo = Gradient(colors: [moon.opacity(0.22 * breath), moon.opacity(0.06 * breath), moon.opacity(0)])
+        let glow = CGRect(x: Double(centre.x) - radius * 3.2, y: Double(centre.y) - radius * 3.2, width: radius * 6.4, height: radius * 6.4)
+        context.fill(Path(ellipseIn: glow), with: .radialGradient(halo, center: centre, startRadius: 0, endRadius: CGFloat(radius * 3.2)))
+        // Sichel: eine volle Scheibe, aus der eine zweite, nach rechts oben versetzte Scheibe ausgeschnitten wird.
+        let disc = CGRect(x: Double(centre.x) - radius, y: Double(centre.y) - radius, width: radius * 2, height: radius * 2)
+        let cutRadius: Double = radius * 0.86
+        let cut = CGRect(x: Double(centre.x) + radius * 0.34 - cutRadius, y: Double(centre.y) - radius * 0.14 - cutRadius,
+                         width: cutRadius * 2, height: cutRadius * 2)
+        context.drawLayer { layer in
+            layer.fill(Path(ellipseIn: disc), with: .color(moon.opacity(0.78 * breath)))
+            layer.blendMode = .destinationOut
+            layer.fill(Path(ellipseIn: cut), with: .color(Color.black))
+        }
     }
 
     /// Sternschnuppe: etwa alle sieben Sekunden zieht eine kurze Spur über den Himmel, jedes Mal an einem anderen Ort.
