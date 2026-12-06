@@ -2,14 +2,9 @@
 # Zeigt Aussehen und Aufbau. Sperren und Safari-Filter arbeiten im Simulator nicht.
 name: Bildschirmfotos
 
+# Läuft nur noch von Hand: Mac-Minuten zählen bei GitHub zehnfach.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "Omen/UI/**"
-      - "Omen/Core/**"
-      - "Omen/App/OmenApp.swift"
-      - ".github/workflows/bilder.yml"
 
 concurrency:
   group: bilder-${{ github.ref }}
