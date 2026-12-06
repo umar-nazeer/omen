@@ -446,18 +446,15 @@ struct UltimateLockLabel: View {
 
     var body: some View {
         let red: Color = OmenTheme.porn
+        // Gleicher Aufbau wie der Passwort-Knopf darüber, nur in Rot.
         HStack(spacing: 12) {
             Image(systemName: "dice.fill").font(.title3.weight(.bold))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Ultimate Lock").font(.headline)
-                Text(L("No trusted person? Poleward sets a password nobody knows.", "Keine Vertrauensperson? Poleward legt ein Passwort fest, das niemand kennt."))
-                    .font(.caption).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            }
+            Text("Ultimate Lock")
+                .font(.headline).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.bold))
         }
         .foregroundStyle(Color.white)
-        .padding(.horizontal, 18).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 60)
+        .padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 60)
         .background(LinearGradient(colors: [red, Color(red: 0.62, green: 0.05, blue: 0.12)], startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(glowing ? 0.7 : 0.2), lineWidth: 1.5) }

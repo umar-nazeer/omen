@@ -48,11 +48,7 @@ struct HomeView: View {
         .navigationTitle(L("Overview", "Übersicht")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    PolewardWordmark(size: 18)
-                    Text("by Umar Qureshi Nazeer").font(.system(size: 9, weight: .medium)).foregroundStyle(OmenTheme.steel)
-                }
-                .accessibilityElement(children: .combine)
+                PolewardWordmark(size: 20)
             }
         }
     }

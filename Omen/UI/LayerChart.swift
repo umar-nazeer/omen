@@ -26,14 +26,8 @@ struct LayerChart: View {
     static let hub: CGFloat = 36
 
     /// Mitte eines Knotens relativ zur Bildmitte, in Einheiten des Schaubilds. Der erste Knoten steht oben.
-    /// Bei fünf Bauteilen sitzen die Knoten dort, wo ihre Farbe im Logo liegt: Wort-Filter (blau) oben links,
-    /// Bildschirmzeit (violett) oben rechts, Pornografie (rot, zwei Knoten) unten rechts, Casino (grün) unten links.
-    static let logoAngles: [Double] = [20, 70, 135, -135, -45]
-
     static func centre(_ index: Int, of count: Int) -> CGPoint {
-        let degrees: Double = count == logoAngles.count && logoAngles.indices.contains(index)
-            ? logoAngles[index] : -90 + Double(index) * 360 / Double(max(1, count))
-        let angle: Double = degrees * Double.pi / 180
+        let angle: Double = (-90 + Double(index) * 360 / Double(max(1, count))) * Double.pi / 180
         return CGPoint(x: orbit * CGFloat(cos(angle)), y: orbit * CGFloat(sin(angle)))
     }
 
