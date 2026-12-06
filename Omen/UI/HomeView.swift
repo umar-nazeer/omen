@@ -48,7 +48,11 @@ struct HomeView: View {
         .navigationTitle(L("Overview", "Übersicht")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                PolewardWordmark(size: 20)
+                VStack(spacing: 0) {
+                    PolewardWordmark(size: 18)
+                    Text("by Umar Qureshi Nazeer").font(.system(size: 9, weight: .medium)).foregroundStyle(OmenTheme.steel)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -112,6 +116,9 @@ struct HomeContent: View {
                 // Ohne Passwort beginnt nichts: der Knopf dafür fällt bewusst auf.
                 if snapshot.phase == .setup {
                     SetPasswordButton { settingPassword = true }.staggered(6, shown: appeared)
+                    // Ultimate Lock ist der zweite Weg zum Passwort: Poleward wählt es selbst.
+                    NavigationLink { UltimateLockView() } label: { UltimateLockLabel() }
+                        .buttonStyle(.plain).staggered(7, shown: appeared)
                 }
                 quietLinks.staggered(7, shown: appeared)
             }
@@ -182,8 +189,8 @@ struct HomeContent: View {
     private var headline: some View {
         let colour = OmenTheme.color(snapshot.tone)
         return VStack(spacing: 10) {
-            // Während einer Pause sagt der Knopf darüber schon alles: dann rücken Feld und Erklärung nach oben.
-            if !snapshot.canRelock {
+            // Ohne aktiven Schutz sagt der Knopf darüber schon alles: dann rücken Feld und Erklärung nach oben.
+            if snapshot.phase == .locked {
                 Text(snapshot.callToAction)
                     .font(.system(.title2, design: .rounded).weight(.heavy))
                     .multilineTextAlignment(.center)
@@ -279,9 +286,9 @@ struct HomeContent: View {
     private var tiles: some View {
         let columns = dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
         return LazyVGrid(columns: columns, spacing: 10) {
-            tile(figures.domains, L("pornography websites blocked", "Pornografie-Websites gesperrt"), OmenTheme.porn)
-            tile(figures.casinoDomains, L("casino websites blocked", "Casino-Websites gesperrt"), OmenTheme.casino)
-            tile(figures.wordRules, L("word filter rules active", "Wortfilter-Regeln aktiv"), OmenTheme.words)
+            tile(figures.domains, L("pornography websites blocked automatically", "Pornografie-Websites automatisch gesperrt"), OmenTheme.porn)
+            tile(figures.casinoDomains, L("casino websites blocked automatically", "Casino-Websites automatisch gesperrt"), OmenTheme.casino)
+            tile(figures.wordRules, L("word filter rules applied automatically", "Wortfilter-Regeln automatisch aktiv"), OmenTheme.words)
             tile(figures.manualDomains + figures.apps,
                  L("own blocks: \(figures.manualDomains) ", "eigene Sperren: \(figures.manualDomains) ") + (figures.manualDomains == 1 ? "Website" : "Websites")
                     + ", \(figures.apps) " + (figures.apps == 1 ? "App" : "Apps"), OmenTheme.screenTime)
@@ -345,14 +352,8 @@ struct HomeContent: View {
                 if snapshot.phase == .setup {
                     Button { settingPassword = true } label: { quiet(L("Add password", "Passwort hinzufügen")) }.buttonStyle(.plain)
                 }
-                NavigationLink { UltimateLockView() } label: {
-                    HStack {
-                        Image(systemName: "dice.fill").foregroundStyle(OmenTheme.porn)
-                        Text("Ultimate Lock").font(.footnote.weight(.semibold)).foregroundStyle(OmenTheme.porn)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(OmenTheme.line).accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44).contentShape(Rectangle())
+                if snapshot.phase != .setup {
+                    NavigationLink { FactoryResetView() } label: { quiet(L("Factory Reset", "Factory Reset")) }
                 }
                 NavigationLink { JournalView() } label: { quiet(figures.warnings == 0 ? L("Log", "Protokoll") : L("Log (\(figures.warnings) warnings)", "Protokoll (\(figures.warnings) Warnungen)")) }
                 NavigationLink { LimitsView() } label: { quiet(L("Reach and privacy", "Reichweite und Datenschutz")) }

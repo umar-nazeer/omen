@@ -75,8 +75,8 @@ struct UltimateLockView: View {
                                       "Poleward zieht einen zufälligen 12-stelligen Code und macht ihn zum Passwort. Er wird nie angezeigt."))
                     point("lock.fill", L("Everything you have set is blocked at once. Deactivating, unlocking and removing blocks are no longer possible.",
                                          "Alles, was du eingestellt hast, wird sofort gesperrt. Deaktivieren, Freigeben und Sperren entfernen gehen nicht mehr."))
-                    point("clock.arrow.circlepath", L("The only way back: request a password reset under “Change password” and wait 7 days.",
-                                                      "Der einzige Weg zurück: unter «Passwort ändern» das Zurücksetzen anfragen und 7 Tage warten."))
+                    point("clock.arrow.circlepath", L("The only way back: “Factory Reset” under “More settings”, with 7 days of waiting.",
+                                                      "Der einzige Weg zurück: «Factory Reset» unter «Weitere Einstellungen», mit 7 Tagen Wartefrist."))
                 }
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
@@ -202,8 +202,8 @@ struct UltimateLockView: View {
         return VStack(spacing: 18) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 54)).foregroundStyle(red)
             Text(L("Are you sure?", "Bist du sicher?")).font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.white)
-            Text(L("Once you activate this, there is no way back. Nobody will know the password, not even you. Everything you set stays blocked. The only exit is the password reset with a waiting period of 7 days.",
-                   "Wenn du das aktivierst, gibt es kein Zurück mehr. Niemand kennt das Passwort, auch du nicht. Alles, was du eingestellt hast, bleibt gesperrt. Der einzige Ausweg ist das Zurücksetzen des Passworts mit 7 Tagen Wartefrist."))
+            Text(L("Once you activate this, there is no way back. Nobody will know the password, not even you. Everything you set stays blocked. The only exit is the Factory Reset with a waiting period of 7 days.",
+                   "Wenn du das aktivierst, gibt es kein Zurück mehr. Niemand kennt das Passwort, auch du nicht. Alles, was du eingestellt hast, bleibt gesperrt. Der einzige Ausweg ist der Factory Reset mit 7 Tagen Wartefrist."))
                 .font(.body).multilineTextAlignment(.center).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
             Text(L("Your level up can begin today.", "Dein Level-up kann heute beginnen."))
                 .font(.headline).multilineTextAlignment(.center).foregroundStyle(GoldenDie.gold)
@@ -437,5 +437,74 @@ struct PulsingActionLabel: View {
             .shadow(color: Color.white.opacity(glowing ? 0.7 : 0.2), radius: glowing ? 22 : 8)
             .scaleEffect(glowing ? 1.015 : 1)
             .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { glowing = true } }
+    }
+}
+
+/// Roter Zwilling des Passwort-Knopfs: führt zu Ultimate Lock.
+struct UltimateLockLabel: View {
+    @State private var glowing = false
+
+    var body: some View {
+        let red: Color = OmenTheme.porn
+        HStack(spacing: 12) {
+            Image(systemName: "dice.fill").font(.title3.weight(.bold))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ultimate Lock").font(.headline)
+                Text(L("No trusted person? Poleward sets a password nobody knows.", "Keine Vertrauensperson? Poleward legt ein Passwort fest, das niemand kennt."))
+                    .font(.caption).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.bold))
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 18).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 60)
+        .background(LinearGradient(colors: [red, Color(red: 0.62, green: 0.05, blue: 0.12)], startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(glowing ? 0.7 : 0.2), lineWidth: 1.5) }
+        .shadow(color: red.opacity(glowing ? 0.75 : 0.25), radius: glowing ? 22 : 8)
+        .scaleEffect(glowing ? 1.015 : 1)
+        .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { glowing = true } }
+    }
+}
+
+/// Factory Reset: der Weg zurück ohne Passwort. Anfragen, 7 Tage warten, dann alles zurücksetzen.
+struct FactoryResetView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Form {
+            Section {
+                if let date = model.resetPossibleAt {
+                    if date <= Date() {
+                        Button(L("Reset now", "Jetzt zurücksetzen"), role: .destructive) {
+                            model.run {
+                                try await model.factoryReset()
+                                model.message = L("Factory Reset done. The password is gone and everything is open. Set a new password in the overview to start again.",
+                                                  "Factory Reset abgeschlossen. Das Passwort ist entfernt und alles ist offen. Lege in der Übersicht ein neues Passwort fest, um wieder zu beginnen.")
+                            }
+                            dismiss()
+                        }
+                    } else {
+                        Label(L("Requested. Possible from \(date.formatted(date: .abbreviated, time: .shortened)).",
+                                "Angefragt. Möglich ab \(date.formatted(date: .abbreviated, time: .shortened))."), systemImage: "clock")
+                    }
+                } else {
+                    Button(L("Request Factory Reset", "Factory Reset anfragen")) {
+                        model.run { try await model.requestPasswordReset() }
+                    }
+                }
+            } footer: {
+                Text(L("For a lost password or after Ultimate Lock. Request the reset, wait 7 days, then come back here and reset. The password is removed, everything opens, and your own websites and apps stay saved. All blocks stay active during the 7 days. The request is cancelled as soon as someone enters the correct password.",
+                       "Für ein verlorenes Passwort oder nach Ultimate Lock. Frage das Zurücksetzen an, warte 7 Tage, komm dann hierher zurück und setze zurück. Das Passwort wird entfernt, alles ist offen, und deine eigenen Websites und Apps bleiben gespeichert. Während der 7 Tage bleiben alle Sperren aktiv. Die Anfrage verfällt, sobald jemand das richtige Passwort eingibt."))
+            }
+            Section {
+                Label(L("Nothing is sent by email or SMS.", "Es wird nichts per E-Mail oder SMS verschickt."), systemImage: "envelope")
+            } footer: {
+                Text(L("Poleward has no server and never knows your password, so there is nothing it could send. The waiting period runs on this iPhone.",
+                       "Poleward hat keinen Server und kennt dein Passwort nie; es gibt also nichts, was es verschicken könnte. Die Wartefrist läuft auf diesem iPhone."))
+            }
+        }
+        .navigationTitle("Factory Reset")
     }
 }

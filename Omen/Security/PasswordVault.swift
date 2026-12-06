@@ -132,6 +132,16 @@ actor PasswordVault {
         try loadRecord()?.resetRequestedAt?.addingTimeInterval(Self.resetDelay)
     }
 
+    /// Prüft, ob ein angefragtes Zurücksetzen fällig ist. Wirft sonst mit dem Grund.
+    func requireDueReset(now: Date = Date()) throws {
+        guard let record = try loadRecord(), let requested = record.resetRequestedAt else {
+            throw OmenError.message(L("No reset has been requested.", "Es wurde kein Zurücksetzen angefragt."))
+        }
+        guard now >= requested.addingTimeInterval(Self.resetDelay) else {
+            throw OmenError.message(L("The 7-day waiting period has not passed yet.", "Die Wartefrist von 7 Tagen ist noch nicht abgelaufen."))
+        }
+    }
+
     func completeReset(newPassword: String, now: Date = Date()) throws {
         guard let record = try loadRecord(), let requested = record.resetRequestedAt else {
             throw OmenError.message(L("No reset has been requested.", "Es wurde kein Zurücksetzen angefragt."))

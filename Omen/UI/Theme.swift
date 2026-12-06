@@ -58,7 +58,7 @@ enum OmenTheme {
     static func glyph(_ id: String) -> String {
         switch id {
         case "1", "2": return "eye.slash.fill"
-        case "3": return "dice.fill"
+        case "3": return "suit.spade.fill"
         case RulePlanner.personalSlot: return "textformat.abc"
         case PartStatus.screenTimeID: return "hourglass"
         default: return "shield.fill"

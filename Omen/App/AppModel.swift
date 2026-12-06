@@ -459,6 +459,27 @@ final class AppModel: ObservableObject {
         log(L("The password was reset without the old password after the waiting period.", "Das Passwort wurde nach Ablauf der Wartefrist ohne das alte Passwort neu gesetzt."), level: .warning)
     }
 
+    /// Factory Reset: nach abgelaufener Wartefrist wird das Passwort ohne Eingabe entfernt. Alles ist wieder offen,
+    /// eigene Sperren bleiben gespeichert, und Poleward beginnt von vorn.
+    func factoryReset() async throws {
+        guard var next = state else { throw OmenError.message(L("Storage is not available.", "Der Speicher ist nicht verfügbar.")) }
+        try await vault.requireDueReset()
+        if next.policy.adminInitialized {
+            log(L("Factory Reset after the waiting period: the password was removed and protection is off.",
+                  "Factory Reset nach Ablauf der Wartefrist: Das Passwort wurde entfernt, der Schutz ist aus."), level: .warning)
+            next.policy.adminInitialized = false
+            next.policy.setupCompleted = false
+            next.policy.paused = true
+            next.policy.releasedUntil = nil
+            next.policy.protectedSince = nil
+            try await commit(next, authenticated: true)
+            ReleaseScheduler.cancel()
+        }
+        try await vault.wipe()
+        credentialExists = false
+        resetPossibleAt = nil
+    }
+
     // MARK: Apps
 
     func authorizeApps() async throws {
