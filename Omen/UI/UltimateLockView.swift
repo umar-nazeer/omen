@@ -380,19 +380,23 @@ struct GuideView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                PolewardWordmark(size: 30).frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 30) {
+                PolewardWordmark(size: 30).frame(maxWidth: .infinity).padding(.top, 8)
                 Text(L("Three steps and the lock begins.", "Drei Schritte, dann beginnt die Sperre."))
                     .font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
-                step(1, "lock.shield.fill", GoldenDie.gold, L("Set Password to activate Poleward", "Passwort festlegen"),
+                step("1", "lock.shield.fill", GoldenDie.gold, L("Set Password to activate Poleward", "Passwort festlegen"),
                      L("The golden button in the overview, below the parts. Without a password nothing can be locked.",
                        "Der goldene Knopf in der Übersicht, unter den Bauteilen. Ohne Passwort lässt sich nichts sperren."))
-                step(2, "lock.fill", OmenTheme.ice, L("ACTIVATE Protection", "Schutz AKTIVIEREN"),
-                     L("The button under the compass. From this moment everything is blocked. Before a password is set it only shows a message.",
-                       "Der Knopf unter dem Kompass. Ab diesem Moment ist alles gesperrt. Ohne Passwort zeigt er nur einen Hinweis."))
-                step(3, "safari.fill", OmenTheme.casino, L("Allow Screen Time, turn on Safari", "Bildschirmzeit erlauben, Safari einschalten"),
+                step("2", "lock.fill", OmenTheme.ice, L("ACTIVATE Protection", "Schutz AKTIVIEREN"),
+                     L("The button under the compass. From this moment everything is blocked.",
+                       "Der Knopf unter dem Kompass. Ab diesem Moment ist alles gesperrt."))
+                step("3", "safari.fill", OmenTheme.casino, L("Allow Screen Time, turn on Safari", "Bildschirmzeit erlauben, Safari einschalten"),
                      L("iOS asks for Screen Time once. Then turn on the four Poleward extensions in Safari; the overview shows a button for it.",
                        "iOS fragt einmal nach der Bildschirmzeit. Schalte danach die vier Poleward-Erweiterungen in Safari ein; die Übersicht zeigt dafür einen Knopf."))
+                Divider().overlay(Color.white.opacity(0.15))
+                step(L("or", "oder"), "dice.fill", Color(red: 0.75, green: 0.08, blue: 0.2), "Ultimate Lock",
+                     L("No trusted person? The red button below the golden one. Poleward sets a password nobody knows and locks at once. The only way back is the Factory Reset with 7 days of waiting.",
+                       "Keine Vertrauensperson? Der rote Knopf unter dem goldenen. Poleward legt ein Passwort fest, das niemand kennt, und sperrt sofort. Zurück führt nur der Factory Reset mit 7 Tagen Wartefrist."))
                 Text(L("“DEACTIVATE Protection” and removing blocks always need the password. That is the point.",
                        "«Schutz DEAKTIVIEREN» und das Entfernen von Sperren brauchen immer das Passwort. Genau darum geht es."))
                     .font(.footnote).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
@@ -400,23 +404,24 @@ struct GuideView: View {
                     Text(L("Got it", "Verstanden")).font(.headline).foregroundStyle(OmenTheme.graphite).frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).tint(OmenTheme.ice)
+                .padding(.top, 6)
             }
-            .padding(24)
+            .padding(.horizontal, 26).padding(.vertical, 30)
         }
         .background(ZStack { OmenTheme.graphite; StarBackdrop() }.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .presentationDetents([.large])
     }
 
-    private func step(_ number: Int, _ symbol: String, _ colour: Color, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    private func step(_ mark: String, _ symbol: String, _ colour: Color, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 16) {
             ZStack {
-                Circle().fill(colour.opacity(0.18)).frame(width: 46, height: 46)
+                Circle().fill(colour.opacity(0.18)).frame(width: 50, height: 50)
                 Image(systemName: symbol).font(.title3.weight(.bold)).foregroundStyle(colour)
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(number). " + title).font(.headline).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
-                Text(text).font(.subheadline).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(mark.count == 1 ? mark + ". " + title : title).font(.headline).foregroundStyle(Color.white).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.subheadline).lineSpacing(3).foregroundStyle(OmenTheme.steel).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -445,7 +450,8 @@ struct UltimateLockLabel: View {
     @State private var glowing = false
 
     var body: some View {
-        let red: Color = OmenTheme.porn
+        // Weinrot: dunkler als das Rot der Kategorie Pornografie, damit der Knopf ernst wirkt und sich davon abhebt.
+        let red = Color(red: 0.50, green: 0.04, blue: 0.14)
         // Gleicher Aufbau wie der Passwort-Knopf darüber, nur in Rot.
         HStack(spacing: 12) {
             Image(systemName: "dice.fill").font(.title3.weight(.bold))
@@ -455,10 +461,10 @@ struct UltimateLockLabel: View {
         }
         .foregroundStyle(Color.white)
         .padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 60)
-        .background(LinearGradient(colors: [red, Color(red: 0.62, green: 0.05, blue: 0.12)], startPoint: .leading, endPoint: .trailing),
+        .background(LinearGradient(colors: [red, Color(red: 0.30, green: 0.02, blue: 0.09)], startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(glowing ? 0.7 : 0.2), lineWidth: 1.5) }
-        .shadow(color: red.opacity(glowing ? 0.75 : 0.25), radius: glowing ? 22 : 8)
+        .shadow(color: Color(red: 0.75, green: 0.08, blue: 0.2).opacity(glowing ? 0.8 : 0.3), radius: glowing ? 22 : 8)
         .scaleEffect(glowing ? 1.015 : 1)
         .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { glowing = true } }
     }

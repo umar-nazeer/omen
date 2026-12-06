@@ -171,8 +171,8 @@ struct HomeContent: View {
             return L("Gambling lives on the hope of winning it back. As long as a table is one tap away, that hope wins. Here the table is gone.",
                      "Glücksspiel lebt von der Hoffnung, es zurückzugewinnen. Solange ein Tisch einen Klick entfernt ist, gewinnt diese Hoffnung. Hier ist der Tisch weg.")
         default:
-            return L("Nobody plans a relapse. It happens in one weak minute, alone, late at night. Poleward takes that minute away: there is nothing left to open.",
-                     "Niemand plant einen Rückfall. Er passiert in einer schwachen Minute, allein, spät in der Nacht. Poleward nimmt dir diese Minute: Es gibt nichts mehr zu öffnen.")
+            return L("Nobody plans a relapse. It happens in one weak moment. Poleward takes that moment away: there is nothing left to open.",
+                     "Niemand plant einen Rückfall. Er passiert in einem schwachen Moment. Poleward nimmt dir diesen Moment: Es gibt nichts mehr zu öffnen.")
         }
     }
 
@@ -616,7 +616,7 @@ struct MissionCarousel: View {
          Slide(id: 1, symbol: "figure.walk", label: L("Why", "Warum"),
                sentence: L("Some get there through discipline. Some have to be forced. Both arrive.", "Manche schaffen es mit Disziplin. Manche müssen gezwungen werden. Beide kommen an."), colour: Color(red: 1.0, green: 0.84, blue: 0.3)),
          Slide(id: 2, symbol: OmenTheme.glyph("1"), label: L("Pornography", "Pornografie"),
-               sentence: L("The pull is strongest when you are alone. So the door stays shut then, too.", "Der Sog ist am stärksten, wenn du allein bist. Darum bleibt die Tür auch dann zu."), colour: OmenTheme.porn),
+               sentence: L("The pull comes when you least expect it. So the door stays shut, always.", "Der Sog kommt, wenn du ihn am wenigsten erwartest. Darum bleibt die Tür immer zu."), colour: OmenTheme.porn),
          Slide(id: 3, symbol: OmenTheme.glyph("3"), label: "Casino",
                sentence: L("The next bet never wins the money back. Without a table there is no next bet.", "Der nächste Einsatz holt das Geld nie zurück. Ohne Tisch gibt es keinen nächsten Einsatz."), colour: OmenTheme.casino),
          Slide(id: 4, symbol: OmenTheme.glyph(RulePlanner.personalSlot), label: L("Word filter", "Wort-Filter"),
